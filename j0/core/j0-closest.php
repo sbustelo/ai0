@@ -1,5 +1,5 @@
 <?php
-// PATH: ai0-0010/j0/php/j0-closest.php
+// PATH: j0/core/j0-closest.php
 declare(strict_types=1);
 
 if (!function_exists('j0_closest')) {

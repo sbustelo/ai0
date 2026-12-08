@@ -1,0 +1,159 @@
+/* PATH: ai0/ui/modules/0020-tree-browser--ui-widget/c0021-tree-rows.css */
+.j0ui-tree-root,
+.j0ui-tree-branch {
+    list-style: none;
+    margin: 0;
+    padding-left: 18px;
+}
+
+.j0ui-tree-root {
+    --j0ui-tree-row-h: 1.625rem;
+    --j0ui-sticky-row-bg: var(--fsviewer-surface, var(--j0ui-bg-window));
+    padding-left: 0;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    container-type: inline-size;
+    background: var(--fsviewer-surface, var(--j0ui-bg-window));
+}
+
+.j0ui-tree-node {
+    margin: 1px 0;
+    border: var(--fslabel-frame-w, 1px) solid transparent;
+    border-left: var(--fslabel-spine-w, 3px) solid transparent;
+    border-radius: var(--ipax-this-radius-control);
+}
+
+.j0ui-tree-row {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 6px;
+    min-height: var(--j0ui-tree-row-h);
+    padding: 2px 6px;
+    border-radius: var(--j0ui-radius-sm);
+    min-width: 0;
+}
+
+[data-j0-collapsed="false"] > .j0ui-tree-row {
+    position: sticky;
+    top: calc(min(var(--j0-tree-depth, 0), 5) * var(--j0ui-tree-row-h));
+    z-index: calc(15 - min(var(--j0-tree-depth, 0), 5));
+    background: var(--j0ui-sticky-row-bg);
+    box-shadow: 0 1px 0 var(--j0ui-border-subtle);
+}
+
+[data-j0-collapsed="false"] > .j0ui-tree-row:hover {
+    background: color-mix(in srgb, var(--ipax-this-ink) 7%, var(--j0ui-sticky-row-bg));
+}
+
+.j0ui-tree-row > input[type="checkbox"],
+.j0ui-tree-row > .j0ui-badge,
+.j0ui-tree-row > .j0ui-tree-caret,
+.j0ui-tree-row > .j0ui-tree-caret-spacer,
+.j0ui-tree-row > .j0ui-row-menu-trigger {
+    flex-shrink: 0;
+}
+
+.j0ui-tree-row:hover {
+    background: color-mix(in srgb, var(--ipax-this-ink) 7%, transparent);
+}
+
+.j0ui-tree-row:focus-visible {
+    outline: var(--ipax-this-border-width) solid var(--ipax-this-accent);
+    outline-offset: -1px;
+}
+
+.j0ui-tree-caret {
+    width: 16px;
+    border: none;
+    background: transparent;
+    color: var(--j0ui-text-muted);
+    cursor: pointer;
+    padding: 0;
+    font-family: var(--j0ui-font-mono);
+    font-size: 11px;
+}
+
+.j0ui-tree-caret-spacer {
+    display: inline-block;
+    width: 16px;
+}
+
+.j0ui-tree-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex: 1 1 auto;
+    min-width: 0;
+    font-family: var(--ai0-font-listing);
+    font-size: 0.75rem;
+    cursor: pointer;
+}
+
+.j0ui-tree-name {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+[data-j0-collapsed="false"]:hover > .j0ui-tree-branch {
+    background: color-mix(in srgb, var(--ipax-this-ink) 5%, transparent);
+    border-radius: var(--j0ui-radius-sm);
+}
+
+[data-j0-excluded="true"] > .j0ui-tree-row > .j0ui-tree-label {
+    color: var(--j0ui-text-muted);
+}
+
+.j0ui-tree-search-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 5px 8px;
+    margin-bottom: 8px;
+    border-radius: var(--j0ui-radius-sm);
+    border: 1px solid var(--j0ui-accent);
+    background: var(--j0ui-accent-p);
+    color: var(--j0ui-text-main);
+    font-size: 0.75rem;
+}
+
+.j0ui-tree-search-banner[data-j0-hidden="true"] {
+    display: none;
+}
+
+.j0ui-tree-node[data-j0-search-hidden="true"] {
+    display: none;
+}
+
+[data-j0-search-hit="true"] > .j0ui-tree-row .j0ui-tree-name,
+.j0ui-shallow-item[data-j0-search-hit="true"] .j0ui-tree-label {
+    color: var(--j0ui-accent-i);
+    font-weight: 600;
+}
+
+.j0ui-shallow-item {
+    opacity: 0.72;
+}
+
+.j0ui-shallow-item[data-j0-shallow-dir] .j0ui-tree-row {
+    cursor: pointer;
+}
+
+.j0ui-shallow-icon {
+    filter: grayscale(1);
+    opacity: 0.75;
+}
+
+[data-j0-floater="open"] {
+    position: fixed;
+    left: var(--j0-float-x, 0px);
+    top: var(--j0-float-y, 0px);
+    z-index: var(--ipax-z-popover, 1000);
+}
+
+.j0ui-tree-node[data-j0-collapsed="true"] > .j0ui-tree-branch {
+    display: none;
+}

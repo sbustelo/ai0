@@ -1,0 +1,14 @@
+{
+    "id": "new_file",
+    "label": {
+        "en": "New File...",
+        "es": "Nuevo archivo..."
+    },
+    "icon": "📄",
+    "multi": false,
+    "applies_to": ["dir"],
+    "prompt": {
+        "en": "New file name:",
+        "es": "Nombre del nuevo archivo:"
+    }
+}

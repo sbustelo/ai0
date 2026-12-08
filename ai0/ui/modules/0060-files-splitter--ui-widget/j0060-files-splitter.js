@@ -29,29 +29,15 @@
         }
     }
 
-    function initSplitter(splitterEl) {
-        const gridEl = splitterEl.closest('[data-j0-files-workspace]');
-        if (!gridEl) {
-            return;
-        }
-
-        if (globalThis.j0 && globalThis.j0.vfs && typeof globalThis.j0.vfs.get === 'function') {
-            const saved = parseInt(String(globalThis.j0.vfs.get(VFS_COL1_KEY, '') || ''), 10);
-            if (!Number.isNaN(saved) && saved > 0) {
-                applyCol1Width(gridEl, saved, false);
-            }
-        }
-
+    function bindSplitterDrag(splitterEl, gridEl) {
         let dragging = false;
         let startX = 0;
         let startWidth = MIN_COL1;
 
         function onPointerMove(event) {
-            if (!dragging) {
-                return;
+            if (dragging) {
+                applyCol1Width(gridEl, startWidth + (event.clientX - startX), false);
             }
-            const deltaX = event.clientX - startX;
-            applyCol1Width(gridEl, startWidth + deltaX, false);
         }
 
         function stopDrag(event) {
@@ -67,10 +53,8 @@
             document.removeEventListener('pointermove', onPointerMove);
             document.removeEventListener('pointerup', stopDrag);
             document.removeEventListener('pointercancel', stopDrag);
-
             const firstChild = gridEl.firstElementChild;
-            const finalW = firstChild ? firstChild.getBoundingClientRect().width : MIN_COL1;
-            applyCol1Width(gridEl, finalW, true);
+            applyCol1Width(gridEl, firstChild ? firstChild.getBoundingClientRect().width : MIN_COL1, true);
         }
 
         splitterEl.addEventListener('pointerdown', function (event) {
@@ -91,7 +75,9 @@
             document.addEventListener('pointerup', stopDrag);
             document.addEventListener('pointercancel', stopDrag);
         });
+    }
 
+    function bindSplitterKeyboard(splitterEl, gridEl) {
         splitterEl.addEventListener('keydown', function (event) {
             const step = event.shiftKey ? 40 : 16;
             const firstChild = gridEl.firstElementChild;
@@ -104,6 +90,21 @@
                 applyCol1Width(gridEl, currentW + step, true);
             }
         });
+    }
+
+    function initSplitter(splitterEl) {
+        const gridEl = splitterEl.closest('[data-j0-files-workspace]');
+        if (!gridEl) {
+            return;
+        }
+        if (globalThis.j0 && globalThis.j0.vfs && typeof globalThis.j0.vfs.get === 'function') {
+            const saved = parseInt(String(globalThis.j0.vfs.get(VFS_COL1_KEY, '') || ''), 10);
+            if (!Number.isNaN(saved) && saved > 0) {
+                applyCol1Width(gridEl, saved, false);
+            }
+        }
+        bindSplitterDrag(splitterEl, gridEl);
+        bindSplitterKeyboard(splitterEl, gridEl);
     }
 
     document.querySelectorAll('[data-j0-files-splitter]').forEach(initSplitter);

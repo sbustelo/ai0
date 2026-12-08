@@ -3,82 +3,92 @@
     'use strict';
 
     const root = typeof globalThis !== 'undefined' ? globalThis : {};
-    if (typeof document === 'undefined') {
+    if (typeof document === 'undefined' || !root.ai0 || !root.ai0._omnibar) {
         return;
     }
 
-    const COMMAND_HEADER_RE = /(?:^|\n)\s*===\s*(?:AI0(?:\s*:|\s*===)|ROOT:|PATCH:|CREATE:|MOVE:|DISABLE:|DISCARD:|DUMP:|TREE:)/i;
+    const helper = root.ai0._omnibar;
 
-    function initLangSwitcher() {
-        const langSelect = document.querySelector('[data-j0-lang-select]');
-        if (!langSelect) {
+    function setOmnibarBadge(formEl, badgeEl, mode, text) {
+        if (mode) {
+            formEl.setAttribute('data-j0-mode', mode);
+        } else {
+            formEl.removeAttribute('data-j0-mode');
+        }
+        if (badgeEl) {
+            badgeEl.textContent = text;
+            badgeEl.setAttribute('data-j0-hidden', text === '' ? 'true' : 'false');
+        }
+    }
+
+    function syncOmnibarUi(ctx) {
+        const val = ctx.inputEl.value;
+        if (ctx.clearBtn) {
+            ctx.clearBtn.setAttribute('data-j0-hidden', (val === '' && ctx.staged === null) ? 'true' : 'false');
+        }
+        if (ctx.staged !== null) {
+            setOmnibarBadge(ctx.formEl, ctx.badgeEl, 'commands', 'ai0 (' + helper.countCommandBlocks(ctx.staged) + ') ↵');
             return;
         }
-        if (root.j0 && root.j0.vfs && typeof root.j0.vfs.registerUiSync === 'function') {
-            root.j0.vfs.registerUiSync('lang', {
-                shortKey: 'l',
-                encode: function (v) { return String(v); },
-                decode: function (v) { return String(v); }
+        const intent = helper.detectIntent(val);
+        const isCmd = intent.kind === 'commands';
+        setOmnibarBadge(ctx.formEl, ctx.badgeEl, isCmd ? 'commands' : '', isCmd ? 'ai0 ↵' : '');
+    }
+
+    function clearOmnibarState(ctx, notifyTree) {
+        ctx.staged = null;
+        ctx.inputEl.value = '';
+        syncOmnibarUi(ctx);
+        if (notifyTree && ctx.cfg.activeTool === 'files') {
+            helper.emitSearch('');
+        }
+    }
+
+    function handleOmnibarPaste(ctx, ev) {
+        const clip = ev.clipboardData ? ev.clipboardData.getData('text/plain') : '';
+        if (!clip || !helper.COMMAND_HEADER_RE.test(clip)) {
+            ctx.staged = null;
+            return;
+        }
+        ev.preventDefault();
+        ctx.staged = clip;
+        const hdr = clip.split(/\r?\n/).find(function (ln) {
+            return ln.trim().startsWith('===');
+        }) || '=== AI0 ===';
+        ctx.inputEl.value = hdr.trim();
+        syncOmnibarUi(ctx);
+    }
+
+    function bindOmnibarEvents(ctx) {
+        ctx.inputEl.addEventListener('paste', function (ev) {
+            handleOmnibarPaste(ctx, ev);
+        });
+        ctx.inputEl.addEventListener('input', function () {
+            ctx.staged = null;
+            syncOmnibarUi(ctx);
+        });
+        ctx.inputEl.addEventListener('keydown', function (ev) {
+            if (ev.key === 'Escape') {
+                ev.preventDefault();
+                clearOmnibarState(ctx, true);
+            }
+        });
+        if (ctx.clearBtn) {
+            ctx.clearBtn.addEventListener('click', function () {
+                clearOmnibarState(ctx, true);
+                ctx.inputEl.focus();
             });
         }
-        langSelect.addEventListener('change', function () {
-            const nextLang = langSelect.value;
-            if (!nextLang) {
-                return;
-            }
-            if (root.j0 && root.j0.vfs && typeof root.j0.vfs.set === 'function') {
-                root.j0.vfs.set('lang', nextLang, { profile: 'ui-sync' });
-            }
-            const nextUrl = new URL(root.location.href);
-            nextUrl.searchParams.delete('tab');
-            root.location.assign(nextUrl.toString());
+        ctx.formEl.addEventListener('submit', function (ev) {
+            ev.preventDefault();
+            const raw = ctx.staged !== null ? ctx.staged : ctx.inputEl.value;
+            helper.dispatchIntent(helper.detectIntent(raw), ctx.cfg);
         });
-    }
-
-    function detectIntent(rawText) {
-        const text = String(rawText || '').trim();
-        if (text === '') {
-            return { kind: 'empty', value: '' };
+        if (root.j0 && root.j0.bus && typeof root.j0.bus.on === 'function') {
+            root.j0.bus.on('ai0:omnibar:clear', function () {
+                clearOmnibarState(ctx, false);
+            });
         }
-        if (COMMAND_HEADER_RE.test(text)) {
-            return { kind: 'commands', value: text };
-        }
-        if (
-            text.includes('/') ||
-            text.includes('\\') ||
-            text === '~' ||
-            text === '.' ||
-            text === '..'
-        ) {
-            return { kind: 'path', value: text };
-        }
-        return { kind: 'search', value: text };
-    }
-
-    function countCommandBlocks(rawCommands) {
-        const matches = String(rawCommands || '').match(/(?:^|\n)\s*===\s*(?:PATCH|CREATE|MOVE|DISABLE|DISCARD|DUMP|TREE):/gi);
-        return matches ? matches.length : 1;
-    }
-
-    function submitCommandsToPatcher(patcherUrl, rawCommands) {
-        const form = document.createElement('form');
-        form.method = 'post';
-        form.action = patcherUrl;
-        form.setAttribute('data-j0-hidden', 'true');
-
-        const cmdField = document.createElement('textarea');
-        cmdField.name = 'commands';
-        cmdField.value = rawCommands;
-        form.appendChild(cmdField);
-
-        const actField = document.createElement('input');
-        actField.type = 'hidden';
-        actField.name = 'action';
-        actField.value = 'apply';
-        form.appendChild(actField);
-
-        document.body.appendChild(form);
-        form.submit();
     }
 
     function initOmnibar() {
@@ -87,145 +97,22 @@
         if (!formEl || !inputEl) {
             return;
         }
-
-        const badgeEl = formEl.querySelector('[data-j0-omnibar-badge]');
-        const clearBtn = formEl.querySelector('[data-j0-omnibar-clear]');
-        const filesUrl = formEl.getAttribute('data-j0-files-url') || '';
-        const patcherUrl = formEl.getAttribute('data-j0-patcher-url') || '';
-        const activeTool = formEl.getAttribute('data-j0-active-tool') || '';
-
-        let stagedCommands = null;
-
-        function syncUiState() {
-            const val = inputEl.value;
-            if (clearBtn) {
-                clearBtn.setAttribute('data-j0-hidden', (val === '' && stagedCommands === null) ? 'true' : 'false');
+        const ctx = {
+            formEl: formEl,
+            inputEl: inputEl,
+            badgeEl: formEl.querySelector('[data-j0-omnibar-badge]'),
+            clearBtn: formEl.querySelector('[data-j0-omnibar-clear]'),
+            staged: null,
+            cfg: {
+                filesUrl: formEl.getAttribute('data-j0-files-url') || '',
+                patcherUrl: formEl.getAttribute('data-j0-patcher-url') || '',
+                activeTool: formEl.getAttribute('data-j0-active-tool') || ''
             }
-            if (stagedCommands !== null) {
-                const count = countCommandBlocks(stagedCommands);
-                formEl.setAttribute('data-j0-mode', 'commands');
-                if (badgeEl) {
-                    badgeEl.textContent = 'ai0 (' + count + ') ↵';
-                    badgeEl.setAttribute('data-j0-hidden', 'false');
-                }
-                return;
-            }
-            const intent = detectIntent(val);
-            if (intent.kind === 'commands') {
-                formEl.setAttribute('data-j0-mode', 'commands');
-                if (badgeEl) {
-                    badgeEl.textContent = 'ai0 ↵';
-                    badgeEl.setAttribute('data-j0-hidden', 'false');
-                }
-            } else {
-                formEl.removeAttribute('data-j0-mode');
-                if (badgeEl) {
-                    badgeEl.textContent = '';
-                    badgeEl.setAttribute('data-j0-hidden', 'true');
-                }
-            }
-        }
-
-        function clearOmnibar(notifyTree) {
-            stagedCommands = null;
-            inputEl.value = '';
-            syncUiState();
-            if (notifyTree && activeTool === 'files' && root.j0 && root.j0.bus && typeof root.j0.bus.emit === 'function') {
-                root.j0.bus.emit('ai0:files:search', { query: '' });
-            }
-        }
-
-        inputEl.addEventListener('paste', function (event) {
-            const clip = event.clipboardData ? event.clipboardData.getData('text/plain') : '';
-            if (!clip || !COMMAND_HEADER_RE.test(clip)) {
-                stagedCommands = null;
-                return;
-            }
-            event.preventDefault();
-            stagedCommands = clip;
-            const firstHeader = clip.split(/\r?\n/).find(function (line) {
-                return line.trim().startsWith('===');
-            }) || '=== AI0 ===';
-            inputEl.value = firstHeader.trim();
-            syncUiState();
-        });
-
-        inputEl.addEventListener('input', function () {
-            if (stagedCommands !== null) {
-                stagedCommands = null;
-            }
-            syncUiState();
-        });
-
-        inputEl.addEventListener('keydown', function (event) {
-            if (event.key === 'Escape') {
-                event.preventDefault();
-                clearOmnibar(true);
-            }
-        });
-
-        if (clearBtn) {
-            clearBtn.addEventListener('click', function () {
-                clearOmnibar(true);
-                inputEl.focus();
-            });
-        }
-
-        formEl.addEventListener('submit', function (event) {
-            event.preventDefault();
-            const rawPayload = stagedCommands !== null ? stagedCommands : inputEl.value;
-            const intent = detectIntent(rawPayload);
-
-            if (intent.kind === 'empty') {
-                if (activeTool === 'files' && root.j0 && root.j0.bus && typeof root.j0.bus.emit === 'function') {
-                    root.j0.bus.emit('ai0:files:search', { query: '' });
-                }
-                return;
-            }
-
-            if (intent.kind === 'commands' && patcherUrl !== '') {
-                submitCommandsToPatcher(patcherUrl, intent.value);
-                return;
-            }
-
-            if (intent.kind === 'path' && filesUrl !== '') {
-                const targetUrl = new URL(filesUrl, root.location.href);
-                targetUrl.searchParams.set('nav', intent.value);
-                const curBrowse = document.querySelector('input[name="browse_root"]')?.value || '';
-                if (curBrowse !== '') {
-                    targetUrl.searchParams.set('from', curBrowse);
-                }
-                root.location.href = targetUrl.toString();
-                return;
-            }
-
-            const hasLiveTree = activeTool === 'files' && document.querySelector('[data-j0-tree-root], .j0ui-shallow-list') !== null;
-            if (hasLiveTree && root.j0 && root.j0.bus && typeof root.j0.bus.emit === 'function') {
-                const url = new URL(root.location.href);
-                url.searchParams.set('q', intent.value);
-                root.history.replaceState(null, '', url.toString());
-                root.j0.bus.emit('ai0:files:search', { query: intent.value });
-                return;
-            }
-
-            if (filesUrl !== '') {
-                const searchUrl = new URL(filesUrl, root.location.href);
-                searchUrl.searchParams.set('q', intent.value);
-                root.location.href = searchUrl.toString();
-            }
-        });
-
-        if (root.j0 && root.j0.bus && typeof root.j0.bus.on === 'function') {
-            root.j0.bus.on('ai0:omnibar:clear', function () {
-                stagedCommands = null;
-                inputEl.value = '';
-                syncUiState();
-            });
-        }
-
-        syncUiState();
+        };
+        bindOmnibarEvents(ctx);
+        syncOmnibarUi(ctx);
     }
 
-    initLangSwitcher();
+    helper.initLangSwitcher();
     initOmnibar();
 })();

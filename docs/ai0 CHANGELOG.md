@@ -4,6 +4,34 @@ All notable changes to **AI-DevTools** (`ai0` and `AI-PerkeleProtocols`) are doc
 
 ---
 
+## 5.0.20 • ..../dec/2026
+
+## Unreleased (Semantic Filenames, Automatic Icon System & Portable Icon Studio)
+
+### Features and benefits
+- **Typographic hierarchy for `j0 semanticID` filenames:** Parsed file and directory names in Tree and Miller views to visually separate numeric ordering prefixes, code/capability tags, and extensions from the actual human-readable name via CSS typographic variables, making dense project trees faster to scan.
+- **Declarative automatic icon system (`icons.json`):** Replaced generic folder and file emojis with a centralized JSON-driven renderer (`0019-item-renderer`) that composes layered SVG frames (`doc`, `folder`, `vault`, `pack`) and semantic glyphs automatically according to each item's role, type, and state.
+- **Full `j0 v1` model coverage:** The filename parser and automatic icon rules already cover the full taxonomy and conventions established in `j0 v1` (such as `vault`, `pack`, hooks, helpers, engines, themes, and endpoints), so legacy and upcoming `v2` structures display consistently even before every `v1` runtime feature is ported.
+- **Live Icon Studio in Select Icon modal:** Customize folder icons with real-time `16px` and `32px` previews pinned above the controls so adjustments stay visible while scrolling.
+- **Visual bounding-box editor:** Expand a `192x192` (`12x`) canvas with a `16x16` pixel grid aligned over a `32x32` transparency checkerboard to drag and resize any icon inside its frame, synchronized with numeric `X / Y / W / H` inputs.
+- **Declarative color transforms and fractional outlines:** Apply `Custom / Direct`, `Tinted Mono` (with `38.5deg` sepia hue compensation), or `Grayscale` presets with hue, saturation, brightness, contrast, and gradual `drop-shadow` outlines (`0.25` to `6`) across emojis, SVGs, and PNGs. All sliders pair with synchronized number inputs via `j0503-binder.js`, and disabled sections collapse automatically.
+- **Multi-layer frames and background tints:** Pick frames from a horizontal strip (`No frame`, `doc`, `folder`, `vault`, `pack`) and apply solid or linear-gradient background tints with custom angle and opacity. SVGs support an optional `#tint` layer (falling back to `#base`) so shading and highlights in `#front` preserve volume.
+- **Folder-based icon collections:** Subfolders inside `assets/icons/` (excluding `frames/`) appear as collection tabs alongside `All`, `Most Used`, and `Custom`.
+- **Tauri-ready module decoupling:** Removed direct `fetch` and `apiUrl` calls from `0080-icon-picker` behind `j0.services.iconProvider`, allowing `0019-item-renderer` and `0080-icon-picker` to be symlinked into standalone `j0` or Tauri desktop apps, with architectural boundaries documented in `0080-icon-picker--ui-widget/README.md`.
+
+### Fixes
+- Hydrated SSOT icons and visibility filters synchronously when boot data is present in the DOM, preventing unstyled first-frame renders in Miller Columns and Tree views.
+- Prevented accidental modal dismissal when releasing a bounding-box drag or slider outside the modal bounds.
+
+
+
+- **In-Place File Management (`Files` Context Menu):** Create new folders and files (with automatic collision suggestions), copy, paste, move, and create symlinks directly from the context menu—updating the view live with smooth scroll-to-item and zero page reloads. Right-clicking empty space in Tree or Miller Columns targets the containing folder.
+- **Global Project Root Switcher & Context Continuity:** Switch between all declared Project Roots from a single topbar dropdown across every tool (`Files`, `patcher`, `i18n`, `Settings`), with automatic root tracking while navigating and the collapsible root-path widget reused in `patcher`.
+- **Duplicate Patch Protection (`patcher` History):** Automatically records applied write batches (7-day TTL) and blocks accidental re-application, reporting the original date, mutation summary, and restore point (with an explicit confirmation fallback when force re-apply is needed).
+- **Clearer File Hierarchy, Symlinks & Resizable Columns:** Full symlink resolution in the file browser (italicized Mac OS Classic style), bold `(root)` indicators, cascading dashed guides for disabled/hidden branches across Tree and Miller Columns, clickable left borders to select the parent folder, Numbers-style sticky translucent root header, and resizable column widths in Miller Columns.
+- **Improvements & Fixes:** Fixed empty dump output on projects containing non-UTF-8 or unlisted binary files; fixed `Copy Output for AI` on local HTTP `.test` domains; added target headers with smart vertical cursor alignment to context menus and section labels to path/root dropdowns; isolated emoji rendering from custom UI fonts; synced hidden-file visibility filters on navigation; reserved `📦` strictly for `_📦` backups (`↪️` for moves); and completed CSS, SVG, and copy cleanup.
+
+
 ## 5.0.11 • 27/nov/2026
 
 - **Column Navigation (Miller Columns):** Browse folders side-by-side macOS Finder style and switch between Tree and Column views anytime without losing your place. Keyboard navigation is supported.
@@ -127,4 +155,4 @@ All notable changes to **AI-DevTools** (`ai0` and `AI-PerkeleProtocols`) are doc
 
 ---
 
-_ai0 & j0 (AI-DevTools) v5.0.11 • 2026-11-27 • Santiago Bustelo • [Apache 2.0 / CC BY 4.0 License](../LICENSE)_
+_ai0 & j0 (AI-DevTools) v5.0.12 • 2026-11-28 • Santiago Bustelo • [Apache 2.0 / CC BY 4.0 License](../LICENSE)_

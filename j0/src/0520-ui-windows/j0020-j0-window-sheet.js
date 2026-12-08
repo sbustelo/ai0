@@ -14,47 +14,7 @@
         return document.querySelector('[data-j0-template="' + templateId + '"]');
     }
 
-    root.j0.bus.on('ui:sheet-open', function (payload) {
-        const opts = payload || {};
-        const templateId = opts.templateId || '';
-        const trigger = opts.trigger || null;
-        const win = opts.targetWindow
-            || (trigger && trigger.closest ? trigger.closest('j0-window') : null)
-            || document.querySelector('j0-window');
-
-        if (!win || !templateId) {
-            if (root.j0.logger && typeof root.j0.logger.error === 'function') {
-                root.j0.logger.error('[j0ui:Sheet] Missing target window or templateId.');
-            }
-            return;
-        }
-
-        root.j0.bus.emit('ui:dismiss', {});
-
-        const tpl = findTemplate(templateId);
-        if (!tpl || !tpl.content) {
-            return;
-        }
-
-        win.classList.add('has-modal-overlay');
-
-        const clone = tpl.content.cloneNode(true);
-        if (typeof root.j0.hydrateFragment === 'function') {
-            root.j0.hydrateFragment(clone, opts.props || {}, './');
-        }
-
-        let sheetNode = clone.querySelector('.j0ui-window-sheet');
-        if (!sheetNode) {
-            sheetNode = document.createElement('div');
-            sheetNode.className = 'j0ui-window-sheet is-open';
-            sheetNode.appendChild(clone);
-        } else {
-            sheetNode.classList.add('is-open');
-        }
-
-        sheetNode.setAttribute('data-sheet-instance', templateId);
-        win.appendChild(sheetNode);
-
+    function bindSheetActions(sheetNode) {
         sheetNode.addEventListener('click', function (ev) {
             const actionTarget = ev.target.closest('[data-j0-action]');
             if (!actionTarget) {
@@ -74,8 +34,50 @@
                 }
             }
             actionPayload.trigger = actionTarget;
+            // @ai0-audit-ignore-next-line: dynamic-bus-event (declarative sheet action dispatcher)
             root.j0.bus.emit(action, actionPayload);
         });
+    }
+
+    root.j0.bus.on('ui:sheet-open', function (payload) {
+        const opts = payload || {};
+        const templateId = opts.templateId || '';
+        const trigger = opts.trigger || null;
+        const win = opts.targetWindow
+            || (trigger && trigger.closest ? trigger.closest('j0-window') : null)
+            || document.querySelector('j0-window');
+
+        if (!win || !templateId) {
+            if (root.j0.logger && typeof root.j0.logger.error === 'function') {
+                root.j0.logger.error('[j0ui:Sheet] Missing target window or templateId.');
+            }
+            return;
+        }
+
+        root.j0.bus.emit('ui:dismiss', {});
+        const tpl = findTemplate(templateId);
+        if (!tpl || !tpl.content) {
+            return;
+        }
+
+        win.classList.add('has-modal-overlay');
+        const clone = tpl.content.cloneNode(true);
+        if (typeof root.j0.hydrateFragment === 'function') {
+            root.j0.hydrateFragment(clone, opts.props || {}, './');
+        }
+
+        let sheetNode = clone.querySelector('.j0ui-window-sheet');
+        if (!sheetNode) {
+            sheetNode = document.createElement('div');
+            sheetNode.className = 'j0ui-window-sheet is-open';
+            sheetNode.appendChild(clone);
+        } else {
+            sheetNode.classList.add('is-open');
+        }
+
+        sheetNode.setAttribute('data-sheet-instance', templateId);
+        win.appendChild(sheetNode);
+        bindSheetActions(sheetNode);
     });
 
     root.j0.bus.on('ui:sheet-close', function (payload) {

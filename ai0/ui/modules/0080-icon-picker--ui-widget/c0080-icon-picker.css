@@ -15,8 +15,8 @@
 }
 
 .j0ui-modal {
-    width: min(560px, 100%);
-    max-height: 82vh;
+    width: min(820px, 100%);
+    max-height: 86vh;
     display: flex;
     flex-direction: column;
     gap: 12px;
@@ -38,22 +38,71 @@
     font-size: 15px;
 }
 
+.j0ui-icon-col-strip {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+}
+
+.j0ui-icon-col-tab {
+    flex: none;
+    padding: 3px 9px;
+    border: 1px solid var(--j0ui-border-subtle);
+    border-radius: var(--ipax-0-radius-pill, 999px);
+    background: var(--j0ui-bg-panel);
+    color: var(--j0ui-text-muted);
+    font-size: 11px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.j0ui-icon-col-tab:hover {
+    border-color: var(--j0ui-accent);
+    color: var(--j0ui-text-main);
+}
+
+.j0ui-icon-col-tab--active {
+    border-color: var(--j0ui-accent);
+    background: var(--j0ui-accent-p);
+    color: var(--j0ui-text-main);
+    font-weight: 600;
+}
+
 .j0ui-icon-picker-bar {
     display: flex;
     gap: 8px;
     align-items: center;
 }
 
+.j0ui-icon-picker-body {
+    display: flex;
+    gap: 12px;
+    min-height: 0;
+    align-items: stretch;
+}
+
+.j0ui-icon-picker-main {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
 .j0ui-icon-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+    align-content: start;
     gap: 8px;
     overflow-y: auto;
-    max-height: 46vh;
+    max-height: 52vh;
     padding: 4px;
 }
 
 .j0ui-icon-tile {
+    min-width: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -77,8 +126,8 @@
 
 .j0ui-icon-tile--selected {
     border-color: var(--j0ui-accent);
-    background: color-mix(in srgb, var(--j0ui-accent) 18%, var(--j0ui-bg-panel));
-    box-shadow: 0 0 0 1px var(--j0ui-accent);
+    background: var(--j0ui-accent-p);
+    box-shadow: 0 0 0 1px var(--j0ui-accent-i);
 }
 
 .j0ui-icon-tile-glyph {
@@ -87,8 +136,14 @@
     display: flex;
     align-items: center;
     justify-content: center;
+    font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
     font-size: 26px;
     line-height: 1;
+    filter: var(--ai0i-picker-filter, none);
+}
+
+.j0ui-icon-tile-glyph--raw {
+    filter: none;
 }
 
 .j0ui-icon-tile-glyph img {

@@ -3,73 +3,16 @@
     'use strict';
 
     const root = typeof globalThis !== 'undefined' ? globalThis : {};
-    if (typeof document === 'undefined') {
+    if (typeof document === 'undefined' || !root.ai0 || !root.ai0._fontsCatalog) {
         return;
     }
 
-    const FALLBACK_SANS = "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
-    const FALLBACK_MONO = "ui-monospace, 'SF Mono', Menlo, Monaco, Consolas, monospace";
-    const GENERICS = new Set(['system-ui', '-apple-system', 'sans-serif', 'serif', 'monospace', 'ui-sans-serif', 'ui-serif', 'ui-monospace', 'cursive', 'fantasy']);
+    const catMod = root.ai0._fontsCatalog;
     const loadedUrls = new Set();
-
-    function googleEntry(name, kind, range) {
-        const generic = kind === 'serif' ? 'serif' : (kind === 'mono' ? 'monospace' : 'sans-serif');
-        return {
-            name: name,
-            kind: kind,
-            family: "'" + name + "', " + generic,
-            url: 'https://fonts.googleapis.com/css2?family=' + name.trim().replace(/\s+/g, '+') + ':wght@' + range + '&display=swap'
-        };
-    }
-
-    const CATALOG = [
-        {
-            group: 'System',
-            items: [
-                { name: 'System UI', kind: 'sans', family: FALLBACK_SANS },
-                { name: 'System Mono', kind: 'mono', family: FALLBACK_MONO },
-                { name: 'Georgia', kind: 'serif', family: "Georgia, 'Times New Roman', serif" },
-                { name: 'Verdana', kind: 'sans', family: 'Verdana, Geneva, sans-serif' }
-            ]
-        },
-        {
-            group: 'Google Fonts (variable)',
-            items: [
-                googleEntry('Inter', 'sans', '100..900'),
-                googleEntry('Public Sans', 'sans', '100..900'),
-                googleEntry('Roboto Flex', 'sans', '100..1000'),
-                googleEntry('Open Sans', 'sans', '300..800'),
-                googleEntry('Source Sans 3', 'sans', '200..900'),
-                googleEntry('DM Sans', 'sans', '100..1000'),
-                googleEntry('Manrope', 'sans', '200..800'),
-                googleEntry('Plus Jakarta Sans', 'sans', '200..800'),
-                googleEntry('Figtree', 'sans', '300..900'),
-                googleEntry('Lexend', 'sans', '100..900'),
-                googleEntry('Space Grotesk', 'sans', '300..700'),
-                googleEntry('JetBrains Mono', 'mono', '100..800'),
-                googleEntry('Fira Code', 'mono', '300..700'),
-                googleEntry('IBM Plex Mono', 'mono', '300..700'),
-                googleEntry('Merriweather', 'serif', '300..900')
-            ]
-        }
-    ];
-
-    function findInCatalog(name) {
-        const clean = String(name || '').trim().toLowerCase();
-        for (let i = 0; i < CATALOG.length; i++) {
-            const items = CATALOG[i].items;
-            for (let k = 0; k < items.length; k++) {
-                if (items[k].name.toLowerCase() === clean) {
-                    return items[k];
-                }
-            }
-        }
-        return null;
-    }
 
     function isInstalled(family) {
         const clean = String(family || '').trim().replace(/^['"]|['"]$/g, '');
-        if (!clean || GENERICS.has(clean.toLowerCase())) {
+        if (!clean || catMod.GENERICS.has(clean.toLowerCase())) {
             return true;
         }
         const canvas = document.createElement('canvas');
@@ -146,24 +89,29 @@
         return [];
     }
 
+    async function resolveCatalogEntry(cat) {
+        if (!cat.url || isInstalled(cat.name)) {
+            return { ok: true, name: cat.name, family: cat.family, source: 'local', url: null };
+        }
+        const sheetOk = await loadSheet(cat.url);
+        return sheetOk ? { ok: true, name: cat.name, family: cat.family, source: 'google', url: cat.url } : null;
+    }
+
     async function resolveSingle(name, fallbackStack) {
         const parts = name.trim().split(/\s+/);
         while (parts.length > 0) {
             const probe = parts.join(' ');
-            if (GENERICS.has(probe.toLowerCase())) {
+            if (catMod.GENERICS.has(probe.toLowerCase())) {
                 return { ok: true, name: probe, family: probe, source: 'generic', url: null };
             }
-            const cat = findInCatalog(probe);
+            const cat = catMod.findInCatalog(probe);
             if (cat) {
-                if (cat.url && !isInstalled(cat.name)) {
-                    const sheetOk = await loadSheet(cat.url);
-                    if (sheetOk) {
-                        return { ok: true, name: cat.name, family: cat.family, source: 'google', url: cat.url };
-                    }
-                    parts.pop();
-                    continue;
+                const hit = await resolveCatalogEntry(cat);
+                if (hit) {
+                    return hit;
                 }
-                return { ok: true, name: cat.name, family: cat.family, source: 'local', url: null };
+                parts.pop();
+                continue;
             }
             if (isInstalled(probe)) {
                 return { ok: true, name: probe, family: "'" + probe + "', " + fallbackStack, source: 'local', url: null };
@@ -177,13 +125,9 @@
         return null;
     }
 
-    /**
-     * Resolves a font name, CSS font-family stack string, or candidate array.
-     * Checks local installation first, then injects a Google Fonts <link> if needed.
-     */
     async function load(input, options) {
         const opts = options && typeof options === 'object' ? options : {};
-        const fallbackStack = opts.fallback === 'mono' ? FALLBACK_MONO : FALLBACK_SANS;
+        const fallbackStack = opts.fallback === 'mono' ? catMod.FALLBACK_MONO : catMod.FALLBACK_SANS;
         const candidates = parseCandidates(input);
         for (let i = 0; i < candidates.length; i++) {
             const hit = await resolveSingle(candidates[i], fallbackStack);
@@ -194,9 +138,8 @@
         return { ok: false, name: '', family: '', source: 'none', url: null };
     }
 
-    root.ai0 = root.ai0 || {};
     root.ai0.fonts = {
-        CATALOG: CATALOG,
+        CATALOG: catMod.CATALOG,
         load: load,
         loadSheet: loadSheet,
         isInstalled: isInstalled

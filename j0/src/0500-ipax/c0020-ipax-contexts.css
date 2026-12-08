@@ -1,0 +1,157 @@
+/* PATH: j0/src/0500-ipax/c0020-ipax-contexts.css */
+@layer contexts {
+    :root,
+    [data-ipax~="mode:light"],
+    [data-ipax~="mode:dark"],
+    .ink-on-paper {
+        --ipax-this-paper: var(--ipax-2-paper);
+        --ipax-this-ink: var(--ipax-2-ink);
+        --ipax-this-accent: var(--ipax-2-accent-i);
+        --ipax-this-link: var(--ipax-1-link-i);
+        --ipax-this-visited: var(--ipax-1-visited-i);
+        --ipax-ctx-extreme: var(--ipax-2-paper-x);
+    }
+
+    .paper-on-ink {
+        --ipax-this-paper: var(--ipax-2-ink);
+        --ipax-this-ink: var(--ipax-2-paper);
+        --ipax-this-accent: var(--ipax-2-accent-p);
+        --ipax-this-link: var(--ipax-1-link-p);
+        --ipax-this-visited: var(--ipax-1-visited-p);
+        --ipax-ctx-extreme: var(--ipax-2-ink-x);
+    }
+
+    .accent-on-paper {
+        --ipax-this-paper: var(--ipax-2-paper);
+        --ipax-this-ink: var(--ipax-2-accent-i);
+        --ipax-this-accent: var(--ipax-2-ink);
+        --ipax-this-link: var(--ipax-1-link-i);
+        --ipax-this-visited: var(--ipax-1-visited-i);
+        --ipax-ctx-extreme: var(--ipax-2-paper-x);
+    }
+
+    .paper-on-accent {
+        --ipax-this-paper: var(--ipax-2-accent-i);
+        --ipax-this-ink: var(--ipax-2-paper);
+        --ipax-this-accent: var(--ipax-2-paper);
+        --ipax-this-link: var(--ipax-2-paper);
+        --ipax-this-visited: var(--ipax-2-paper);
+        --ipax-ctx-extreme: var(--ipax-2-ink-x);
+    }
+
+    .accent-on-ink {
+        --ipax-this-paper: var(--ipax-2-ink);
+        --ipax-this-ink: var(--ipax-2-accent-p);
+        --ipax-this-accent: var(--ipax-2-paper);
+        --ipax-this-link: var(--ipax-1-link-p);
+        --ipax-this-visited: var(--ipax-1-visited-p);
+        --ipax-ctx-extreme: var(--ipax-2-ink-x);
+    }
+
+    .ink-on-accent {
+        --ipax-this-paper: var(--ipax-2-accent-p);
+        --ipax-this-ink: var(--ipax-2-ink);
+        --ipax-this-accent: var(--ipax-2-ink);
+        --ipax-this-link: var(--ipax-2-ink);
+        --ipax-this-visited: var(--ipax-2-ink);
+        --ipax-ctx-extreme: var(--ipax-2-paper-x);
+    }
+
+    .ink-on-paper.use-deep,
+    .accent-on-paper.use-deep {
+        --ipax-this-paper: var(--ipax-2-paper-x);
+    }
+
+    .paper-on-ink.use-deep {
+        --ipax-this-paper: var(--ipax-2-ink-x);
+    }
+
+    .accent-on-ink.use-deep {
+        --ipax-this-paper: var(--ipax-2-ink-x);
+        --ipax-this-accent: var(--ipax-2-paper-x);
+    }
+
+    .paper-on-accent.use-deep {
+        --ipax-this-paper: color-mix(in srgb, var(--ipax-2-accent-i) var(--ipax-0-deep-pct), var(--ipax-2-ink-x));
+        --ipax-this-accent: var(--ipax-2-paper-x);
+    }
+
+    .ink-on-accent.use-deep {
+        --ipax-this-paper: color-mix(in srgb, var(--ipax-2-accent-p) var(--ipax-0-deep-pct), var(--ipax-2-paper-x));
+        --ipax-this-accent: var(--ipax-2-ink-x);
+    }
+
+    :root,
+    [data-ipax~="mode:light"],
+    [data-ipax~="mode:dark"],
+    .ink-on-paper,
+    .paper-on-ink,
+    .accent-on-paper,
+    .paper-on-accent,
+    .accent-on-ink,
+    .ink-on-accent {
+        --ipax-this-surface-sunken: var(--ipax-ctx-extreme);
+        --ipax-this-surface-raised: color-mix(in srgb, var(--ipax-this-paper) calc(100% - var(--ipax-0-raised-pct)), var(--ipax-ctx-extreme));
+        --ipax-this-surface-overlay: color-mix(in srgb, var(--ipax-this-paper) 15%, var(--ipax-ctx-extreme));
+        --ipax-this-muted: color-mix(in srgb, var(--ipax-this-ink) var(--ipax-1-muted-pct), transparent);
+        --ipax-this-tint: color-mix(in srgb, var(--ipax-this-ink) var(--ipax-0-tint-pct), transparent);
+        --ipax-this-hairline: color-mix(in srgb, var(--ipax-this-ink) var(--ipax-0-hairline-pct), transparent);
+        --ipax-this-accent-tint: color-mix(in srgb, var(--ipax-this-accent) calc(var(--ipax-0-tint-pct) * 2), transparent);
+        --ipax-this-accent-fill: var(--ipax-2-accent);
+        --ipax-this-on-accent: var(--ipax-2-on-accent);
+        --ipax-this-active-bg: var(--ipax-2-accent);
+        --ipax-this-active-ink: var(--ipax-2-on-accent);
+        --ipax-this-field-bg: var(--ipax-1-field-bg);
+        --ipax-this-field-ink: var(--ipax-1-field-ink);
+        --ipax-this-field-muted: var(--ipax-1-field-muted);
+        --ipax-this-control-border: var(--ipax-1-control-border);
+        --ipax-this-scrim: var(--ipax-1-scrim);
+    }
+
+    :root,
+    [data-ipax~="density:default"],
+    [data-ipax~="density:compact"],
+    [data-ipax~="density:mobile"] {
+        --ipax-this-control-height: var(--ipax-1-control-height);
+        --ipax-this-space-1: var(--ipax-1-space-1);
+        --ipax-this-space-2: var(--ipax-1-space-2);
+        --ipax-this-space-3: var(--ipax-1-space-3);
+        --ipax-this-space-4: var(--ipax-1-space-4);
+        --ipax-this-radius-window: var(--ipax-1-radius-window);
+        --ipax-this-radius-control: var(--ipax-1-radius-control);
+        --ipax-this-radius-pill: var(--ipax-1-radius-pill);
+        --ipax-this-border-width: var(--ipax-0-border-width);
+        --ipax-this-focus-width: var(--ipax-0-focus-width);
+        --ipax-this-transition: var(--ipax-0-transition);
+        --ipax-this-weight: var(--ipax-1-weight);
+        --ipax-this-weight-strong: var(--ipax-1-weight-strong);
+    }
+
+    .use-accent-ok,
+    .use-accent-warn,
+    .use-accent-bad {
+        --ipax-this-accent: var(--ipax-2-accent-i);
+        --ipax-this-accent-tint: color-mix(in srgb, var(--ipax-this-accent) calc(var(--ipax-0-tint-pct) * 2), transparent);
+        --ipax-this-accent-fill: var(--ipax-2-accent);
+        --ipax-this-on-accent: var(--ipax-2-on-accent);
+        --ipax-this-active-bg: var(--ipax-2-accent);
+        --ipax-this-active-ink: var(--ipax-2-on-accent);
+    }
+
+    [data-ipax~="active:solid"] { --ipax-this-active-bg: var(--ipax-2-accent); --ipax-this-active-ink: var(--ipax-2-on-accent); }
+    [data-ipax~="active:soft"] { --ipax-this-active-bg: var(--ipax-this-accent-tint); --ipax-this-active-ink: var(--ipax-this-accent); }
+    [data-ipax~="active:invert"] { --ipax-this-active-bg: var(--ipax-this-ink); --ipax-this-active-ink: var(--ipax-this-paper); }
+
+    .use-context-fields {
+        --ipax-this-field-bg: var(--ipax-this-surface-sunken);
+        --ipax-this-field-ink: var(--ipax-this-ink);
+        --ipax-this-field-muted: var(--ipax-this-muted);
+        --ipax-this-control-border: color-mix(in srgb, var(--ipax-this-ink) var(--ipax-1-control-border-pct), transparent);
+    }
+
+    .ink-on-paper, .paper-on-ink, .accent-on-paper,
+    .paper-on-accent, .accent-on-ink, .ink-on-accent {
+        background-color: var(--ipax-this-paper);
+        color: var(--ipax-this-ink);
+    }
+}

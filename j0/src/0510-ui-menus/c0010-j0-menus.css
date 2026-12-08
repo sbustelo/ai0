@@ -15,18 +15,20 @@
     font-size: 10px;
 }
 
-.j0-submenu {
-    position: fixed;
-    z-index: var(--ipax-z-submenu);
-    min-width: 170px;
-    padding: 4px;
-    background: var(--ipax-this-paper);
-    border: var(--ipax-0-border-width) solid var(--ipax-border-line);
-    border-radius: var(--ipax-0-radius-sm);
-    box-shadow: 0 8px 24px color-mix(in srgb, var(--ipax-0-ink-x) var(--ipax-0-shadow-pct), transparent);
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
+@layer components {
+    .j0-submenu {
+        position: fixed;
+        z-index: var(--ipax-z-submenu);
+        min-width: 170px;
+        padding: 4px;
+        background: var(--ipax-this-paper);
+        border: var(--ipax-this-border-width) solid var(--ipax-this-control-border);
+        border-radius: var(--ipax-this-radius-control);
+        box-shadow: 0 8px 24px color-mix(in srgb, var(--ipax-this-scrim) 50%, transparent);
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
 }
 
 .j0-submenu[data-j0-hidden="true"] {
@@ -36,7 +38,7 @@
 .j0-submenu-check {
     margin-left: auto;
     font-size: 11px;
-    font-weight: var(--ipax-1-weight-bold);
+    font-weight: var(--ipax-this-weight-strong);
     color: var(--ipax-this-accent);
 }
 
@@ -68,9 +70,9 @@
     width: 100%;
     min-width: 0;
     padding: 4px 8px;
-    background: var(--ipax-surface-tint);
-    border: var(--ipax-0-border-width) solid var(--ipax-border-line);
-    border-radius: var(--ipax-0-radius-sm);
+    background: var(--ipax-this-tint);
+    border: var(--ipax-this-border-width) solid var(--ipax-this-control-border);
+    border-radius: var(--ipax-this-radius-control);
     color: var(--ipax-this-ink);
     font: inherit;
     text-align: left;
@@ -97,48 +99,71 @@
     flex-shrink: 0;
 }
 
-.j0-dropdown-menu {
-    position: fixed;
-    z-index: var(--ipax-z-dropdown);
-    min-width: 220px;
-    max-height: 360px;
-    overflow-y: auto;
-    padding: 4px;
-    background: var(--ipax-this-paper);
-    border: var(--ipax-0-border-width) solid var(--ipax-border-line);
-    border-radius: var(--ipax-0-radius-sm);
-    box-shadow: 0 8px 24px color-mix(in srgb, var(--ipax-0-ink-x) var(--ipax-0-shadow-pct), transparent);
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-}
-
-.j0-dropdown-menu[data-j0-hidden="true"] {
-    display: none;
-}
-
-.j0-dropdown-option {
+.j0-menu-header {
     display: flex;
     align-items: center;
     gap: 6px;
-    width: 100%;
-    padding: 5px 8px;
-    padding-left: calc(8px + var(--j0-dd-depth, 0) * 12px);
-    border: 0;
-    border-radius: var(--ipax-0-radius-sm);
-    background: transparent;
-    color: var(--ipax-this-ink);
-    font: inherit;
-    text-align: left;
-    text-decoration: none;
-    cursor: pointer;
+    padding: 4px 8px 3px;
+    font-size: 0.65rem;
+    font-weight: var(--ipax-this-weight-strong);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--ipax-this-muted);
+    user-select: none;
+    pointer-events: none;
 }
 
-.j0-dropdown-option:hover {
-    background: var(--ipax-surface-tint);
+.j0-menu-header-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 180px;
 }
 
-.j0-dropdown-option[data-j0-selected="true"] {
-    background: var(--ipax-1-accent);
-    color: var(--ipax-0-paper-x);
+@layer components {
+    .j0-dropdown-menu {
+        position: fixed;
+        z-index: var(--ipax-z-dropdown);
+        min-width: 260px;
+        max-height: 360px;
+        overflow-y: auto;
+        padding: 4px;
+        background: var(--ipax-this-paper);
+        border: var(--ipax-this-border-width) solid var(--ipax-this-control-border);
+        border-radius: var(--ipax-this-radius-control);
+        box-shadow: 0 8px 24px color-mix(in srgb, var(--ipax-this-scrim) 50%, transparent);
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    .j0-dropdown-menu[data-j0-hidden="true"] {
+        display: none;
+    }
+
+    .j0-dropdown-option {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        width: 100%;
+        padding: 5px 8px;
+        padding-left: calc(8px + var(--j0-dd-depth, 0) * 12px);
+        border: 0;
+        border-radius: var(--ipax-this-radius-control);
+        background: transparent;
+        color: var(--ipax-this-ink);
+        font: inherit;
+        text-align: left;
+        text-decoration: none;
+        cursor: pointer;
+    }
+
+    .j0-dropdown-option:hover {
+        background: var(--ipax-this-tint);
+    }
+
+    .j0-dropdown-option[data-j0-selected="true"] {
+        background: var(--ipax-this-active-bg);
+        color: var(--ipax-this-active-ink);
+    }
 }

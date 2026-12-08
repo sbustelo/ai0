@@ -1,5 +1,5 @@
 <?php
-// PATH: ai0/tools/dumper/dumper-config.php
+// PATH: ai0/tools/files/dumper-config.php
 declare(strict_types=1);
 
 if (!defined('J0_EXEC')) {
@@ -16,18 +16,13 @@ function dumper_load_config(array $ctx): array
 {
     $domains = (isset($ctx['domains']) && is_array($ctx['domains'])) ? $ctx['domains'] : [];
     $taxonomy = function_exists('j0_config_json') ? j0_config_json('taxonomy', $domains) : [];
-    $legacyDumper = (empty($taxonomy['categories']) && function_exists('j0_config_json'))
-        ? j0_config_json('dumper-categories', $domains)
-        : [];
-    $legacyPrefixes = (empty($taxonomy['system_markers']) && function_exists('j0_config_json'))
-        ? j0_config_json('prefixes', $domains)
-        : [];
+    $defaultPrefixes = function_exists('j0_default_prefix_config') ? j0_default_prefix_config() : [];
 
-    $dumperCfg = array_replace_recursive($legacyDumper, $taxonomy);
+    $dumperCfg = $taxonomy;
     $categories = isset($dumperCfg['categories']) && is_array($dumperCfg['categories'])
         ? $dumperCfg['categories']
         : [];
-    $prefixCfg = array_replace_recursive($legacyPrefixes, [
+    $prefixCfg = array_replace_recursive($defaultPrefixes, [
         'system_markers' => $taxonomy['system_markers'] ?? [],
         'human_markers'  => $taxonomy['human_markers'] ?? [],
         'os_junk'        => $taxonomy['os_junk'] ?? [],

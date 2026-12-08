@@ -26,18 +26,20 @@ return [
             . ' -e ' . escapeshellarg('end tell')
             . ' -e ' . escapeshellarg('end run')
             . ' -- ' . escapeshellarg($real) . ' 2>&1';
+        // @ai0-audit-ignore-next-line: sec-dangerous-sink (macOS Finder reveal via osascript)
         @exec($osaCmd, $osaOut, $osaCode);
 
         $out = [];
         $code = $osaCode;
         if ($osaCode !== 0) {
             $cmd = '/usr/bin/open -R ' . escapeshellarg($real) . ' 2>&1';
+            // @ai0-audit-ignore-next-line: sec-dangerous-sink (macOS Finder reveal fallback via open -R)
             @exec($cmd, $out, $code);
         }
 
         $runUser = function_exists('posix_getpwuid') && function_exists('posix_geteuid')
             ? (string) ((posix_getpwuid(posix_geteuid())['name'] ?? ''))
-            : trim((string) @shell_exec('whoami'));
+            : get_current_user();
         $debug = [
             'user'     => $runUser,
             'open_code'=> $code,

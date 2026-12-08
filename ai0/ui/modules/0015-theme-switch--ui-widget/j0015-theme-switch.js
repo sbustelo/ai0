@@ -6,8 +6,23 @@
     const DEFAULT_THEME = 'dark';
 
     function normalizeTheme(value) {
-        const firstToken = String(value || '').trim().split(/\s+/)[0];
-        return firstToken === 'light' ? 'light' : 'dark';
+        const clean = String(value || '').replace(/^mode:/, '').trim().split(/\s+/)[0];
+        return clean === 'light' ? 'light' : 'dark';
+    }
+
+    function readDomMode() {
+        const raw = document.documentElement.getAttribute('data-ipax') || '';
+        const match = raw.match(/\bmode:(light|dark)\b/);
+        return match ? match[1] : DEFAULT_THEME;
+    }
+
+    function setDomMode(theme) {
+        const raw = document.documentElement.getAttribute('data-ipax') || '';
+        const tokens = raw.split(/\s+/).filter(function (t) {
+            return t !== '' && !t.startsWith('mode:');
+        });
+        tokens.unshift('mode:' + theme);
+        document.documentElement.setAttribute('data-ipax', tokens.join(' '));
     }
 
     function syncSwitchAria(theme) {
@@ -19,7 +34,7 @@
 
     function applyTheme(rawTheme, persist) {
         const theme = normalizeTheme(rawTheme);
-        document.documentElement.setAttribute('data-ipax-theme', theme);
+        setDomMode(theme);
         syncSwitchAria(theme);
 
         if (persist && globalThis.j0 && globalThis.j0.vfs) {
@@ -39,16 +54,14 @@
         });
 
         const storedTheme = globalThis.j0.vfs.get(STORAGE_KEY, null);
-        const domTheme = document.documentElement.getAttribute('data-ipax-theme') || DEFAULT_THEME;
-        applyTheme(storedTheme !== null ? storedTheme : domTheme, false);
+        applyTheme(storedTheme !== null ? storedTheme : readDomMode(), false);
     } else {
-        applyTheme(document.documentElement.getAttribute('data-ipax-theme') || DEFAULT_THEME, false);
+        applyTheme(readDomMode(), false);
     }
 
     if (globalThis.j0 && globalThis.j0.bus) {
         globalThis.j0.bus.on('ui:toggle-theme', function () {
-            const current = normalizeTheme(document.documentElement.getAttribute('data-ipax-theme') || DEFAULT_THEME);
-            const next = current === 'dark' ? 'light' : 'dark';
+            const next = readDomMode() === 'dark' ? 'light' : 'dark';
             applyTheme(next, true);
         });
 
@@ -64,14 +77,13 @@
         if (event.key !== 'Enter' && event.key !== ' ') {
             return;
         }
-        const trigger = event.target.closest('[role="switch"][data-j0-action]');
+        const trigger = event.target.closest('[role="switch"][data-j0-action="ui:toggle-theme"]');
         if (!trigger) {
             return;
         }
         event.preventDefault();
-        const action = trigger.getAttribute('data-j0-action');
-        if (action && globalThis.j0 && globalThis.j0.bus) {
-            globalThis.j0.bus.emit(action, { trigger: trigger, originalEvent: event });
+        if (globalThis.j0 && globalThis.j0.bus) {
+            globalThis.j0.bus.emit('ui:toggle-theme', { trigger: trigger, originalEvent: event });
         }
     });
 })();

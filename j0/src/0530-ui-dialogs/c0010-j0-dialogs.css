@@ -1,21 +1,23 @@
 /* PATH: j0/src/0530-ui-dialogs/c0010-j0-dialogs.css */
 /* Native <dialog> component for j0 v2 — 100% IPAX 2 tokens */
 
-.j0-dialog {
-    border: var(--ipax-0-border-width) solid var(--ipax-border-line);
-    border-radius: var(--ipax-0-radius-lg);
-    padding: 0;
-    background: var(--ipax-this-paper);
-    color: var(--ipax-this-ink);
-    box-shadow: 0 16px 40px color-mix(in srgb, var(--ipax-0-ink-x) var(--ipax-0-shadow-pct), transparent);
-    width: min(420px, calc(100vw - 32px));
-    margin: auto;
-    z-index: var(--ipax-z-modal);
-    font-family: var(--ipax-font-ui);
+@layer components {
+    .j0-dialog {
+        border: var(--ipax-this-border-width) solid var(--ipax-this-hairline);
+        border-radius: var(--ipax-this-radius-window);
+        padding: 0;
+        background: var(--ipax-this-paper);
+        color: var(--ipax-this-ink);
+        box-shadow: 0 16px 40px color-mix(in srgb, var(--ipax-this-scrim) 65%, transparent);
+        width: min(420px, calc(100vw - 32px));
+        margin: auto;
+        z-index: var(--ipax-z-modal);
+        font-family: var(--ipax-font-ui);
+    }
 }
 
 .j0-dialog::backdrop {
-    background: color-mix(in srgb, var(--ipax-0-ink-x) 52%, transparent);
+    background: var(--ipax-this-scrim);
     backdrop-filter: blur(3px);
     -webkit-backdrop-filter: blur(3px);
 }
@@ -23,8 +25,8 @@
 .j0-dialog-inner {
     display: flex;
     flex-direction: column;
-    gap: var(--ipax-0-space-md);
-    padding: var(--ipax-0-space-md);
+    gap: var(--ipax-this-space-3);
+    padding: var(--ipax-this-space-4);
 }
 
 .j0-dialog-header {
@@ -46,15 +48,15 @@
 .j0-dialog-title {
     margin: 0;
     font-size: 15px;
-    font-weight: var(--ipax-1-weight-semibold);
+    font-weight: var(--ipax-this-weight-strong);
     font-family: inherit;
     color: var(--ipax-this-ink);
 }
 
 .j0-dialog-content {
     font-size: 13px;
-    line-height: var(--ipax-0-line-height);
-    color: var(--ipax-text-muted);
+    line-height: 1.5;
+    color: var(--ipax-this-muted);
     white-space: pre-line;
 }
 
@@ -65,46 +67,51 @@
     margin-top: 4px;
 }
 
-.j0-dialog-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: var(--ipax-0-btn-pad-y) var(--ipax-0-btn-pad-x);
-    border: var(--ipax-0-border-width) solid var(--ipax-border-line);
-    border-radius: var(--ipax-0-radius-sm);
-    background: var(--ipax-surface-tint);
-    color: var(--ipax-this-ink);
-    font: inherit;
-    font-size: 13px;
-    font-weight: var(--ipax-1-weight-medium);
-    cursor: pointer;
-    transition: border-color var(--ipax-0-transition) ease, filter var(--ipax-0-transition) ease;
-}
+@layer components {
+    .j0-dialog-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        height: var(--ipax-this-control-height);
+        padding: 0 var(--ipax-this-space-3);
+        border: var(--ipax-this-border-width) solid var(--ipax-this-control-border);
+        border-radius: var(--ipax-this-radius-control);
+        background: var(--ipax-this-tint);
+        color: var(--ipax-this-ink);
+        font: inherit;
+        font-size: 0.8125rem;
+        font-weight: var(--ipax-this-weight);
+        cursor: pointer;
+        transition: border-color var(--ipax-this-transition) ease, filter var(--ipax-this-transition) ease;
+    }
 
-.j0-dialog-btn:hover,
-.j0-dialog-btn:focus-visible {
-    border-color: var(--ipax-this-accent);
-    outline: none;
-}
+    .j0-dialog-btn:hover {
+        border-color: var(--ipax-this-accent);
+    }
 
-.j0-dialog-btn--primary {
-    background: var(--ipax-1-accent);
-    border-color: var(--ipax-1-accent);
-    color: var(--ipax-0-paper-x);
-}
+    .j0-dialog-btn:focus-visible {
+        border-color: var(--ipax-this-accent);
+        outline: var(--ipax-this-focus-width) solid var(--ipax-this-accent);
+        outline-offset: 1px;
+    }
 
-.j0-dialog-btn--danger {
-    background: var(--ipax-0-danger);
-    border-color: var(--ipax-0-danger);
-    color: var(--ipax-0-paper-x);
-}
+    .j0-dialog-btn--primary {
+        background: var(--ipax-this-active-bg);
+        border-color: var(--ipax-this-active-bg);
+        color: var(--ipax-this-active-ink);
+    }
 
-.j0-dialog-btn--primary:hover,
-.j0-dialog-btn--primary:focus-visible,
-.j0-dialog-btn--danger:hover,
-.j0-dialog-btn--danger:focus-visible {
-    border-color: var(--ipax-0-paper-x);
-    filter: brightness(1.08);
+    .j0-dialog-btn--danger {
+        background: var(--ipax-this-accent-fill);
+        border-color: var(--ipax-this-accent-fill);
+        color: var(--ipax-this-on-accent);
+    }
+
+    .j0-dialog-btn--primary:hover,
+    .j0-dialog-btn--danger:hover {
+        border-color: var(--ipax-this-active-ink);
+        filter: brightness(1.08);
+    }
 }
 
 @media (max-width: 480px) {

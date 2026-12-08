@@ -2,22 +2,75 @@
 (function () {
     'use strict';
 
-    function syncCategoryControls() {
-        document.querySelectorAll('[data-j0-cat-count]').forEach(function (badge) {
+    let syncRaf = 0;
+    let cachedCatNodes = null;
+
+    function getCategorizedNodes() {
+        if (cachedCatNodes) {
+            return cachedCatNodes;
+        }
+        const treeRoot = document.querySelector('[data-j0-tree-root]');
+        const raw = treeRoot
+            ? treeRoot.querySelectorAll('[data-j0-tree-node][data-j0-cat]')
+            : document.querySelectorAll('[data-j0-tree-node][data-j0-cat]');
+        cachedCatNodes = [];
+        for (let i = 0; i < raw.length; i++) {
+            const cat = raw[i].getAttribute('data-j0-cat');
+            if (cat && cat !== 'none') {
+                cachedCatNodes.push({ el: raw[i], cat: cat });
+            }
+        }
+        return cachedCatNodes;
+    }
+
+    function syncCategoryControlsNow() {
+        syncRaf = 0;
+        const badges = document.querySelectorAll('[data-j0-cat-count]');
+        if (badges.length === 0) {
+            return;
+        }
+        const totals = Object.create(null);
+        const excluded = Object.create(null);
+        const nodes = getCategorizedNodes();
+
+        for (let i = 0; i < nodes.length; i++) {
+            const entry = nodes[i];
+            totals[entry.cat] = (totals[entry.cat] || 0) + 1;
+            if (entry.el.getAttribute('data-j0-excluded') === 'true') {
+                excluded[entry.cat] = (excluded[entry.cat] || 0) + 1;
+            }
+        }
+
+        badges.forEach(function (badge) {
             const catId = badge.getAttribute('data-j0-cat-count');
-            const catNodes = Array.from(document.querySelectorAll('[data-j0-tree-node][data-j0-cat="' + catId + '"]'));
-            const totalExcluded = catNodes.filter(function (node) {
-                return node.getAttribute('data-j0-excluded') === 'true';
-            }).length;
-            const totalIncluded = catNodes.length - totalExcluded;
+            const total = totals[catId] || 0;
+            const totalExcluded = excluded[catId] || 0;
+            const totalIncluded = total - totalExcluded;
             badge.textContent = String(totalExcluded);
 
             const catCheck = document.querySelector('[data-j0-cat-check="' + catId + '"]');
             if (catCheck) {
-                catCheck.checked = catNodes.length > 0 && totalExcluded === 0;
+                const isEmpty = total === 0;
+                catCheck.disabled = isEmpty;
+                catCheck.checked = !isEmpty && totalExcluded === 0;
                 catCheck.indeterminate = totalIncluded > 0 && totalExcluded > 0;
+                const rowItem = catCheck.closest('.j0ui-cat-item');
+                if (rowItem) {
+                    rowItem.classList.toggle('j0ui-cat-item--empty', isEmpty);
+                }
             }
         });
+    }
+
+    function syncCategoryControls() {
+        if (syncRaf) {
+            return;
+        }
+        if (typeof requestAnimationFrame === 'function') {
+            syncRaf = requestAnimationFrame(syncCategoryControlsNow);
+        } else {
+            syncCategoryControlsNow();
+        }
     }
 
     document.addEventListener('change', function (event) {
@@ -49,6 +102,14 @@
     });
 
     if (globalThis.j0 && globalThis.j0.bus) {
+        globalThis.j0.bus.on('ai0:tree:swapped', function () {
+            cachedCatNodes = null;
+            syncCategoryControls();
+        });
+        globalThis.j0.bus.on('ai0:tree:branch-loaded', function () {
+            cachedCatNodes = null;
+            syncCategoryControls();
+        });
         globalThis.j0.bus.on('j0:tree:changed', syncCategoryControls);
     }
 

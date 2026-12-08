@@ -1,0 +1,140 @@
+/* PATH: j0/src/0520-ui-windows/c0015-j0-window-chrome.css */
+/* Window Header, Controls, Scroll Area, Resizer, and Ghost Controls */
+
+.j0ui-shell-header {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    padding: 0 var(--ipax-this-space-2);
+    height: var(--ipax-this-control-height);
+    background-color: var(--ipax-this-tint);
+    border-bottom: var(--ipax-this-border-width) solid var(--ipax-this-hairline);
+    font-size: var(--ipax-pt-11);
+    font-weight: var(--ipax-this-weight-strong);
+    color: var(--ipax-this-ink);
+    user-select: none;
+    flex-shrink: 0;
+    cursor: move;
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+.j0ui-window-title {
+    flex-grow: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding: 0 4px;
+}
+
+.j0ui-window-icon {
+    width: 18px;
+    height: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    color: var(--ipax-this-muted);
+    margin-right: 2px;
+    flex-shrink: 0;
+}
+
+.j0ui-window-icon img,
+.j0ui-window-icon svg {
+    width: 16px;
+    height: 16px;
+    display: block;
+    object-fit: contain;
+    flex-shrink: 0;
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-drag: none;
+}
+
+.j0ui-window-controls-custom {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-right: 4px;
+}
+
+.j0ui-window-controls-system {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    margin-left: 8px;
+}
+
+.j0ui-scroll-area {
+    flex-grow: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: thin;
+    scrollbar-color: var(--ipax-this-hairline) transparent;
+}
+
+.j0ui-scroll-inner {
+    padding: var(--ipax-this-space-2) var(--ipax-this-space-3);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.j0ui-resizer {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 14px;
+    height: 14px;
+    cursor: nwse-resize;
+    z-index: var(--ipax-z-window, 20);
+    background: linear-gradient(135deg, transparent 50%, var(--ipax-this-muted) 50%);
+    opacity: 0.25;
+    clip-path: polygon(100% 0, 100% 100%, 0 100%);
+    transition: opacity 0.15s;
+}
+
+.j0ui-resizer:hover {
+    opacity: 0.85;
+}
+
+.j0ui-btn-ghost {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: var(--ipax-this-border-width) solid transparent;
+    color: var(--ipax-this-muted);
+    border-radius: var(--ipax-this-radius-control);
+    min-width: 1.625rem;
+    height: 1.625rem;
+    cursor: pointer;
+    font-size: 0.75rem;
+    transition: background var(--ipax-this-transition), color var(--ipax-this-transition), border-color var(--ipax-this-transition);
+    flex-shrink: 0;
+}
+
+.j0ui-btn-ghost:hover {
+    background: var(--ipax-this-tint);
+    color: var(--ipax-this-ink);
+    border-color: var(--ipax-this-control-border);
+}
+
+j0-icon-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    cursor: pointer;
+    transition: opacity 0.2s;
+}
+
+j0-icon-toggle:hover {
+    opacity: 0.8;
+}
+
+j0-icon-toggle[state="off"] {
+    color: var(--ipax-this-muted);
+    opacity: 0.4;
+}

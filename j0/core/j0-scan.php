@@ -1,12 +1,84 @@
 <?php
-// PATH: ai0-0010/j0/php/j0-scan.php
+// PATH: j0/core/j0-scan.php
 declare(strict_types=1);
+
+if (!defined('J0_EXEC')) {
+    exit('Direct access forbidden.');
+}
+
+if (!function_exists('j0_scan_accept_entry')) {
+    /**
+     * @param array<int, string> $ignorePrefixes
+     * @param array<string, bool> $visitedReal
+     */
+    function j0_scan_accept_entry(SplFileInfo $current, array $ignorePrefixes, array &$visitedReal): bool
+    {
+        $name = $current->getFilename();
+        foreach ($ignorePrefixes as $prefix) {
+            if ($prefix !== '' && str_starts_with($name, $prefix)) {
+                return false;
+            }
+        }
+        if (defined('J0_SIMULATE_CORE') && J0_SIMULATE_CORE === true) {
+            foreach (['plus', 'pro', 'god'] as $tier) {
+                if (stripos($name, '--' . $tier) !== false) {
+                    return false;
+                }
+            }
+        }
+        if ($current->isDir()) {
+            $real = $current->getRealPath();
+            if ($real === false || isset($visitedReal[$real])) {
+                return false;
+            }
+            $visitedReal[$real] = true;
+        }
+        return true;
+    }
+}
+
+if (!function_exists('j0_scan_sort_tree')) {
+    /** @param array<int, string> $files */
+    function j0_scan_sort_tree(array &$files, int $prefixLen): void
+    {
+        usort($files, static function (string $a, string $b) use ($prefixLen): int {
+            $segA = explode('/', substr($a, $prefixLen));
+            $segB = explode('/', substr($b, $prefixLen));
+            $limit = min(count($segA), count($segB));
+            for ($i = 0; $i < $limit; $i++) {
+                $cmp = strnatcasecmp($segA[$i], $segB[$i]);
+                if ($cmp !== 0) {
+                    return $cmp;
+                }
+            }
+            return count($segA) <=> count($segB);
+        });
+    }
+}
+
+if (!function_exists('j0_scan_match_leaf')) {
+    /**
+     * @param array<int, string> $extFilter
+     * @param array<string, bool> $excludedLookup
+     */
+    function j0_scan_match_leaf(SplFileInfo $file, array $extFilter, array $excludedLookup): ?string
+    {
+        if (!$file->isFile()) {
+            return null;
+        }
+        if ($extFilter !== [] && !in_array(strtolower($file->getExtension()), $extFilter, true)) {
+            return null;
+        }
+        $normPath = str_replace(chr(92), '/', $file->getPathname());
+        if (isset($excludedLookup[$normPath])) {
+            return null;
+        }
+        return $normPath;
+    }
+}
 
 if (!function_exists('j0_scan_files')) {
     /**
-     * Recursively scans $dir (following safe symlinks) and returns matching file paths.
-     * Supports 'tree' (level-by-level directory hierarchy) and 'flat' sorting modes.
-     *
      * @param array<int, string> $extensions
      * @param array<int, string> $ignorePrefixes
      * @param array<int, string> $excludePaths
@@ -22,7 +94,6 @@ if (!function_exists('j0_scan_files')) {
         if (!is_dir($dir)) {
             return [];
         }
-
         $bs = chr(92);
         $normRoot = rtrim(str_replace($bs, '/', $dir), '/');
         $excludedLookup = [];
@@ -32,133 +103,32 @@ if (!function_exists('j0_scan_files')) {
                 $excludedLookup[$normEx] = true;
             }
         }
-
-        $visitedReal = [];
         $rootReal = realpath($normRoot);
-        if ($rootReal !== false) {
-            $visitedReal[$rootReal] = true;
-        }
-
+        $visitedReal = $rootReal !== false ? [$rootReal => true] : [];
         $extFilter = array_map(static fn(string $e): string => strtolower(ltrim($e, '.')), $extensions);
-        $dirIter = new RecursiveDirectoryIterator(
-            $normRoot,
-            FilesystemIterator::SKIP_DOTS | FilesystemIterator::FOLLOW_SYMLINKS
-        );
+
+        $dirIter = new RecursiveDirectoryIterator($normRoot, FilesystemIterator::SKIP_DOTS | FilesystemIterator::FOLLOW_SYMLINKS);
         $filterIter = new RecursiveCallbackFilterIterator(
             $dirIter,
-            static function (SplFileInfo $current) use ($ignorePrefixes, &$visitedReal): bool {
-                $name = $current->getFilename();
-                foreach ($ignorePrefixes as $prefix) {
-                    if ($prefix !== '' && str_starts_with($name, $prefix)) {
-                        return false;
-                    }
-                }
-                if ($current->isDir()) {
-                    $real = $current->getRealPath();
-                    if ($real === false || isset($visitedReal[$real])) {
-                        return false;
-                    }
-                    $visitedReal[$real] = true;
-                }
-                return true;
-            }
+            static fn(SplFileInfo $c): bool => j0_scan_accept_entry($c, $ignorePrefixes, $visitedReal)
         );
 
         $files = [];
-        $iterator = new RecursiveIteratorIterator($filterIter, RecursiveIteratorIterator::LEAVES_ONLY);
         /** @var SplFileInfo $file */
-        foreach ($iterator as $file) {
-            if (!$file->isFile()) {
-                continue;
+        foreach (new RecursiveIteratorIterator($filterIter, RecursiveIteratorIterator::LEAVES_ONLY) as $file) {
+            $hit = j0_scan_match_leaf($file, $extFilter, $excludedLookup);
+            if ($hit !== null) {
+                $files[] = $hit;
             }
-            if ($extFilter !== []) {
-                $ext = strtolower($file->getExtension());
-                if (!in_array($ext, $extFilter, true)) {
-                    continue;
-                }
-            }
-            $normPath = str_replace($bs, '/', $file->getPathname());
-            if ($excludedLookup !== [] && isset($excludedLookup[$normPath])) {
-                continue;
-            }
-            $files[] = $normPath;
         }
 
         if ($sortMode === 'flat') {
             sort($files, SORT_NATURAL);
-            return $files;
+        } else {
+            j0_scan_sort_tree($files, strlen($normRoot) + 1);
         }
-
-        $prefixLen = strlen($normRoot) + 1;
-        usort($files, static function (string $a, string $b) use ($prefixLen): int {
-            $relA = substr($a, $prefixLen);
-            $relB = substr($b, $prefixLen);
-            $segA = explode('/', $relA);
-            $segB = explode('/', $relB);
-            $limit = min(count($segA), count($segB));
-            for ($i = 0; $i < $limit; $i++) {
-                $cmp = strnatcasecmp($segA[$i], $segB[$i]);
-                if ($cmp !== 0) {
-                    return $cmp;
-                }
-            }
-            return count($segA) <=> count($segB);
-        });
-
         return $files;
     }
 }
 
-if (!function_exists('j0_dir_max_mtime')) {
-    /**
-     * @param array<int, string> $extensions
-     * @param array<int, string> $ignorePrefixes
-     * @param array<int, string> $excludePaths
-     */
-    function j0_dir_max_mtime(
-        string $dir,
-        array $extensions = [],
-        array $ignorePrefixes = ['_', '.'],
-        array $excludePaths = []
-    ): int {
-        $max = 0;
-        foreach (j0_scan_files($dir, $extensions, $ignorePrefixes, $excludePaths) as $file) {
-            $mtime = (int) @filemtime($file);
-            if ($mtime > $max) {
-                $max = $mtime;
-            }
-        }
-        return $max;
-    }
-}
-
-if (!function_exists('j0_dir_signature')) {
-    /**
-     * Computes a deterministic content-tree fingerprint (path + mtime + size) so
-     * added, modified, renamed, or deleted files always invalidate dependent caches.
-     *
-     * @param array<int, string> $extensions
-     * @param array<int, string> $ignorePrefixes
-     * @param array<int, string> $excludePaths
-     */
-    function j0_dir_signature(
-        string $dir,
-        array $extensions = [],
-        array $ignorePrefixes = ['_', '.'],
-        array $excludePaths = []
-    ): string {
-        $files = j0_scan_files($dir, $extensions, $ignorePrefixes, $excludePaths);
-        if ($files === []) {
-            return sha1('empty');
-        }
-
-        $entries = [];
-        foreach ($files as $file) {
-            $mtime = (int) @filemtime($file);
-            $size = (int) @filesize($file);
-            $entries[] = $file . '|' . $mtime . '|' . $size;
-        }
-
-        return sha1(implode("\n", $entries));
-    }
-}
+require_once __DIR__ . '/j0-scan-sig.php';

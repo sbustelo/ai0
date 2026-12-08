@@ -1,6 +1,10 @@
 <?php
-// PATH: ai0/j0/core/j0-use.php
+// PATH: j0/core/j0-use.php
 declare(strict_types=1);
+
+if (!defined('J0_EXEC')) {
+    exit('Direct access forbidden.');
+}
 
 if (!function_exists('j0_scan_files')) {
     require_once __DIR__ . '/j0-scan.php';
@@ -19,14 +23,49 @@ if (!function_exists('j0_root')) {
     }
 }
 
-if (!function_exists('j0_discover_domains')) {
+if (!function_exists('j0_list_visible_subdirs')) {
     /**
-     * Derives available j0 module domains dynamically from the filesystem.
-     * Top-level layers (core, tooling, etc.) and src/<module>[--capability] folders
-     * are indexed once per request in SORT_NATURAL order.
-     *
-     * @return array<string, array<int, string>>
+     * @param array<int, string> $reserved
+     * @return array<string, string>
      */
+    function j0_list_visible_subdirs(string $dir, array $reserved = []): array
+    {
+        $entries = @scandir($dir);
+        if (!is_array($entries)) {
+            return [];
+        }
+        sort($entries, SORT_NATURAL);
+        $out = [];
+        foreach ($entries as $entry) {
+            if ($entry === '' || $entry[0] === '.' || $entry[0] === '_' || in_array($entry, $reserved, true)) {
+                continue;
+            }
+            $abs = $dir . '/' . $entry;
+            if (is_dir($abs)) {
+                $out[$entry] = $abs;
+            }
+        }
+        return $out;
+    }
+}
+
+if (!function_exists('j0_register_src_domain')) {
+    /** @param array<string, array<int, string>> $domains */
+    function j0_register_src_domain(string $entry, string $abs, array &$domains): void
+    {
+        $domains[$entry] = [$abs];
+        $base = explode('--', $entry, 2)[0];
+        $sem = (string) preg_replace('/^\d+-/', '', $base);
+        foreach ([$base, $sem] as $alias) {
+            if ($alias !== '' && $alias !== $entry && !in_array($abs, $domains[$alias] ?? [], true)) {
+                $domains[$alias][] = $abs;
+            }
+        }
+    }
+}
+
+if (!function_exists('j0_discover_domains')) {
+    /** @return array<string, array<int, string>> */
     function j0_discover_domains(): array
     {
         static $cachedRoot = null;
@@ -38,57 +77,15 @@ if (!function_exists('j0_discover_domains')) {
         }
 
         $domains = [];
-        $reserved = ['src', 'quickstart', 'examples', 'docs'];
-
-        $topEntries = @scandir($root);
-        if (is_array($topEntries)) {
-            sort($topEntries, SORT_NATURAL);
-            foreach ($topEntries as $entry) {
-                if ($entry === '' || $entry[0] === '.' || $entry[0] === '_') {
-                    continue;
-                }
-                if (in_array($entry, $reserved, true)) {
-                    continue;
-                }
-                $abs = $root . '/' . $entry;
-                if (is_dir($abs)) {
-                    $domains[$entry] = [$abs];
-                }
-            }
-        }
-
-        $srcRoot = $root . '/src';
-        $srcEntries = @scandir($srcRoot);
-        if (is_array($srcEntries)) {
-            sort($srcEntries, SORT_NATURAL);
-            foreach ($srcEntries as $entry) {
-                if ($entry === '' || $entry[0] === '.' || $entry[0] === '_') {
-                    continue;
-                }
-                $abs = $srcRoot . '/' . $entry;
-                if (!is_dir($abs)) {
-                    continue;
-                }
-                $domains[$entry] = [$abs];
-                $baseDomain = explode('--', $entry, 2)[0];
-                $semDomain = (string) preg_replace('/^\d+-/', '', $baseDomain);
-                foreach ([$baseDomain, $semDomain] as $alias) {
-                    if ($alias !== '' && $alias !== $entry) {
-                        $domains[$alias] = $domains[$alias] ?? [];
-                        if (!in_array($abs, $domains[$alias], true)) {
-                            $domains[$alias][] = $abs;
-                        }
-                    }
-                }
-            }
-        }
-
         $allDirs = [];
-        foreach ($domains as $dirs) {
-            foreach ($dirs as $dir) {
-                if (!in_array($dir, $allDirs, true)) {
-                    $allDirs[] = $dir;
-                }
+        foreach (j0_list_visible_subdirs($root, ['src', 'quickstart', 'examples', 'docs']) as $entry => $abs) {
+            $domains[$entry] = [$abs];
+            $allDirs[] = $abs;
+        }
+        foreach (j0_list_visible_subdirs($root . '/src') as $entry => $abs) {
+            j0_register_src_domain($entry, $abs, $domains);
+            if (!in_array($abs, $allDirs, true)) {
+                $allDirs[] = $abs;
             }
         }
         $domains['all'] = $allDirs;
@@ -99,13 +96,25 @@ if (!function_exists('j0_discover_domains')) {
     }
 }
 
-if (!function_exists('j0_use')) {
+if (!function_exists('j0_include_domain_dir')) {
     /**
-     * Lazily loads one or more filesystem-derived j0 module domains (e.g. 'core', 'tooling', 'vfs', 'all').
-     * Individual j0 files remain 100% standalone-includable via require_once.
-     *
-     * @return array<int, string>
+     * @param array<string, bool> $loadedFiles
+     * @param array<int, string> $included
      */
+    function j0_include_domain_dir(string $dir, array &$loadedFiles, array &$included): void
+    {
+        foreach (j0_scan_files($dir, ['php']) as $phpFile) {
+            if (!isset($loadedFiles[$phpFile])) {
+                $loadedFiles[$phpFile] = true;
+                require_once $phpFile;
+                $included[] = $phpFile;
+            }
+        }
+    }
+}
+
+if (!function_exists('j0_use')) {
+    /** @return array<int, string> */
     function j0_use(string ...$domains): array
     {
         static $loadedDomains = [];
@@ -121,91 +130,11 @@ if (!function_exists('j0_use')) {
             }
             $loadedDomains[$key] = true;
             foreach ($domainDirs[$key] as $dir) {
-                foreach (j0_scan_files($dir, ['php']) as $phpFile) {
-                    if (isset($loadedFiles[$phpFile])) {
-                        continue;
-                    }
-                    $loadedFiles[$phpFile] = true;
-                    require_once $phpFile;
-                    $included[] = $phpFile;
-                }
+                j0_include_domain_dir($dir, $loadedFiles, $included);
             }
         }
-
         return $included;
     }
 }
 
-if (!function_exists('j0_asset_path')) {
-    /**
-     * Resolves logical j0 client/server asset files dynamically without hardcoded maps.
-     * Matches exact filenames (e.g. '01-j0kernel.js') or prefix-stripped logical keys (e.g. 'kernel.js', 'vfs-remote.js').
-     */
-    function j0_asset_path(string $key): ?string
-    {
-        static $indexedRoot = null;
-        static $assetMap = null;
-
-        $root = j0_root();
-        $cleanKey = ltrim(str_replace(chr(92), '/', trim($key)), '/');
-        if ($cleanKey === '' || str_contains($cleanKey, '..')) {
-            return null;
-        }
-
-        $direct = $root . '/' . $cleanKey;
-        if (is_file($direct)) {
-            return $direct;
-        }
-
-        if ($assetMap === null || $indexedRoot !== $root) {
-            $map = [];
-            foreach (j0_scan_files($root, [], ['_', '.']) as $absFile) {
-                $base = basename($absFile);
-                if (!isset($map[$base])) {
-                    $map[$base] = $absFile;
-                }
-                $logical = preg_replace('/^[a-z]?\d+-/', '', $base);
-                if (is_string($logical) && $logical !== '' && !isset($map[$logical])) {
-                    $map[$logical] = $absFile;
-                }
-            }
-            $indexedRoot = $root;
-            $assetMap = $map;
-        }
-
-        return $assetMap[$cleanKey] ?? null;
-    }
-}
-
-if (!function_exists('j0_asset_dir')) {
-    /**
-     * Resolves logical j0 module directories dynamically from the filesystem.
-     */
-    function j0_asset_dir(string $key): ?string
-    {
-        $cleanKey = trim(str_replace(chr(92), '/', $key), '/');
-        if ($cleanKey === '' || str_contains($cleanKey, '..')) {
-            return null;
-        }
-
-        $domains = j0_discover_domains();
-        if (isset($domains[$cleanKey][0]) && is_dir($domains[$cleanKey][0])) {
-            return $domains[$cleanKey][0];
-        }
-
-        $root = j0_root();
-        $candidates = [
-            $root . '/' . $cleanKey,
-            $root . '/src/' . $cleanKey,
-            $root . '/src/' . preg_replace('/-/', '--', $cleanKey, 1),
-        ];
-
-        foreach ($candidates as $dir) {
-            if (is_string($dir) && is_dir($dir)) {
-                return $dir;
-            }
-        }
-
-        return null;
-    }
-}
+require_once __DIR__ . '/j0-use-assets.php';

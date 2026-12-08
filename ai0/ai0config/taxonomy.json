@@ -82,6 +82,11 @@
             "label": "j0 Minified Bundles (.min.js / .min.css)",
             "j0_artifact": "minified",
             "default_excluded": true
+        },
+        "nodump": {
+            "label": "Excluded by tag/ext (--nodump / .nodump)",
+            "pattern": "/(?:^|--|-|\\.)nodump(?:-|\\.|\\s|\\z)/i",
+            "default_excluded": true
         }
     },
     "j0_pragmas": {

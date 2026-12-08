@@ -1,0 +1,11 @@
+{
+    "id": "move_here",
+    "label": {
+        "en": "Move here",
+        "es": "Mover acá"
+    },
+    "icon": "↪️",
+    "multi": false,
+    "uses_clipboard": true,
+    "applies_to": ["dir"]
+}

@@ -1,0 +1,144 @@
+/* PATH: j0/src/0500-ipax/c0010-ipax-engine.css */
+@layer engine {
+    @media (pointer: coarse) {
+        :root {
+            --ipax-0-control-min: 48px;
+        }
+    }
+
+    :root,
+    [data-ipax~="mode:light"] {
+        color-scheme: light;
+        --ipax-1-paper-x: var(--ipax-0-paper-x);
+        --ipax-1-paper: var(--ipax-0-paper);
+        --ipax-1-ink: var(--ipax-0-ink);
+        --ipax-1-ink-x: var(--ipax-0-ink-x);
+        --ipax-1-accent-p: var(--ipax-0-accent-p);
+        --ipax-1-accent-i: var(--ipax-0-accent-i);
+        --ipax-1-accent: var(--ipax-0-accent);
+        --ipax-1-on-accent: var(--ipax-0-on-accent);
+        --ipax-1-muted-pct: var(--ipax-0-muted-pct);
+        --ipax-1-control-border-pct: var(--ipax-0-control-border-pct);
+        --ipax-1-scrim: color-mix(in srgb, var(--ipax-0-ink-x) var(--ipax-0-scrim-pct), transparent);
+        --ipax-1-shadow-sunken: inset 0 1px 2px color-mix(in srgb, var(--ipax-0-ink-x) 14%, transparent);
+        --ipax-1-shadow-raised: 0 1px 2px color-mix(in srgb, var(--ipax-0-ink-x) 14%, transparent);
+        --ipax-1-gloss-raised: linear-gradient(
+            to bottom,
+            color-mix(in srgb, var(--ipax-0-paper-x) 18%, transparent) 0%,
+            transparent 55%
+        );
+        --ipax-1-ok-p: var(--ipax-0-ok-p);
+        --ipax-1-ok-i: var(--ipax-0-ok-i);
+        --ipax-1-warn-p: var(--ipax-0-warn-p);
+        --ipax-1-warn-i: var(--ipax-0-warn-i);
+        --ipax-1-bad-p: var(--ipax-0-bad-p);
+        --ipax-1-bad-i: var(--ipax-0-bad-i);
+    }
+
+    [data-ipax~="mode:dark"] {
+        color-scheme: dark;
+        --ipax-1-paper-x: var(--ipax-0-ink-x);
+        --ipax-1-paper: var(--ipax-0-ink);
+        --ipax-1-ink: var(--ipax-0-paper);
+        --ipax-1-ink-x: var(--ipax-0-paper-x);
+        --ipax-1-accent-p: var(--ipax-0-accent-i);
+        --ipax-1-accent-i: var(--ipax-0-accent-p);
+        --ipax-1-accent: var(--ipax-0-accent);
+        --ipax-1-on-accent: var(--ipax-0-on-accent);
+        --ipax-1-muted-pct: var(--ipax-0-muted-pct);
+        --ipax-1-control-border-pct: var(--ipax-0-control-border-pct);
+        --ipax-1-scrim: color-mix(in srgb, var(--ipax-0-ink-x) calc(var(--ipax-0-scrim-pct) * 1.3), transparent);
+        --ipax-1-shadow-sunken: inset 0 1px 3px color-mix(in srgb, var(--ipax-0-ink-x) 36%, transparent);
+        --ipax-1-shadow-raised: 0 1px 3px color-mix(in srgb, var(--ipax-0-ink-x) 36%, transparent);
+        --ipax-1-gloss-raised: linear-gradient(
+            to bottom,
+            color-mix(in srgb, var(--ipax-0-paper-x) 8%, transparent) 0%,
+            transparent 55%
+        );
+    }
+
+    [data-ipax~="mode:dark"] {
+        --ipax-1-ok-p: var(--ipax-0-ok-i);
+        --ipax-1-ok-i: var(--ipax-0-ok-p);
+        --ipax-1-warn-p: var(--ipax-0-warn-i);
+        --ipax-1-warn-i: var(--ipax-0-warn-p);
+        --ipax-1-bad-p: var(--ipax-0-bad-i);
+        --ipax-1-bad-i: var(--ipax-0-bad-p);
+    }
+
+    :root,
+    [data-ipax~="mode:light"],
+    [data-ipax~="mode:dark"] {
+        --ipax-1-link-p: var(--ipax-1-accent-p);
+        --ipax-1-link-i: var(--ipax-1-accent-i);
+        --ipax-1-visited-p: color-mix(in srgb, var(--ipax-1-accent-p) 78%, var(--ipax-1-paper-x));
+        --ipax-1-visited-i: color-mix(in srgb, var(--ipax-1-accent-i) 78%, var(--ipax-1-ink-x));
+        --ipax-1-field-bg: var(--ipax-1-paper-x);
+        --ipax-1-field-ink: var(--ipax-1-ink);
+        --ipax-1-field-muted: color-mix(in srgb, var(--ipax-1-ink) var(--ipax-1-muted-pct), transparent);
+        --ipax-1-control-border: color-mix(in srgb, var(--ipax-1-ink) var(--ipax-1-control-border-pct), transparent);
+    }
+
+    [data-ipax~="density:compact"] {
+        --ipax-0-density: var(--ipax-0-density-compact);
+        --ipax-0-control-min: 0px;
+    }
+
+    [data-ipax~="density:default"] {
+        --ipax-0-density: var(--ipax-0-density-default);
+    }
+
+    [data-ipax~="density:mobile"] {
+        --ipax-0-density: 44;
+        --ipax-0-control-min: 48px;
+    }
+
+    :root,
+    [data-ipax~="density:default"],
+    [data-ipax~="density:compact"],
+    [data-ipax~="density:mobile"] {
+        --ipax-1-control-height: max(calc(var(--ipax-0-density) * 1px), var(--ipax-0-control-min));
+        --ipax-1-space-unit: calc(var(--ipax-1-control-height) * var(--ipax-0-space-ratio));
+        --ipax-1-space-1: var(--ipax-1-space-unit);
+        --ipax-1-space-2: calc(var(--ipax-1-space-unit) * 2);
+        --ipax-1-space-3: calc(var(--ipax-1-space-unit) * 3);
+        --ipax-1-space-4: calc(var(--ipax-1-space-unit) * 4);
+        --ipax-1-radius-window: var(--ipax-0-radius);
+        --ipax-1-radius-control: calc(var(--ipax-0-radius) / 1.5);
+        --ipax-1-radius-pill: calc(var(--ipax-0-radius) * 99);
+        --ipax-1-weight: var(--ipax-0-weight);
+        --ipax-1-weight-strong: var(--ipax-0-weight-strong);
+    }
+
+    :root,
+    [data-ipax~="mode:light"],
+    [data-ipax~="mode:dark"] {
+        --ipax-2-paper: var(--ipax-1-paper);
+        --ipax-2-paper-x: var(--ipax-1-paper-x);
+        --ipax-2-ink: var(--ipax-1-ink);
+        --ipax-2-ink-x: var(--ipax-1-ink-x);
+        --ipax-2-accent-p: var(--ipax-1-accent-p);
+        --ipax-2-accent-i: var(--ipax-1-accent-i);
+        --ipax-2-accent: var(--ipax-1-accent);
+        --ipax-2-on-accent: var(--ipax-1-on-accent);
+    }
+
+    .use-accent-ok {
+        --ipax-2-accent-p: var(--ipax-1-ok-p);
+        --ipax-2-accent-i: var(--ipax-1-ok-i);
+        --ipax-2-accent: var(--ipax-0-ok);
+        --ipax-2-on-accent: var(--ipax-0-on-ok);
+    }
+    .use-accent-warn {
+        --ipax-2-accent-p: var(--ipax-1-warn-p);
+        --ipax-2-accent-i: var(--ipax-1-warn-i);
+        --ipax-2-accent: var(--ipax-0-warn);
+        --ipax-2-on-accent: var(--ipax-0-on-warn);
+    }
+    .use-accent-bad {
+        --ipax-2-accent-p: var(--ipax-1-bad-p);
+        --ipax-2-accent-i: var(--ipax-1-bad-i);
+        --ipax-2-accent: var(--ipax-0-bad);
+        --ipax-2-on-accent: var(--ipax-0-on-bad);
+    }
+}

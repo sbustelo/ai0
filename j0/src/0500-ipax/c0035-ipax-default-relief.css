@@ -1,0 +1,24 @@
+/* PATH: j0/src/0500-ipax/c0035-ipax-default-relief.css */
+/* Default j0 Subtle Micro-Relief in @layer plugins */
+
+@layer plugins {
+    .j0-btn {
+        background-image: var(--ipax-1-gloss-raised);
+        box-shadow: var(--ipax-1-shadow-raised);
+    }
+
+    .j0-btn:hover {
+        background-image: linear-gradient(var(--ipax-this-tint), var(--ipax-this-tint));
+    }
+
+    .j0-btn:disabled,
+    .j0-btn[data-ipax~="variant:ghost"] {
+        background-image: none;
+        box-shadow: none;
+    }
+
+    .j0-field,
+    .j0-segmented {
+        box-shadow: var(--ipax-1-shadow-sunken);
+    }
+}

@@ -1,0 +1,90 @@
+/* PATH: ai0/ui/modules/0026-fslabels--ui-widget/c0026c-fslabels-miller.css */
+/* Root Pane, Miller Columns, and Context Menu Swatches for Folder Color Labels */
+
+[data-j0-root-pane][data-j0-label-color] .j0ui-tree-toolbar {
+    border-color: color-mix(in oklch, var(--fslabel-dot) var(--fslabel-frame-pct), transparent);
+    border-left: var(--fslabel-spine-w) solid var(--fslabel-dot);
+    background: color-mix(in oklch, var(--fslabel-bg) var(--fslabel-header-alpha), transparent);
+    color: var(--fslabel-fg);
+}
+
+[data-j0-root-pane][data-j0-label-color] .j0ui-tree-root {
+    background: color-mix(in oklch, var(--fslabel-child-src) var(--fslabel-child-tint), var(--fsviewer-surface));
+    border-left: var(--fslabel-spine-w) solid color-mix(in oklch, var(--fslabel-dot) var(--fslabel-child-border-pct), transparent);
+    border-radius: var(--j0ui-radius-sm);
+    padding: calc(2.625rem + 6px) 8px 8px;
+}
+
+.j0ui-miller-col[data-j0-label-color] {
+    background: color-mix(in oklch, var(--fslabel-child-src) var(--fslabel-child-tint), var(--fsviewer-surface));
+    border-left: var(--fslabel-spine-w) solid color-mix(in oklch, var(--fslabel-dot) var(--fslabel-child-border-pct), transparent);
+    margin-left: -1px;
+}
+
+.j0ui-miller-col[data-j0-dimmed="true"]:not([data-j0-label-color]) {
+    background: var(--fsitem-disabled-bg);
+    border-left: var(--fslabel-spine-w) dashed var(--fsitem-disabled-border);
+    margin-left: -1px;
+}
+
+.j0ui-miller-col[data-j0-dimmed="true"][data-j0-label-color] {
+    border-left-style: dashed;
+}
+
+.j0ui-miller-col[data-j0-dimmed="true"] .j0ui-miller-row[data-j0-label-color],
+.j0ui-miller-row[data-j0-dimmed="true"][data-j0-label-color] {
+    border-left: var(--fslabel-spine-w) dashed var(--fslabel-dot);
+}
+
+.j0ui-miller-row[data-j0-label-color] {
+    background: var(--fslabel-bg);
+    color: var(--fslabel-fg);
+}
+
+.j0ui-miller-row[data-j0-label-color] .j0ui-miller-arrow {
+    color: var(--fslabel-fg);
+}
+
+.j0ui-miller-row[data-j0-label-color]:hover {
+    background: color-mix(in oklch, var(--fslabel-hover-target) var(--fslabel-hover-pct), var(--fslabel-bg));
+}
+
+.j0ui-miller-row.j0ui-miller-row--in-path[data-j0-label-color],
+.j0ui-miller-row.j0ui-miller-row--active[data-j0-label-color] {
+    background: linear-gradient(
+        90deg,
+        var(--fslabel-bg) 62%,
+        color-mix(in oklch, var(--fslabel-bg) 72%, color-mix(in oklch, var(--fslabel-child-src) var(--fslabel-child-tint), var(--j0ui-bg-window)))
+    );
+    border-radius: var(--ipax-0-radius-sm) 0 0 var(--ipax-0-radius-sm);
+    margin-right: -4px;
+    padding-right: 10px;
+}
+
+.j0ui-fslabel-swatch {
+    display: inline-block;
+    width: 0.875rem;
+    height: 0.875rem;
+    border-radius: var(--ipax-0-radius-pill);
+    border: 1px solid var(--j0ui-border-subtle);
+    flex-shrink: 0;
+}
+
+.j0ui-fslabel-swatch[data-j0-swatch-color="none"] {
+    background: linear-gradient(
+        -45deg,
+        transparent calc(50% - 1px),
+        var(--j0ui-danger) calc(50% - 1px),
+        var(--j0ui-danger) calc(50% + 1px),
+        transparent calc(50% + 1px)
+    );
+}
+
+.j0ui-fslabel-swatch[data-j0-swatch-color="red"]    { background: linear-gradient(135deg, var(--fslabel-red-p) 50%, var(--fslabel-red-i) 50%);       border-color: var(--fslabel-red); }
+.j0ui-fslabel-swatch[data-j0-swatch-color="orange"] { background: linear-gradient(135deg, var(--fslabel-orange-p) 50%, var(--fslabel-orange-i) 50%); border-color: var(--fslabel-orange); }
+.j0ui-fslabel-swatch[data-j0-swatch-color="yellow"] { background: linear-gradient(135deg, var(--fslabel-yellow-p) 50%, var(--fslabel-yellow-i) 50%); border-color: var(--fslabel-yellow); }
+.j0ui-fslabel-swatch[data-j0-swatch-color="green"]  { background: linear-gradient(135deg, var(--fslabel-green-p) 50%, var(--fslabel-green-i) 50%);   border-color: var(--fslabel-green); }
+.j0ui-fslabel-swatch[data-j0-swatch-color="blue"]   { background: linear-gradient(135deg, var(--fslabel-blue-p) 50%, var(--fslabel-blue-i) 50%);     border-color: var(--fslabel-blue); }
+.j0ui-fslabel-swatch[data-j0-swatch-color="violet"] { background: linear-gradient(135deg, var(--fslabel-violet-p) 50%, var(--fslabel-violet-i) 50%); border-color: var(--fslabel-violet); }
+.j0ui-fslabel-swatch[data-j0-swatch-color="brown"]  { background: linear-gradient(135deg, var(--fslabel-brown-p) 50%, var(--fslabel-brown-i) 50%);   border-color: var(--fslabel-brown); }
+.j0ui-fslabel-swatch[data-j0-swatch-color="black"]  { background: linear-gradient(135deg, var(--fslabel-black-p) 50%, var(--fslabel-black-i) 50%);   border-color: var(--fslabel-black); }

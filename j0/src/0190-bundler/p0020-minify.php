@@ -17,48 +17,46 @@ if (!function_exists('j0_minify_extract_banner')) {
     }
 }
 
+if (!function_exists('j0_minify_curl_post')) {
+    function j0_minify_curl_post(string $apiUrl, string $payload, int $timeout): ?string
+    {
+        $ch = curl_init($apiUrl);
+        if ($ch === false) {
+            return null;
+        }
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_POST           => true,
+            CURLOPT_POSTFIELDS     => $payload,
+            CURLOPT_TIMEOUT        => $timeout,
+            CURLOPT_CONNECTTIMEOUT => min(4, $timeout),
+            CURLOPT_SSL_VERIFYPEER => true,
+        ]);
+        $response = curl_exec($ch);
+        $httpCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        if (is_string($response) && $httpCode === 200 && trim($response) !== '') {
+            return $response;
+        }
+        return null;
+    }
+}
+
 if (!function_exists('j0_minify_remote')) {
-    /**
-     * @param array<string, mixed> $options
-     */
+    /** @param array<string, mixed> $options */
     function j0_minify_remote(string $code, string $type, array $options = []): ?string
     {
         $defaultUrl = $type === 'css'
             ? 'https://www.toptal.com/developers/cssminifier/api/raw'
             : 'https://www.toptal.com/developers/javascript-minifier/api/raw';
-
-        $apiUrl = isset($options['api_url']) && is_string($options['api_url']) && $options['api_url'] !== ''
+        $apiUrl = (isset($options['api_url']) && is_string($options['api_url']) && $options['api_url'] !== '')
             ? $options['api_url']
             : $defaultUrl;
         $timeout = isset($options['timeout']) ? max(1, (int) $options['timeout']) : 8;
         $payload = http_build_query(['input' => $code]);
 
         if (function_exists('curl_init')) {
-            $ch = curl_init($apiUrl);
-            if ($ch === false) {
-                return null;
-            }
-            curl_setopt_array($ch, [
-                CURLOPT_RETURNTRANSFER => true,
-                CURLOPT_POST           => true,
-                CURLOPT_POSTFIELDS     => $payload,
-                CURLOPT_TIMEOUT        => $timeout,
-                CURLOPT_CONNECTTIMEOUT => min(4, $timeout),
-                CURLOPT_SSL_VERIFYPEER => true,
-            ]);
-            $response = curl_exec($ch);
-            $httpCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
-
-            if (PHP_VERSION_ID < 80000 && is_resource($ch)) {
-                curl_close($ch);
-            }
-
-            if (is_string($response) && $httpCode === 200 && trim($response) !== '') {
-                return $response;
-            }
-            return null;
+            return j0_minify_curl_post($apiUrl, $payload, $timeout);
         }
-
         $context = stream_context_create([
             'http' => [
                 'method'  => 'POST',
@@ -67,38 +65,21 @@ if (!function_exists('j0_minify_remote')) {
                 'timeout' => $timeout,
             ],
         ]);
-
         $response = @file_get_contents($apiUrl, false, $context);
-        if (is_string($response) && trim($response) !== '') {
-            return $response;
-        }
-
-        return null;
+        return (is_string($response) && trim($response) !== '') ? $response : null;
     }
 }
 
-if (!function_exists('j0_minify_dispatch')) {
-    /**
-     * Cascade:
-     * 1. Optional local minifier plugin (callable or tooling/plugins/minify-local.php)
-     * 2. Remote Toptal minifier API (preserving leading license banner comments)
-     * 3. Unminified source fallback with explicit warning header
-     *
-     * @param array<string, mixed> $options
-     */
-    function j0_minify_dispatch(string $code, string $type, array $options = []): string
+if (!function_exists('j0_minify_try_local')) {
+    /** @param array<string, mixed> $options */
+    function j0_minify_try_local(string $code, string $type, array $options): ?string
     {
-        if (trim($code) === '') {
-            return '';
-        }
-
         if (isset($options['local_plugin']) && is_callable($options['local_plugin'])) {
             $res = ($options['local_plugin'])($code, $type, $options);
             if (is_string($res) && trim($res) !== '') {
                 return $res;
             }
         }
-
         $pluginFile = __DIR__ . '/plugins/minify-local.php';
         if (is_file($pluginFile)) {
             require_once $pluginFile;
@@ -109,26 +90,32 @@ if (!function_exists('j0_minify_dispatch')) {
                 }
             }
         }
+        return null;
+    }
+}
 
-        $allowRemote = (bool) ($options['allow_remote'] ?? false);
-        if (!$allowRemote) {
-            $stamp = gmdate('Y-m-d\TH:i:s\Z');
-            $warning = "/*! [j0-minify] REMOTE DISABLED ({$type}): local plugin absent and remote minification disabled for protected code at {$stamp}. Serving uncompacted source. */\n";
-            return $warning . $code;
+if (!function_exists('j0_minify_dispatch')) {
+    /** @param array<string, mixed> $options */
+    function j0_minify_dispatch(string $code, string $type, array $options = []): string
+    {
+        if (trim($code) === '') {
+            return '';
         }
-
-        $banner = j0_minify_extract_banner($code);
+        $local = j0_minify_try_local($code, $type, $options);
+        if ($local !== null) {
+            return $local;
+        }
+        if (empty($options['allow_remote'])) {
+            $stamp = gmdate('Y-m-d\TH:i:s\Z');
+            return "/*! [j0-minify] REMOTE DISABLED ({$type}): local plugin absent and remote minification disabled for protected code at {$stamp}. Serving uncompacted source. */\n" . $code;
+        }
         $minified = j0_minify_remote($code, $type, $options);
         if ($minified !== null) {
-            if ($banner !== '' && strpos($minified, $banner) === false) {
-                return $banner . "\n" . $minified;
-            }
-            return $minified;
+            $banner = j0_minify_extract_banner($code);
+            return ($banner !== '' && strpos($minified, $banner) === false) ? ($banner . "\n" . $minified) : $minified;
         }
-
         $stamp = gmdate('Y-m-d\TH:i:s\Z');
-        $warning = "/*! [j0-minify] UNMINIFIED FALLBACK ({$type}): local plugin absent and remote minifier unavailable at {$stamp}. Serving uncompacted source. */\n";
-        return $warning . $code;
+        return "/*! [j0-minify] UNMINIFIED FALLBACK ({$type}): local plugin absent and remote minifier unavailable at {$stamp}. Serving uncompacted source. */\n" . $code;
     }
 }
 

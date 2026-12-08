@@ -1,0 +1,92 @@
+/* PATH: j0/src/0550-ui-tree/c0010-j0-tree.css */
+@layer components {
+    .j0-tree,
+    .j0-tree-branch {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+    }
+
+    .j0-tree-branch {
+        padding-inline-start: var(--ipax-this-space-4);
+    }
+
+    .j0-tree-node[data-j0-collapsed="true"] > .j0-tree-branch,
+    .j0-tree-node[data-j0-hidden="true"] {
+        display: none;
+    }
+
+    .j0-tree-row {
+        display: flex;
+        align-items: center;
+        gap: var(--ipax-this-space-2);
+        min-height: var(--ipax-this-control-height);
+        padding: var(--ipax-this-space-1) var(--ipax-this-space-2);
+        border-radius: var(--ipax-this-radius-control);
+        color: var(--ipax-this-ink);
+    }
+
+    .j0-tree-row:hover {
+        background-color: var(--ipax-this-tint);
+    }
+
+    .j0-tree-node[data-j0-selected="true"] > .j0-tree-row {
+        background-color: var(--ipax-this-tint);
+        outline: var(--ipax-this-border-width) solid var(--ipax-this-accent);
+        outline-offset: -1px;
+    }
+
+    .j0-tree-caret,
+    .j0-tree-caret-spacer {
+        width: 18px;
+        height: 18px;
+        flex: none;
+        display: inline-grid;
+        place-content: center;
+    }
+
+    .j0-tree-caret {
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: var(--ipax-this-muted);
+        cursor: pointer;
+    }
+
+    .j0-tree-item {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--ipax-this-space-2);
+        flex: 1 1 auto;
+        min-width: 0;
+        cursor: pointer;
+    }
+
+    .j0-tree-label {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .j0-tree-row[data-j0-detached="true"] .j0-tree-label {
+        color: var(--ipax-this-muted);
+    }
+
+    .j0-tree-reveal {
+        margin-inline-start: auto;
+        padding: 0 var(--ipax-this-space-2);
+        border: var(--ipax-this-border-width) solid var(--ipax-this-control-border);
+        border-radius: var(--ipax-this-radius-control);
+        background: var(--ipax-this-surface-raised);
+        color: var(--ipax-this-ink);
+        font-size: var(--ipax-pt-8);
+        cursor: pointer;
+    }
+
+    .j0-tree-hidden-note {
+        padding: var(--ipax-this-space-1) var(--ipax-this-space-4);
+        font-size: var(--ipax-pt-8);
+        color: var(--ipax-this-muted);
+        font-style: italic;
+    }
+}

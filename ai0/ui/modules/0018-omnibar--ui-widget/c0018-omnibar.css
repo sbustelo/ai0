@@ -1,25 +1,31 @@
 /* PATH: ai0/ui/modules/0018-omnibar--ui-widget/c0018-omnibar.css */
+.j0ui-root-dropdown {
+    flex: 0 0 auto;
+}
+
 .j0ui-root-chip {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    max-width: 180px;
-    padding: 4px 9px;
-    border-radius: var(--ipax-0-radius-sm);
-    border: var(--ipax-0-border-width) solid color-mix(in srgb, var(--ipax-0-success) 45%, var(--ipax-border-line));
-    background: color-mix(in srgb, var(--ipax-0-success) 10%, var(--ipax-surface-tint));
+    height: var(--ipax-this-control-height);
+    width: auto;
+    max-width: 220px;
+    padding: 0 var(--ipax-this-space-3);
+    border-radius: var(--ipax-this-radius-control);
+    border: var(--ipax-this-border-width) solid var(--ipax-this-control-border);
+    background: var(--ipax-this-tint);
     color: var(--ipax-this-ink);
     font-family: var(--ipax-font-mono);
-    font-size: 0.75rem;
+    font-size: var(--ipax-pt-10);
     text-decoration: none;
     flex-shrink: 0;
-    transition: border-color 0.15s ease, background 0.15s ease;
+    transition: border-color var(--ipax-this-transition) ease, background var(--ipax-this-transition) ease;
 }
 
 .j0ui-root-chip:hover,
 .j0ui-root-chip:focus-visible {
     border-color: var(--ipax-this-accent);
-    background: var(--ipax-surface-tint);
+    background: var(--ipax-this-surface-raised);
     outline: none;
 }
 
@@ -40,7 +46,8 @@
 
 .j0ui-omnibar-input {
     width: 100%;
-    padding: 5px 30px 5px 10px;
+    height: var(--ipax-this-control-height);
+    padding: 0 30px 0 var(--ipax-this-space-3);
 }
 
 .j0ui-omnibar[data-j0-mode="commands"] .j0ui-omnibar-input {
@@ -66,9 +73,9 @@
     justify-content: center;
     padding: 0;
     border: 0;
-    border-radius: var(--ipax-0-radius-sm);
+    border-radius: var(--ipax-this-radius-control);
     background: transparent;
-    color: var(--ipax-text-muted);
+    color: var(--ipax-this-muted);
     font-size: 14px;
     line-height: 1;
     cursor: pointer;
@@ -76,7 +83,7 @@
 
 .j0ui-omnibar-clear:hover,
 .j0ui-omnibar-clear:focus-visible {
-    background: var(--ipax-surface-tint);
+    background: var(--ipax-this-tint);
     color: var(--ipax-this-ink);
     outline: none;
 }

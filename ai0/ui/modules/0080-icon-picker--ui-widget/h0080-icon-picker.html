@@ -1,0 +1,27 @@
+<!-- PATH: ai0/ui/modules/0080-icon-picker--ui-widget/h0080-icon-picker.html -->
+<div class="j0ui-modal-backdrop" data-j0-icon-modal data-j0-hidden="true">
+  <div class="j0ui-modal" role="dialog" aria-modal="true">
+    <div class="j0ui-modal-head">
+      <h3>Select Icon</h3>
+      <label class="j0ui-btn">
+        <span>Upload SVG/PNG</span>
+        <input type="file" accept=".svg,.png,.webp" data-j0-icon-upload hidden>
+      </label>
+    </div>
+    <div class="j0ui-icon-picker-body">
+      <div class="j0ui-icon-picker-main">
+        <div class="j0ui-icon-col-strip" data-j0-col-strip role="tablist" aria-label="Icon collections"></div>
+        <div class="j0ui-icon-picker-bar">
+          <input type="search" class="j0ui-input-text" placeholder="Filter options or type an emoji..." data-j0-icon-filter>
+        </div>
+        <div class="j0ui-icon-grid" data-j0-icon-grid></div>
+      </div>
+      <div data-j0-tf-slot></div>
+    </div>
+    <div class="j0ui-modal-foot">
+      <div class="j0ui-icon-frame-strip" data-j0-frame-strip role="radiogroup" aria-label="Icon frame"></div>
+      <button type="button" class="j0ui-btn j0ui-btn--ghost-danger" data-j0-icon-cancel>Cancel</button>
+      <button type="button" class="j0ui-btn j0ui-btn--primary" data-j0-icon-apply disabled>Use Icon</button>
+    </div>
+  </div>
+</div>

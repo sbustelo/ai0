@@ -1,0 +1,14 @@
+{
+    "id": "new_dir",
+    "label": {
+        "en": "New Directory...",
+        "es": "Nueva carpeta..."
+    },
+    "icon": "📁",
+    "multi": false,
+    "applies_to": ["dir"],
+    "prompt": {
+        "en": "New directory name:",
+        "es": "Nombre de la nueva carpeta:"
+    }
+}

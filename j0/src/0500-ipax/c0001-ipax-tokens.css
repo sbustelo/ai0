@@ -1,0 +1,128 @@
+/* PATH: j0/src/0500-ipax/c0001-ipax-tokens.css */
+@layer reset {
+    *, *::before, *::after {
+        box-sizing: border-box;
+    }
+    :where(html) {
+        font-size: var(--ipax-0-root-size);
+        -webkit-tap-highlight-color: transparent;
+    }
+    :where(body) {
+        margin: 0;
+        font-family: var(--ipax-font-ui);
+        font-size: var(--ipax-pt-11);
+        font-weight: var(--ipax-this-weight);
+        line-height: var(--ipax-0-line-height);
+        background-color: var(--ipax-this-paper);
+        color: var(--ipax-this-ink);
+    }
+}
+
+@layer tokens {
+    :root {
+        /* Neutral Anchors */
+        --ipax-0-paper-x: #FFFFFF;
+        --ipax-0-paper: #EBEBED;
+        --ipax-0-ink: #242528;
+        --ipax-0-ink-x: #000000;
+
+        /* Brand & Accent Group */
+        --ipax-0-brand: #0066CC;
+        --ipax-0-accent: #0066CC;
+        --ipax-0-accent-i: #0051A8;
+        --ipax-0-accent-p: #78B8FF;
+        --ipax-0-on-accent: var(--ipax-0-paper-x);
+
+        /* Semantic Chromatic Groups (p, i, accent, on) */
+        --ipax-0-ok-p: #7EE2A8;
+        --ipax-0-ok-i: #0D6535;
+        --ipax-0-ok: #15803D;
+        --ipax-0-on-ok: var(--ipax-0-paper-x);
+
+        --ipax-0-warn-p: #FCD34D;
+        --ipax-0-warn-i: #854D0E;
+        --ipax-0-warn: #B45309;
+        --ipax-0-on-warn: var(--ipax-0-paper-x);
+
+        --ipax-0-bad-p: #FCA5A5;
+        --ipax-0-bad-i: #991B1B;
+        --ipax-0-bad: #DC2626;
+        --ipax-0-on-bad: var(--ipax-0-paper-x);
+
+        /* Mix Ratios */
+        --ipax-0-muted-pct: 77%;
+        --ipax-0-hairline-pct: 15%;
+        --ipax-0-control-border-pct: 50%;
+        --ipax-0-scrim-pct: 48%;
+        --ipax-0-tint-pct: 7%;
+        --ipax-0-deep-pct: 65%;
+        --ipax-0-raised-pct: 55%;
+
+        /* Single-Number Density & Geometry */
+        --ipax-0-density-default: 36;
+        --ipax-0-density-compact: 28;
+        --ipax-0-density: var(--ipax-0-density-default);
+        --ipax-0-control-min: 0px;
+        --ipax-0-space-ratio: 0.12;
+        --ipax-0-radius: 12px;
+        --ipax-0-border-width: 1px;
+        --ipax-0-focus-width: 2px;
+        --ipax-0-transition: 0.14s;
+
+        /* Fonts & Semantic UI Weights */
+        --ipax-font-sans: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+        --ipax-font-headings: var(--ipax-font-sans);
+        --ipax-font-ui: var(--ipax-font-sans);
+        --ipax-font-serif: Georgia, serif;
+        --ipax-font-body: var(--ipax-font-sans);
+        --ipax-font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+        --ipax-0-root-size: 93.75%;
+        --ipax-0-weight: 450;
+        --ipax-0-weight-strong: 600;
+        --ipax-0-line-height: 1.5;
+        --ipax-0-line-height-heading: 1.2;
+
+        /* Official Type Scale (rem prevents nested compounding) */
+        --ipax-pt-6: 0.5rem;
+        --ipax-pt-7: 0.574rem;
+        --ipax-pt-8: 0.66rem;
+        --ipax-pt-9: 0.758rem;
+        --ipax-pt-10: 0.871rem;
+        --ipax-pt-11: 0.935rem;
+        --ipax-pt-12: 1rem;
+        --ipax-pt-14: 1.149rem;
+        --ipax-pt-16: 1.32rem;
+        --ipax-pt-18: 1.516rem;
+        --ipax-pt-21: 1.741rem;
+        --ipax-pt-24: 2rem;
+        --ipax-pt-28: 2.297rem;
+        --ipax-pt-32: 2.639rem;
+        --ipax-pt-36: 3.031rem;
+        --ipax-pt-42: 3.482rem;
+        --ipax-pt-48: 4rem;
+        --ipax-pt-56: 4.595rem;
+        --ipax-pt-64: 5.278rem;
+        --ipax-pt-72: 6.063rem;
+
+        /* Canonical OS Z-Index Strata */
+        --ipax-z-base: 0;
+        --ipax-z-sticky: 20;
+        --ipax-z-window: 100;
+        --ipax-z-sheet: 200;
+        --ipax-z-modal: 80000;
+        --ipax-z-menu: 90000;
+        --ipax-z-dropdown: 90000;
+        --ipax-z-safezone: 90010;
+        --ipax-z-submenu: 90020;
+        --ipax-z-popover: 95000;
+        --ipax-z-toast: 99000;
+        --ipax-z-tooltip: 99900;
+        --ipax-z-drag: 99999;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        :root {
+            --ipax-0-transition: 0s;
+        }
+    }
+}

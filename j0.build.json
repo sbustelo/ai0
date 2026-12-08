@@ -1,0 +1,21 @@
+{
+    "comment": "Declares project tiers and targets used by j0/ai0 tooling (AUDIT tier-boundary checks and target metadata).",
+    "tiers": {
+        "order": [
+            "public",
+            "registered",
+            "plus",
+            "pro",
+            "god"
+        ]
+    },
+    "targets": {
+        "valid": [
+            "web",
+            "ext",
+            "widget",
+            "figma",
+            "deskapp"
+        ]
+    }
+}

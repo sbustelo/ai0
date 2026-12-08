@@ -19,12 +19,7 @@ return [
             return ['ok' => false, 'message' => L('Invalid color label.', 'Etiqueta de color inválida.')];
         }
 
-        $overrides = ['color' => $color];
-        if (!is_file($abs . '/.ai0root.json')) {
-            $overrides['is_project_root'] = false;
-        }
-
-        $ok = ai0_write_root_marker($abs, $overrides, (string) ($ctx['temp_dir'] ?? ''));
+        $ok = ai0_dir_meta_write($abs, ['color' => $color], (string) ($ctx['temp_dir'] ?? ''));
         return [
             'ok'      => $ok,
             'reload'  => false,

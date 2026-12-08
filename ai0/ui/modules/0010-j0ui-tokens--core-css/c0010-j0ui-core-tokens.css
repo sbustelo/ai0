@@ -1,61 +1,75 @@
 /* PATH: ai0/ui/modules/0010-j0ui-tokens--core-css/c0010-j0ui-core-tokens.css */
-:root {
-    /* ai0 Product Palette — IPAX 2 Level 0 */
-    --ipax-0-paper-x: #FFFFFF;
-    --ipax-0-paper: #F0F0F0;
-    --ipax-0-accent-p: #70b3f7;
-    --ipax-0-accent: #005ED0;
-    --ipax-0-accent-i: #20486e;
-    --ipax-0-ink: #000000;
-    --ipax-0-ink-x: #000000;
-    --ipax-0-muted-pct: 70%;
-
-    /* Semantic aliases mapped from IPAX 2 (never using paper-x for full surfaces) */
-    --j0ui-core-bg-surface: var(--ipax-this-paper);
-    --j0ui-core-bg-field: var(--ipax-surface-tint);
-    --j0ui-core-border: var(--ipax-border-line);
-    --j0ui-core-text-main: var(--ipax-this-ink);
-    --j0ui-core-text-muted: var(--ipax-text-muted);
-    --j0ui-core-accent: var(--ipax-1-accent);
-    --j0ui-core-radius: var(--ipax-0-radius-md);
-
-    --j0ui-bg-app: var(--ipax-this-paper);
-    --j0ui-bg-window: color-mix(in srgb, var(--ipax-this-paper) 88%, var(--ipax-2-paper-x));
-    --j0ui-bg-panel: var(--ipax-surface-tint);
-    --j0ui-bg-hover: color-mix(in srgb, var(--ipax-this-ink) 5%, var(--ipax-this-paper));
-    --j0ui-border-subtle: var(--ipax-border-line);
-    --j0ui-text-main: var(--ipax-this-ink);
-    --j0ui-text-muted: var(--ipax-text-muted);
-    --j0ui-accent: var(--ipax-1-accent);
-    --j0ui-text-on-accent: var(--ipax-1-on-accent);
-    --j0ui-danger: var(--ipax-0-danger);
-    --j0ui-success: var(--ipax-0-success);
-    --j0ui-warning: var(--ipax-0-warning);
-    --j0ui-radius: var(--ipax-0-radius-md);
-    --j0ui-radius-sm: var(--ipax-0-radius-sm);
-    --j0ui-space-sm: var(--ipax-0-space-sm);
-    --j0ui-space-md: var(--ipax-0-space-md);
-    --j0ui-font-sans: var(--ipax-font-ui);
-    --j0ui-font-mono: var(--ipax-font-mono);
-    --ai0-font-listing: var(--ipax-font-mono);
-
-    --j0ui-z-sticky: var(--ipax-z-sticky);
-    --j0ui-z-modal: var(--ipax-z-modal);
-    --j0ui-z-menu: var(--ipax-z-menu);
-    --j0ui-z-safezone: var(--ipax-z-safezone);
-    --j0ui-z-submenu: var(--ipax-z-submenu);
-    --j0ui-z-dropdown: var(--ipax-z-dropdown);
-
-    --submenu-hover-area: transparent;
+@layer tokens {
+    :root {
+        /* ai0 Product Palette — IPAX v2 Level 0 (Light) */
+        --ipax-0-paper-x: #FFFFFF;
+        --ipax-0-paper: #F2F0ED;
+        --ipax-0-accent-p: #92DFCF;
+        --ipax-0-accent: #005D61;
+        --ipax-0-accent-i: #004E52;
+        --ipax-0-ink: #211E19;
+        --ipax-0-ink-x: #000000;
+        --ipax-0-muted-pct: 77%;
+    }
 }
 
-/* ai0 Dark Mode — IPAX 2 Level 1 overrides (warm neutral paper & brown accents, anti-halation) */
-html[data-ipax-theme~="dark"] {
-    --ipax-1-paper: #302E29;
-    --ipax-1-accent-p: #56421d;
-    --ipax-1-accent: #754109;
-    --ipax-1-accent-i: #f0d2a3;
-    --ipax-0-shadow-pct: 48%;
+@layer engine {
+    /* ai0 Dark Mode — IPAX v2 Level 1 overrides (warm neutral paper & amber accents, anti-halation) */
+    [data-ipax~="mode:dark"] {
+        --ipax-1-paper-x: #000000;
+        --ipax-1-paper: #302E29;
+        --ipax-1-accent-p: #56421D;
+        --ipax-1-accent: #754A23;
+        --ipax-1-accent-i: #F2D099;
+        --ipax-1-ink: #F0F0F0;
+        --ipax-1-ink-x: #FFFFFF;
+        --ipax-1-muted-pct: 72%;
+    }
+}
+
+@layer contexts {
+    :root,
+    [data-ipax~="mode:light"],
+    [data-ipax~="mode:dark"] {
+        /* Semantic bridge mapped to closed 34-token --ipax-this-* dictionary */
+        --j0ui-core-bg-surface: var(--ipax-this-paper);
+        --j0ui-core-bg-field: var(--ipax-this-field-bg);
+        --j0ui-core-border: var(--ipax-this-control-border);
+        --j0ui-core-text-main: var(--ipax-this-ink);
+        --j0ui-core-text-muted: var(--ipax-this-muted);
+        --j0ui-core-accent: var(--ipax-this-accent-fill);
+        --j0ui-core-radius: var(--ipax-this-radius-control);
+
+        --j0ui-bg-app: var(--ipax-this-paper);
+        --j0ui-bg-window: var(--ipax-this-paper);
+        --j0ui-bg-panel: var(--ipax-this-tint);
+        --j0ui-bg-hover: var(--ipax-this-tint);
+        --j0ui-border-subtle: var(--ipax-this-hairline);
+        --j0ui-text-main: var(--ipax-this-ink);
+        --j0ui-text-muted: var(--ipax-this-muted);
+        --j0ui-accent: var(--ipax-this-accent-fill);
+        --j0ui-accent-p: var(--ipax-2-accent-p);
+        --j0ui-accent-i: var(--ipax-this-accent);
+        --j0ui-text-on-accent: var(--ipax-this-on-accent);
+        --j0ui-danger: var(--ipax-0-bad);
+        --j0ui-success: var(--ipax-0-ok);
+        --j0ui-warning: var(--ipax-0-warn);
+        --j0ui-radius: var(--ipax-this-radius-window);
+        --j0ui-radius-sm: var(--ipax-this-radius-control);
+        --j0ui-space-sm: var(--ipax-this-space-2);
+        --j0ui-space-md: var(--ipax-this-space-3);
+        --j0ui-font-sans: var(--ipax-font-ui);
+        --j0ui-font-mono: var(--ipax-font-mono);
+        --ai0-font-listing: var(--ipax-font-mono);
+
+        --j0ui-z-sticky: var(--ipax-z-sticky);
+        --j0ui-z-modal: var(--ipax-z-modal);
+        --j0ui-z-menu: var(--ipax-z-menu);
+        --j0ui-z-safezone: var(--ipax-z-safezone);
+        --j0ui-z-submenu: var(--ipax-z-submenu);
+        --j0ui-z-dropdown: var(--ipax-z-dropdown);
+        --submenu-hover-area: transparent;
+    }
 }
 
 /* Folder label palette and light/dark rules live in 0026-fslabels--ui-widget/c0026-fslabels.css */

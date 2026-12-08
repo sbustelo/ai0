@@ -2,6 +2,8 @@
 // PATH: ai0/tools/patcher/patcher-katex-guard.php
 declare(strict_types=1);
 
+require_once __DIR__ . '/patcher-katex-php.php';
+
 final class PatcherKatexGuard
 {
     /**
@@ -43,16 +45,13 @@ final class PatcherKatexGuard
         return $warnings;
     }
 
-    /**
-     * @return array<int, string>
-     */
+    /** @return array<int, string> */
     public static function scanText(string $text, string $relPath, string $scope): array
     {
         if ($text === '') {
             return [];
         }
 
-        $bs = chr(92);
         $bs2 = str_repeat(chr(92), 2);
         $patterns = [
             '/' . $bs2 . '(?:lVert|rVert|vert|mid)(?:\{\}|\b)/',
@@ -63,236 +62,20 @@ final class PatcherKatexGuard
         ];
 
         $warnings = [];
-        $normalized = str_replace(
-            ["\r\n", "\r"],
-            "\n",
-            $text
-        );
-        $lines = explode(
-            "\n",
-            $normalized
-        );
-        $lineCount = count($lines);
-        $lineIdx = 0;
-        while ($lineIdx < $lineCount) {
-            $line = $lines[
-                $lineIdx
-            ];
-            foreach (
-                $patterns
-                as $pattern
-            ) {
-                $matched = preg_match(
-                    $pattern,
-                    $line,
-                    $m
-                );
-                if ($matched === 1) {
+        $normalized = str_replace(["\r\n", "\r"], "\n", $text);
+        foreach (explode("\n", $normalized) as $lineIdx => $line) {
+            foreach ($patterns as $pattern) {
+                if (preg_match($pattern, $line, $m) === 1) {
                     $lineNum = $lineIdx + 1;
-                    $warnings[] = 'WARNING [KaTeX corruption]: found "'
-                        . $m[0]
-                        . '" in provided code for '
-                        . $relPath
-                        . ' ('
-                        . $scope
-                        . ', line '
-                        . $lineNum
-                        . ').';
+                    $warnings[] = "WARNING [KaTeX corruption]: found \"{$m[0]}\" in provided code for {$relPath} ({$scope}, line {$lineNum}).";
                     break;
                 }
             }
-            $lineIdx++;
         }
 
-        $ext = strtolower((string) pathinfo(
-            $relPath,
-            PATHINFO_EXTENSION
-        ));
+        $ext = strtolower((string) pathinfo($relPath, PATHINFO_EXTENSION));
         if (in_array($ext, ['php', 'phtml', 'inc'], true)) {
-            $tokenWarnings = self::scanPhpTokens(
-                $normalized,
-                $relPath,
-                $scope
-            );
-            $warnings = array_merge(
-                $warnings,
-                $tokenWarnings
-            );
-        }
-
-        return $warnings;
-    }
-
-    /**
-     * Detects glued dollar variables and collapsed multi-statement lines caused by KaTeX inline math.
-     *
-     * @return array<int, string>
-     */
-    private static function scanPhpTokens(
-        string $code,
-        string $relPath,
-        string $scope
-    ): array {
-        $hasOpenTag = preg_match(
-            '/<\?(?:php|=|\s|\z)/i',
-            $code
-        ) === 1;
-        $source = $hasOpenTag
-            ? $code
-            : "<?php\n" . $code;
-        $lineOffset = $hasOpenTag ? 0 : 1;
-        $tokens = @token_get_all($source);
-
-        $allowedPrev = [
-            chr(36), '&', '@', '(', '[', '{', '+', '-', '!', '~', '*', '/', '%', '"',
-            T_OBJECT_OPERATOR,
-            T_NULLSAFE_OBJECT_OPERATOR,
-            T_DOUBLE_COLON,
-            T_ELLIPSIS,
-            T_CURLY_OPEN,
-            T_DOLLAR_OPEN_CURLY_BRACES,
-            T_INT_CAST,
-            T_DOUBLE_CAST,
-            T_STRING_CAST,
-            T_ARRAY_CAST,
-            T_OBJECT_CAST,
-            T_BOOL_CAST,
-            T_UNSET_CAST,
-        ];
-        if (defined('T_AMPERSAND_FOLLOWED_BY_VAR_OR_VARARG')) {
-            array_push(
-                $allowedPrev,
-                constant('T_AMPERSAND_FOLLOWED_BY_VAR_OR_VARARG')
-            );
-        }
-        if (defined('T_AMPERSAND_NOT_FOLLOWED_BY_VAR_OR_VARARG')) {
-            array_push(
-                $allowedPrev,
-                constant('T_AMPERSAND_NOT_FOLLOWED_BY_VAR_OR_VARARG')
-            );
-        }
-
-        $warnings = [];
-        $flaggedGlued = [];
-        $stmtCounts = [];
-        $openBraceLines = [];
-        $closeBraceLines = [];
-        $parenDepth = 0;
-        $prevSig = null;
-        $currentLine = 1;
-
-        foreach (
-            $tokens
-            as $tok
-        ) {
-            if (is_array($tok)) {
-                $id = current(
-                    $tok
-                );
-                $tokText = next(
-                    $tok
-                );
-                $rawLine = next(
-                    $tok
-                );
-                $currentLine = $rawLine
-                    - $lineOffset;
-
-                if (in_array($id, [T_WHITESPACE, T_COMMENT, T_DOC_COMMENT, T_OPEN_TAG], true)) {
-                    $prevSig = null;
-                    continue;
-                }
-
-                if (
-                    $id === T_VARIABLE
-                    && $prevSig !== null
-                    && !in_array($prevSig, $allowedPrev, true)
-                    && $currentLine >= 1
-                    && !isset($flaggedGlued[$currentLine])
-                ) {
-                    $flaggedGlued[
-                        $currentLine
-                    ] = true;
-                    $warnings[] = 'WARNING [KaTeX formatting]: glued variable "'
-                        . $tokText
-                        . '" without leading space in '
-                        . $relPath
-                        . ' ('
-                        . $scope
-                        . ', line '
-                        . $currentLine
-                        . ').';
-                }
-
-                $prevSig =
-                    $id;
-                continue;
-            }
-
-            if ($tok === '(') {
-                $parenDepth++;
-            } elseif ($tok === ')') {
-                $parenDepth = max(0, $parenDepth - 1);
-            } elseif ($tok === '{') {
-                if ($currentLine >= 1) {
-                    $openBraceLines[
-                        $currentLine
-                    ] = true;
-                }
-            } elseif ($tok === '}') {
-                if ($currentLine >= 1) {
-                    $closeBraceLines[
-                        $currentLine
-                    ] = true;
-                }
-            } elseif ($tok === ';' && $parenDepth === 0) {
-                if ($currentLine >= 1) {
-                    $prevCount = $stmtCounts[
-                        $currentLine
-                    ] ?? 0;
-                    $stmtCounts[
-                        $currentLine
-                    ] = $prevCount + 1;
-                }
-            }
-
-            $prevSig =
-                $tok;
-        }
-
-        $stmtLines = array_keys(
-            $stmtCounts
-        );
-        foreach (
-            $stmtLines
-            as $lineNum
-        ) {
-            $count = $stmtCounts[
-                $lineNum
-            ];
-            $hasOpen = isset(
-                $openBraceLines[$lineNum]
-            );
-            $hasClose = isset(
-                $closeBraceLines[$lineNum]
-            );
-            $isCollapsed = $count > 1;
-            if (
-                !$isCollapsed
-                && $hasOpen
-                && !$hasClose
-            ) {
-                $isCollapsed = true;
-            }
-            if ($isCollapsed) {
-                $warnings[] = 'WARNING [KaTeX formatting]: collapsed multi-statement line in '
-                    . $relPath
-                    . ' ('
-                    . $scope
-                    . ', line '
-                    . $lineNum
-                    . ').';
-            }
+            $warnings = array_merge($warnings, PatcherKatexPhp::scanTokens($normalized, $relPath, $scope));
         }
 
         return $warnings;

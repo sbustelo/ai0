@@ -1,0 +1,10 @@
+{
+    "id": "copy_item",
+    "label": {
+        "en": "Copy",
+        "es": "Copiar"
+    },
+    "icon": "📋",
+    "multi": false,
+    "applies_to": ["file", "dir"]
+}

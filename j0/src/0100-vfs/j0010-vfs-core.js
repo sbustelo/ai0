@@ -1,4 +1,4 @@
-// PATH: ai0/j0/src/vfs/j0010-vfs-core.js
+// PATH: j0/src/0100-vfs/j0010-vfs-core.js
 (function () {
     'use strict';
 
@@ -15,53 +15,12 @@
     const memoryFallback = new Map();
     let activeMode = 'local';
 
-    function readUiCookie() {
-        if (typeof document === 'undefined') {
-            return {};
-        }
-        const match = document.cookie.match(/(?:^|;\s*)j0_ui=([^;]+)/);
-        if (!match) {
-            return {};
-        }
-        const decoded = decodeURIComponent(match[1]);
-        const state = {};
-        decoded.split('|').forEach((pair) => {
-            const idx = pair.indexOf(':');
-            if (idx <= 0) {
-                return;
-            }
-            const shortKey = pair.slice(0, idx);
-            const rawVal = pair.slice(idx + 1);
-            uiSyncMap.forEach((spec, fullKey) => {
-                if (spec.shortKey === shortKey) {
-                    state[fullKey] = spec.decode(rawVal);
-                }
-            });
-        });
-        return state;
-    }
-
-    function writeUiCookie() {
-        if (typeof document === 'undefined') {
+    function reconcileUiSync() {
+        const cookieHelper = j0._vfsCookie;
+        if (!cookieHelper) {
             return;
         }
-        const parts = [];
-        uiSyncMap.forEach((spec, fullKey) => {
-            const val = kv.get(fullKey, null);
-            if (val !== null) {
-                const encoded = spec.encode(val);
-                if (encoded !== null && encoded !== undefined && encoded !== '') {
-                    parts.push(`${spec.shortKey}:${encoded}`);
-                }
-            }
-        });
-        const base = j0.basePath || '/';
-        const maxAge = parts.length > 0 ? 31536000 : 0;
-        document.cookie = `j0_ui=${encodeURIComponent(parts.join('|'))}; path=${base}; max-age=${maxAge}; SameSite=Lax`;
-    }
-
-    function reconcileUiSync() {
-        const cookieValues = readUiCookie();
+        const cookieValues = cookieHelper.read(uiSyncMap);
         Object.entries(cookieValues).forEach(([fullKey, val]) => {
             if (kv.get(fullKey, null) !== val) {
                 try {
@@ -71,6 +30,12 @@
                 }
             }
         });
+    }
+
+    function syncCookie() {
+        if (j0._vfsCookie) {
+            j0._vfsCookie.write(uiSyncMap, (k, d) => kv.get(k, d));
+        }
     }
 
     const kv = {
@@ -102,7 +67,7 @@
                 }
             }
             if (options.profile === 'ui-sync' || uiSyncMap.has(key)) {
-                writeUiCookie();
+                syncCookie();
             }
             j0.bus.emit('j0:vfs:changed', { scope: 'kv', key });
             return true;
@@ -116,7 +81,7 @@
                 memoryFallback.delete(key);
             }
             if (uiSyncMap.has(key)) {
-                writeUiCookie();
+                syncCookie();
             }
             j0.bus.emit('j0:vfs:changed', { scope: 'kv', key });
         }

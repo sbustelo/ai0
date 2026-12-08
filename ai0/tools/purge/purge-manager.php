@@ -2,82 +2,49 @@
 // PATH: ai0/tools/purge/purge-manager.php
 declare(strict_types=1);
 
+if (!defined('J0_EXEC')) {
+    exit('Direct access forbidden.');
+}
+
 final class PurgeManager
 {
     private const PROTECTED_DIRS = ['.git', 'node_modules', 'vendor'];
 
     /**
-     * Scans purgeable items across the project (including _📦, _🗑️, and OS junk inside temp dirs)
-     * delegating classification to the j0 SSOT prefix engine.
-     *
      * @param array<string, mixed> $prefixCfg
-     * @return array{
-     *   discard: array<int, array{rel: string, marker: string}>,
-     *   backup: array<int, array{rel: string, marker: string}>,
-     *   disabled: array<int, array{rel: string, marker: string}>,
-     *   os_junk: array<int, array{rel: string, marker: string}>
-     * }
+     * @return array<string, array<int, array{rel: string, marker: string}>>
      */
     public static function scan(string $projectRoot, array $prefixCfg, string $scopeRel = ''): array
     {
         $rootClean = rtrim($projectRoot, '/');
         $scanBase = $scopeRel !== '' ? $rootClean . '/' . trim($scopeRel, '/') : $rootClean;
-        $baseLen = strlen($rootClean) + 1;
-
+        $groups = ['discard' => [], 'backup' => [], 'disabled' => [], 'os_junk' => []];
         if (!is_dir($scanBase)) {
-            return ['discard' => [], 'backup' => [], 'disabled' => [], 'os_junk' => []];
+            return $groups;
         }
 
-        $ignoreDirs = self::PROTECTED_DIRS;
-        $dirIter = new RecursiveDirectoryIterator($scanBase, FilesystemIterator::SKIP_DOTS);
-        $filterIter = new RecursiveCallbackFilterIterator(
-            $dirIter,
-            static function (SplFileInfo $current) use ($ignoreDirs): bool {
-                if ($current->isLink()) {
-                    return false;
-                }
-                if ($current->isDir()) {
-                    return !in_array($current->getFilename(), $ignoreDirs, true);
-                }
-                return true;
-            }
-        );
-
-        $iterator = new RecursiveIteratorIterator($filterIter, RecursiveIteratorIterator::SELF_FIRST);
+        $baseLen = strlen($rootClean) + 1;
         $bs = chr(92);
-        $groups = ['discard' => [], 'backup' => [], 'disabled' => [], 'os_junk' => []];
-
         /** @var SplFileInfo $item */
-        foreach ($iterator as $item) {
-            $name = $item->getFilename();
+        foreach (self::createScanIterator($scanBase) as $item) {
             $abs = str_replace($bs, '/', $item->getPathname());
             $rel = substr($abs, $baseLen) . ($item->isDir() ? '/' : '');
             $parentRel = dirname(rtrim($rel, '/'));
             $insideTemp = $parentRel !== '.' && j0_is_temp_path($parentRel);
-
-            $classified = j0_classify_purge_item($name, $prefixCfg, $insideTemp);
-            if ($classified === null) {
-                continue;
+            $classified = j0_classify_purge_item($item->getFilename(), $prefixCfg, $insideTemp);
+            if ($classified !== null) {
+                $groups[$classified['bucket']][] = ['rel' => $rel, 'marker' => $classified['marker']];
             }
-
-            $bucket = $classified['bucket'];
-            $groups[$bucket][] = [
-                'rel'    => $rel,
-                'marker' => $classified['marker'],
-            ];
         }
 
         foreach ($groups as &$list) {
             usort($list, static fn(array $a, array $b): int => strnatcasecmp($a['rel'], $b['rel']));
         }
         unset($list);
-
         return $groups;
     }
 
     /**
-     * Permanently deletes selected items verified against the j0 SSOT purge classifier.
-     *
      * @param array<int, string> $relPaths
      * @param array<string, mixed> $prefixCfg
      */
@@ -86,63 +53,73 @@ final class PurgeManager
         $bs = chr(92);
         $rootClean = rtrim(str_replace($bs, '/', $projectRoot), '/');
         $deleted = 0;
-
         rsort($relPaths, SORT_NATURAL);
+
         foreach ($relPaths as $rel) {
             $clean = trim(str_replace($bs, '/', $rel), '/');
-            if ($clean === '' || str_contains($clean, '..') || str_contains($clean, "\0")) {
+            if (!self::isSafePurgeTarget($rootClean, $clean, $prefixCfg)) {
                 continue;
             }
-
-            $segments = explode('/', $clean);
-            $lastIdx = count($segments) - 1;
-            $base = $segments[$lastIdx];
-            $parentRel = $lastIdx > 0 ? implode('/', array_slice($segments, 0, $lastIdx)) : '';
-            $insideTemp = $parentRel !== '' && j0_is_temp_path($parentRel);
-
-            if (j0_classify_purge_item($base, $prefixCfg, $insideTemp) === null) {
-                continue;
-            }
-
-            $blocked = false;
-            $accumPath = $rootClean;
-            foreach ($segments as $idx => $segment) {
-                if ($segment === '' || in_array($segment, self::PROTECTED_DIRS, true)) {
-                    $blocked = true;
-                    break;
-                }
-                $accumPath .= '/' . $segment;
-                if ($idx < $lastIdx && is_link($accumPath)) {
-                    $blocked = true;
-                    break;
-                }
-            }
-            if ($blocked) {
-                continue;
-            }
-
-            $full = $rootClean . '/' . $clean;
-            if (is_link($full)) {
-                if (@unlink($full)) {
-                    $deleted++;
-                }
-                continue;
-            }
-            if (is_file($full)) {
-                if (@unlink($full)) {
-                    $deleted++;
-                }
-                continue;
-            }
-            if (is_dir($full)) {
-                self::removeDirRecursive($full);
-                if (!is_dir($full)) {
-                    $deleted++;
-                }
+            if (self::deleteTargetOnDisk($rootClean . '/' . $clean)) {
+                $deleted++;
             }
         }
-
         return $deleted;
+    }
+
+    private static function createScanIterator(string $scanBase): RecursiveIteratorIterator
+    {
+        $ignoreDirs = self::PROTECTED_DIRS;
+        $dirIter = new RecursiveDirectoryIterator($scanBase, FilesystemIterator::SKIP_DOTS);
+        $filterIter = new RecursiveCallbackFilterIterator(
+            $dirIter,
+            static function (SplFileInfo $current) use ($ignoreDirs): bool {
+                if ($current->isLink()) {
+                    return false;
+                }
+                return !$current->isDir() || !in_array($current->getFilename(), $ignoreDirs, true);
+            }
+        );
+        return new RecursiveIteratorIterator($filterIter, RecursiveIteratorIterator::SELF_FIRST);
+    }
+
+    /** @param array<string, mixed> $prefixCfg */
+    private static function isSafePurgeTarget(string $rootClean, string $clean, array $prefixCfg): bool
+    {
+        if ($clean === '' || str_contains($clean, '..') || str_contains($clean, "\0")) {
+            return false;
+        }
+        $segments = explode('/', $clean);
+        $lastIdx = count($segments) - 1;
+        $parentRel = $lastIdx > 0 ? implode('/', array_slice($segments, 0, $lastIdx)) : '';
+        $insideTemp = $parentRel !== '' && j0_is_temp_path($parentRel);
+        if (j0_classify_purge_item($segments[$lastIdx], $prefixCfg, $insideTemp) === null) {
+            return false;
+        }
+
+        $accum = $rootClean;
+        foreach ($segments as $idx => $seg) {
+            if ($seg === '' || in_array($seg, self::PROTECTED_DIRS, true)) {
+                return false;
+            }
+            $accum .= '/' . $seg;
+            if ($idx < $lastIdx && is_link($accum)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static function deleteTargetOnDisk(string $full): bool
+    {
+        if (is_link($full) || is_file($full)) {
+            return @unlink($full);
+        }
+        if (is_dir($full)) {
+            self::removeDirRecursive($full);
+            return !is_dir($full);
+        }
+        return false;
     }
 
     private static function removeDirRecursive(string $dir): void

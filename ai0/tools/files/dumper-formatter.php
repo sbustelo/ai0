@@ -10,42 +10,17 @@ final class DumperFormatter
      * @param array<int, string> $selectedRelPaths
      * @param array<int, string> $binaryExts
      */
-    public static function buildDump(string $projectRoot, array $selectedRelPaths, array $binaryExts, bool $compact = false): string
+    public static function buildDump(string $projectRoot, array $selectedRelPaths, array $binaryExts, bool $compact = false, ?array $dumperConfig = null): string
     {
         $rootClean = rtrim($projectRoot, '/');
-        $validFiles = [];
+        $validFiles = self::resolveValidFiles($rootClean, $selectedRelPaths, $dumperConfig);
 
-        foreach ($selectedRelPaths as $rel) {
-            $clean = ltrim(str_replace(chr(92), '/', $rel), '/');
-            if ($clean === '' || str_contains($clean, '..')) {
-                continue;
-            }
-            $abs = $rootClean . '/' . $clean;
-            if (is_file($abs)) {
-                $validFiles[] = $clean;
-            } elseif (is_dir($abs)) {
-                $iter = new RecursiveIteratorIterator(
-                    new RecursiveDirectoryIterator($abs, FilesystemIterator::SKIP_DOTS | FilesystemIterator::FOLLOW_SYMLINKS),
-                    RecursiveIteratorIterator::LEAVES_ONLY
-                );
-                $baseLen = strlen($rootClean) + 1;
-                /** @var SplFileInfo $f */
-                foreach ($iter as $f) {
-                    if ($f->isFile()) {
-                        $validFiles[] = substr($f->getPathname(), $baseLen);
-                    }
-                }
-            }
-        }
-
-        $validFiles = array_values(array_unique($validFiles));
-        sort($validFiles, SORT_NATURAL);
-
-        $out = [];
-        $out[] = '// ********************';
-        $out[] = '// PROJECT DUMP START';
-        $out[] = '// Project root: ' . ($rootClean !== '' ? $rootClean : '/');
-        $out[] = '// Included files: ' . count($validFiles);
+        $out = [
+            '// ********************',
+            '// PROJECT DUMP START',
+            '// Project root: ' . ($rootClean !== '' ? $rootClean : '/'),
+            '// Included files: ' . count($validFiles),
+        ];
         if ($compact) {
             $out[] = '// Compact mode: active';
         }
@@ -58,19 +33,11 @@ final class DumperFormatter
         $out[] = '// ========== FILE CONTENTS ==========';
         $out[] = '';
 
+        $followLinks = !empty($dumperConfig['resolve_symlinks']);
         foreach ($validFiles as $rel) {
-            $abs = $rootClean . '/' . $rel;
             $out[] = '// PATH: ./' . $rel;
             $out[] = '';
-
-            $ext = strtolower(pathinfo($abs, PATHINFO_EXTENSION));
-            if (in_array($ext, $binaryExts, true)) {
-                $out[] = self::binarySummary($abs);
-            } else {
-                $raw = (string) file_get_contents($abs);
-                $out[] = $compact ? self::compactCode($raw) : rtrim($raw);
-            }
-
+            $out[] = self::formatFileBody($rootClean . '/' . $rel, $binaryExts, $compact, $followLinks);
             $out[] = '';
             $out[] = '---';
             $out[] = '';
@@ -81,6 +48,68 @@ final class DumperFormatter
         $out[] = '// ********************';
 
         return implode("\n", $out) . "\n";
+    }
+
+    /**
+     * @param array<int, string> $selectedRelPaths
+     * @param array<string, mixed>|null $dumperConfig
+     * @return array<int, string>
+     */
+    private static function resolveValidFiles(string $rootClean, array $selectedRelPaths, ?array $dumperConfig): array
+    {
+        if ($dumperConfig !== null && class_exists('DumperScanner') && method_exists('DumperScanner', 'expandSelectedPaths')) {
+            return DumperScanner::expandSelectedPaths($rootClean, $selectedRelPaths, $dumperConfig);
+        }
+        $validFiles = [];
+        $baseLen = strlen($rootClean) + 1;
+        foreach ($selectedRelPaths as $rel) {
+            $clean = ltrim(str_replace(chr(92), '/', $rel), '/');
+            if ($clean === '' || str_contains($clean, '..')) {
+                continue;
+            }
+            $abs = $rootClean . '/' . $clean;
+            if (is_file($abs)) {
+                $validFiles[] = $clean;
+            } elseif (is_dir($abs)) {
+                self::appendDirFiles($abs, $baseLen, $validFiles);
+            }
+        }
+        $validFiles = array_values(array_unique($validFiles));
+        sort($validFiles, SORT_NATURAL);
+        return $validFiles;
+    }
+
+    /** @param array<int, string> $validFiles */
+    private static function appendDirFiles(string $dirAbs, int $baseLen, array &$validFiles): void
+    {
+        $iter = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator($dirAbs, FilesystemIterator::SKIP_DOTS | FilesystemIterator::FOLLOW_SYMLINKS),
+            RecursiveIteratorIterator::LEAVES_ONLY
+        );
+        /** @var SplFileInfo $f */
+        foreach ($iter as $f) {
+            if ($f->isFile()) {
+                $validFiles[] = substr($f->getPathname(), $baseLen);
+            }
+        }
+    }
+
+    /** @param array<int, string> $binaryExts */
+    private static function formatFileBody(string $abs, array $binaryExts, bool $compact, bool $followLinks = false): string
+    {
+        if (!$followLinks && is_link($abs)) {
+            $target = (string) @readlink($abs);
+            return '[symlink -> ' . ($target !== '' ? $target : 'unresolved') . ']';
+        }
+        $ext = strtolower(pathinfo($abs, PATHINFO_EXTENSION));
+        if (in_array($ext, $binaryExts, true)) {
+            return self::binarySummary($abs);
+        }
+        $raw = (string) file_get_contents($abs);
+        if (str_contains($raw, "\0")) {
+            return self::binarySummary($abs);
+        }
+        return $compact ? self::compactCode($raw) : rtrim($raw);
     }
 
     /**

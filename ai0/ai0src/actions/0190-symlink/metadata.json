@@ -1,0 +1,11 @@
+{
+    "id": "paste_symlink",
+    "label": {
+        "en": "Symlink",
+        "es": "Crear symlink"
+    },
+    "icon": "🔗",
+    "multi": false,
+    "uses_clipboard": true,
+    "applies_to": ["dir"]
+}

@@ -39,12 +39,19 @@ gitignore*
 *.local*
 *.private*
 
+# Open Core / Plus & Pro boundary & Binder OS launchers
+*--plus*
+*--pro*
+*--god*
+*.binder
+
 
 # ------------------------------------------------------------
 # OS / DEPENDENCIES / LOGS
 # ------------------------------------------------------------
 # OS junk
 Thumbs.db
+Icon?
 
 # Dependencies
 vendor/
@@ -78,7 +85,13 @@ secrets.*
 *access*token*
 *oauth*token*
 *refresh*token*
-*pat*
+pat
+pat.*
+*.pat
+*-pat
+*-pat.*
+*_pat
+*_pat.*
 *personal*access*token*
 
 # --- Private Keys & Certificates ---

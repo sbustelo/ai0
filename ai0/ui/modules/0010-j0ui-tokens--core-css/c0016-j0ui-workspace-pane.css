@@ -1,0 +1,103 @@
+/* PATH: ai0/ui/modules/0010-j0ui-tokens--core-css/c0016-j0ui-workspace-pane.css */
+/* Unified right-pane layout, internal scroll, collapsible sections, and toast */
+
+.j0ui-files-right-pane {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    background: var(--ipax-this-tint);
+}
+
+.j0ui-files-right-pane > j0-region {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.j0ui-files-right-pane j0-pane {
+    display: none;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    height: 100%;
+}
+
+.j0ui-files-right-pane j0-pane.j0ui-active {
+    display: flex;
+}
+
+.j0ui-files-right-pane .j0ui-scroll-area {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.j0ui-details {
+    border-bottom: 1px solid var(--j0ui-border-subtle);
+}
+
+.j0ui-details > summary {
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    font-weight: var(--ipax-1-weight-semibold);
+    cursor: pointer;
+    user-select: none;
+}
+
+.j0ui-details > summary::-webkit-details-marker {
+    display: none;
+}
+
+.j0ui-details > summary::before {
+    content: "▸";
+    font-size: 0.75rem;
+    color: var(--j0ui-text-muted);
+    transition: transform 0.12s ease;
+}
+
+.j0ui-details[open] > summary::before {
+    transform: rotate(90deg);
+}
+
+.j0ui-details-body {
+    padding: 4px 12px 12px;
+}
+
+.j0ui-where-block {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.j0ui-where-block .j0ui-where-wrap {
+    user-select: text;
+    font-family: var(--j0ui-font-mono);
+    font-size: 0.75rem;
+    word-break: break-all;
+}
+
+.j0ui-settings-brand-stack {
+    max-width: 280px;
+    margin: 0 auto;
+}
+
+.j0ui-cat-item--empty {
+    opacity: 0.5;
+}
+
+.j0ui-flash-toast {
+    position: fixed;
+    left: 50%;
+    bottom: 16px;
+    transform: translateX(-50%);
+    z-index: var(--ipax-z-toast, 900);
+    margin: 0;
+    box-shadow: 0 6px 20px color-mix(in srgb, var(--ipax-0-ink-x) var(--ipax-1-shadow-pct, 24%), transparent);
+}

@@ -24,12 +24,134 @@ if (!function_exists('j0_asset_deps')) {
     }
 }
 
+if (!function_exists('j0_asset_format_tag')) {
+    function j0_asset_format_tag(string $href, string $ext): string
+    {
+        $esc = htmlspecialchars($href, ENT_QUOTES, 'UTF-8');
+        return $ext === 'css'
+            ? "<link rel=\"stylesheet\" href=\"{$esc}\">"
+            : "<script src=\"{$esc}\"></script>";
+    }
+}
+
+if (!function_exists('j0_asset_collect_sources')) {
+    /**
+     * @param string|array<int, string> $sources
+     * @param array<int, string> $excludePaths
+     * @param array<string, mixed> $excludeLookup
+     * @return array{files: array<int, string>, complete: bool}
+     */
+    function j0_asset_collect_sources(string|array $sources, string $ext, array $excludePaths, array $excludeLookup, string $bs): array
+    {
+        $files = [];
+        $complete = true;
+        foreach ((array) $sources as $src) {
+            if (!is_string($src) || trim($src) === '') {
+                $complete = false;
+                continue;
+            }
+            $srcClean = rtrim(str_replace($bs, '/', $src), '/');
+            if (is_file($srcClean) && str_ends_with(strtolower($srcClean), '.' . $ext)) {
+                if (!isset($excludeLookup[$srcClean])) {
+                    $files[] = $srcClean;
+                }
+            } elseif (is_dir($srcClean)) {
+                $scanned = j0_scan_files($srcClean, [$ext], ['_', '.'], $excludePaths);
+                if ($scanned === []) {
+                    $complete = false;
+                }
+                $files = array_merge($files, $scanned);
+            } else {
+                $complete = false;
+            }
+        }
+        return ['files' => array_values(array_unique($files)), 'complete' => $complete];
+    }
+}
+
+if (!function_exists('j0_asset_maybe_build')) {
+    /**
+     * @param string|array<int, string> $sources
+     * @param array<int, string> $files
+     * @param array<int, string> $excludePaths
+     * @param array<string, mixed> $buildOptions
+     */
+    function j0_asset_maybe_build(
+        string|array $sources,
+        array $files,
+        string $rawOut,
+        string $minOut,
+        string $sigFile,
+        string $ext,
+        bool $debug,
+        bool $complete,
+        array $excludePaths,
+        array $buildOptions
+    ): void {
+        $sigEntries = [];
+        foreach ($files as $file) {
+            $sigEntries[] = $file . '|' . (int) @filemtime($file) . '|' . (int) @filesize($file);
+        }
+        $inputsHash = sha1(implode("\n", $sigEntries));
+        $minStat = is_file($minOut) ? ((int) @filemtime($minOut) . ':' . (int) @filesize($minOut)) : 'missing';
+        $cachedSig = is_file($sigFile) ? trim((string) @file_get_contents($sigFile)) : '';
+        $outParent = dirname($minOut);
+        $canWrite = is_dir($outParent) ? is_writable($outParent) : is_writable(dirname($outParent));
+        $needsBuild = $complete && ($files !== []) && (!is_file($minOut) || ($debug && !is_file($rawOut)) || $cachedSig !== $inputsHash . '@' . $minStat);
+        if (!$needsBuild || !$canWrite) {
+            return;
+        }
+        if (!is_dir($outParent)) {
+            @mkdir($outParent, 0775, true);
+        }
+        if (!function_exists('j0_build_bundle')) {
+            $bundlerFile = dirname(__DIR__) . '/0190-bundler/p0040-build.php';
+            if (is_file($bundlerFile)) {
+                require_once $bundlerFile;
+            }
+        }
+        if (!function_exists('j0_build_bundle')) {
+            return;
+        }
+        $isDistDir = strtolower(basename($outParent)) === 'dist';
+        $defaultBackup = !($isDistDir || (function_exists('j0_is_temp_path') && j0_is_temp_path($rawOut)));
+        $validSources = array_values(array_filter((array) $sources, static fn($s): bool => is_string($s) && trim($s) !== ''));
+        $buildRes = j0_build_bundle(array_merge([
+            'sources' => $validSources, 'out_file' => $rawOut, 'ext' => $ext,
+            'minify' => true, 'backup' => $defaultBackup, 'exclude' => $excludePaths,
+        ], $buildOptions));
+        if (!empty($buildRes['ok'])) {
+            clearstatcache(true, $minOut);
+            clearstatcache(true, $rawOut);
+            $builtStat = is_file($minOut) ? ((int) @filemtime($minOut) . ':' . (int) @filesize($minOut)) : 'missing';
+            @file_put_contents($sigFile, $inputsHash . '@' . $builtStat . "\n", LOCK_EX);
+        }
+    }
+}
+
+if (!function_exists('j0_asset_debug_tags')) {
+    /** @param array<int, string> $files */
+    function j0_asset_debug_tags(array $files, string $ext, string $bs): ?string
+    {
+        if (!function_exists('j0_path_to_web_url') || !isset($_SERVER['DOCUMENT_ROOT']) || $_SERVER['DOCUMENT_ROOT'] === '') {
+            return null;
+        }
+        $tags = [];
+        foreach ($files as $absFile) {
+            $normFile = function_exists('j0_logical_path') ? j0_logical_path($absFile) : str_replace($bs, '/', $absFile);
+            $mappedUrl = j0_path_to_web_url($normFile);
+            if ($mappedUrl === null) {
+                return null;
+            }
+            $tags[] = j0_asset_format_tag($mappedUrl . '?v=' . (int) @filemtime($absFile), $ext);
+        }
+        return $tags !== [] ? implode("\n", $tags) : null;
+    }
+}
+
 if (!function_exists('j0_asset_tags')) {
     /**
-     * Compiles bundles on demand when stale and emits either a single .min tag or
-     * deep relative debug tags preserving arbitrary nested directory hierarchies.
-     *
-     * @param string|array<int, string> $sources File(s) or folder(s) to scan.
+     * @param string|array<int, string> $sources
      * @param array<string, mixed> $buildOptions
      */
     function j0_asset_tags(
@@ -49,125 +171,25 @@ if (!function_exists('j0_asset_tags')) {
         $webClean = rtrim(str_replace($bs, '/', $webBase), '/');
         $webPrefix = $webClean === '' ? '' : $webClean . '/';
         $excludePaths = [$rawOut, $minOut];
-        $excludeLookup = array_flip($excludePaths);
 
-        $files = [];
-        $sourcesComplete = true;
-        foreach ((array) $sources as $src) {
-            if (!is_string($src) || trim($src) === '') {
-                $sourcesComplete = false;
-                continue;
-            }
-            $srcClean = rtrim(str_replace($bs, '/', $src), '/');
-            if (is_file($srcClean) && str_ends_with(strtolower($srcClean), '.' . $extClean)) {
-                if (!isset($excludeLookup[$srcClean])) {
-                    $files[] = $srcClean;
-                }
-            } elseif (is_dir($srcClean)) {
-                $scanned = j0_scan_files($srcClean, [$extClean], ['_', '.'], $excludePaths);
-                if ($scanned === []) {
-                    $sourcesComplete = false;
-                }
-                $files = array_merge($files, $scanned);
-            } else {
-                $sourcesComplete = false;
-            }
-        }
-        $files = array_values(array_unique($files));
+        $collected = j0_asset_collect_sources($sources, $extClean, $excludePaths, array_flip($excludePaths), $bs);
+        $files = $collected['files'];
+        $complete = $collected['complete'];
         j0_asset_deps($files);
+        j0_asset_maybe_build($sources, $files, $rawOut, $minOut, $sigFile, $extClean, $debug, $complete, $excludePaths, $buildOptions);
 
-        $sigEntries = [];
-        foreach ($files as $file) {
-            $sigEntries[] = $file . '|' . (int) @filemtime($file) . '|' . (int) @filesize($file);
+        if ((!$debug || !$complete || $files === []) && is_file($minOut)) {
+            return j0_asset_format_tag($webPrefix . basename($minOut) . '?v=' . (int) filemtime($minOut), $extClean);
         }
-        $inputsHash = sha1(implode("\n", $sigEntries));
-        $minStat = is_file($minOut) ? ((int) @filemtime($minOut) . ':' . (int) @filesize($minOut)) : 'missing';
-        $currentSig = $inputsHash . '@' . $minStat;
-        $cachedSig = is_file($sigFile) ? trim((string) @file_get_contents($sigFile)) : '';
-
-        $outParent = dirname($minOut);
-        $canWrite = is_dir($outParent) ? is_writable($outParent) : is_writable(dirname($outParent));
-        $needsBuild = $sourcesComplete && ($files !== []) && (!is_file($minOut) || ($debug && !is_file($rawOut)) || $cachedSig !== $currentSig);
-        $isDistDir = strtolower(basename($outParent)) === 'dist';
-        $defaultBackup = !($isDistDir || (function_exists('j0_is_temp_path') && j0_is_temp_path($rawOut)));
-
-        if ($needsBuild && $canWrite) {
-            if (!is_dir($outParent)) {
-                @mkdir($outParent, 0775, true);
-            }
-            if (!function_exists('j0_build_bundle')) {
-                $bundlerFile = dirname(__DIR__) . '/0190-bundler/p0040-build.php';
-                if (is_file($bundlerFile)) {
-                    require_once $bundlerFile;
-                }
-            }
-            if (function_exists('j0_build_bundle')) {
-                $validSources = array_values(array_filter((array) $sources, static fn($s): bool => is_string($s) && trim($s) !== ''));
-                $buildRes = j0_build_bundle(array_merge([
-                    'sources'  => $validSources,
-                    'out_file' => $rawOut,
-                    'ext'      => $extClean,
-                    'minify'   => true,
-                    'backup'   => $defaultBackup,
-                    'exclude'  => $excludePaths,
-                ], $buildOptions));
-                if (!empty($buildRes['ok'])) {
-                    clearstatcache(true, $minOut);
-                    clearstatcache(true, $rawOut);
-                    $builtStat = is_file($minOut) ? ((int) @filemtime($minOut) . ':' . (int) @filesize($minOut)) : 'missing';
-                    @file_put_contents($sigFile, $inputsHash . '@' . $builtStat . "\n", LOCK_EX);
-                }
-            }
+        $debugOut = j0_asset_debug_tags($files, $extClean, $bs);
+        if ($debugOut !== null) {
+            return $debugOut;
         }
-
-        if ((!$debug || !$sourcesComplete || $files === []) && is_file($minOut)) {
-            $ver = (int) filemtime($minOut);
-            $href = htmlspecialchars($webPrefix . basename($minOut) . '?v=' . $ver, ENT_QUOTES, 'UTF-8');
-            return $extClean === 'css'
-                ? "<link rel=\"stylesheet\" href=\"{$href}\">"
-                : "<script src=\"{$href}\"></script>";
-        }
-
-        // Debug mode: emit individual tags ONLY if every source file is web-reachable under DOCUMENT_ROOT.
-        // When j0 lives outside DOCUMENT_ROOT (e.g. sibling folder above vhost), serve unminified dist/<name>.<ext> instead of 404 links.
-        $tags = [];
-        $allWebReachable = function_exists('j0_path_to_web_url') && isset($_SERVER['DOCUMENT_ROOT']) && $_SERVER['DOCUMENT_ROOT'] !== '';
-        if ($allWebReachable) {
-            foreach ($files as $absFile) {
-                $normFile = function_exists('j0_logical_path') ? j0_logical_path($absFile) : str_replace($bs, '/', $absFile);
-                $mappedUrl = j0_path_to_web_url($normFile);
-                if ($mappedUrl === null) {
-                    $allWebReachable = false;
-                    break;
-                }
-                $ver = (int) @filemtime($absFile);
-                $url = htmlspecialchars($mappedUrl . '?v=' . $ver, ENT_QUOTES, 'UTF-8');
-                $tags[] = $extClean === 'css'
-                    ? "<link rel=\"stylesheet\" href=\"{$url}\">"
-                    : "<script src=\"{$url}\"></script>";
-            }
-        }
-
-        if ($allWebReachable && $tags !== []) {
-            return implode("\n", $tags);
-        }
-
         if (is_file($rawOut)) {
-            $ver = (int) filemtime($rawOut);
-            $href = htmlspecialchars($webPrefix . basename($rawOut) . '?v=' . $ver, ENT_QUOTES, 'UTF-8');
-            return $extClean === 'css'
-                ? "<link rel=\"stylesheet\" href=\"{$href}\">"
-                : "<script src=\"{$href}\"></script>";
+            return j0_asset_format_tag($webPrefix . basename($rawOut) . '?v=' . (int) filemtime($rawOut), $extClean);
         }
-
-        if (is_file($minOut)) {
-            $ver = (int) filemtime($minOut);
-            $href = htmlspecialchars($webPrefix . basename($minOut) . '?v=' . $ver, ENT_QUOTES, 'UTF-8');
-            return $extClean === 'css'
-                ? "<link rel=\"stylesheet\" href=\"{$href}\">"
-                : "<script src=\"{$href}\"></script>";
-        }
-
-        return '';
+        return is_file($minOut)
+            ? j0_asset_format_tag($webPrefix . basename($minOut) . '?v=' . (int) filemtime($minOut), $extClean)
+            : '';
     }
 }

@@ -1,0 +1,142 @@
+/* PATH: j0/src/0520-ui-windows/c0005-j0-shell-layout.css */
+/* App Shell & Fractal Pane Layout: j0-app-shell, j0-layout, j0-pane, j0-region */
+
+j0-app-shell,
+j0-viewport,
+j0-dock-slot,
+j0-workspace,
+j0-window,
+j0-layout,
+j0-pane,
+j0-region,
+j0-mount,
+j0-icon-toggle {
+    box-sizing: border-box;
+}
+
+j0-window *,
+j0-mount * {
+    box-sizing: border-box;
+}
+
+j0-app-shell {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    position: relative;
+    overflow: hidden;
+    background-color: var(--ipax-this-paper);
+    font-family: var(--ipax-font-ui);
+    font-size: var(--ipax-pt-11);
+    color: var(--ipax-this-ink);
+    -webkit-font-smoothing: antialiased;
+}
+
+j0-viewport {
+    display: block;
+    flex-grow: 1;
+    position: relative;
+    z-index: 1;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+}
+
+j0-dock-slot {
+    display: block;
+    flex-shrink: 0;
+    position: relative;
+    z-index: 2;
+    height: 100%;
+    transition: width 0.3s;
+}
+
+j0-dock-slot[state="empty"] {
+    width: 0;
+}
+
+j0-workspace {
+    display: block;
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    z-index: 10;
+}
+
+j0-registry {
+    display: none;
+}
+
+j0-layout[active] {
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+    min-height: 0;
+}
+
+j0-pane {
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+    min-height: 0;
+}
+
+j0-pane[axis="x"] {
+    flex-direction: row;
+}
+
+j0-pane[role="nav"] {
+    flex-direction: column;
+    flex-shrink: 0;
+    flex-grow: 0;
+    width: var(--ipax-pane-nav-width, 160px);
+    min-height: 0;
+    border-right: var(--ipax-this-border-width) solid var(--ipax-this-hairline);
+}
+
+j0-pane[role="main"] {
+    flex-direction: column;
+    flex-grow: 1;
+    min-width: 0;
+    min-height: 0;
+}
+
+j0-region {
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+}
+
+j0-region[role="head"] {
+    flex-shrink: 0;
+}
+
+j0-region[role="body"] {
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 0;
+    overflow: hidden;
+}
+
+j0-region[role="foot"] {
+    flex-shrink: 0;
+    border-top: var(--ipax-this-border-width) solid var(--ipax-this-hairline);
+}
+
+j0-mount {
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+    width: 100%;
+    min-height: 0;
+}
+
+.j0ui-region-padded {
+    padding: var(--ipax-this-space-3);
+}
+
+.j0ui-region-gap {
+    gap: var(--ipax-this-space-2);
+}

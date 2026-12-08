@@ -44,6 +44,9 @@
                 } catch (err) {
                     const preview = fn.toString().substring(0, 60) + '...';
                     j0.logger.error('[j0:bus] Handler crash on \'' + this.name + ':' + action + '\' (' + preview + ')', err);
+                    if (action !== 'j0:error' && j0.bus) {
+                        j0.bus.emit('j0:error', { channel: this.name, action, error: String(err && err.message ? err.message : err) });
+                    }
                 }
             });
         }
@@ -134,5 +137,7 @@
     j0.has = (name) => j0.registry.has(name);
 
     j0.bus.schema['j0:module:registered'] = { name: 'string' };
+    j0.bus.schema['j0:module:failed'] = { name: 'string', reason: 'string' };
+    j0.bus.schema['j0:error'] = { channel: 'string', action: 'string', error: 'string' };
     j0.bus.schema['j0:log'] = { level: 'string', msg: 'string' };
 })();

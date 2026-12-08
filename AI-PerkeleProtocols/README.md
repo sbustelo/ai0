@@ -3,7 +3,7 @@
 # The Perkele Protocols (LLM Anti-Laziness Override) ☠️🇫🇮
 
 <p align="center">
-  <img src="../docs/assets/sb-quality-or-paddlin.png" alt="Quality or That's a Paddlin'" width="512">
+  <img src="../docs/assets/sb-quality.svg" alt="Quality or That's a Paddlin'" width="512">
 </p>
 
 These are not conversational prompts; they are operational system overrides. Modern LLMs are structurally biased toward token economy and polite compliance, resulting in truncated code, hallucinated assumptions, and superficial fixes.

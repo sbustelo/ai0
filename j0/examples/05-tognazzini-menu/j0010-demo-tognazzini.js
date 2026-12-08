@@ -9,7 +9,6 @@
 
     const statusEl = document.querySelector('[data-demo-status]');
     const safeToggle = document.querySelector('[data-demo-safezone-toggle]');
-    const themeToggle = document.querySelector('[data-demo-theme-toggle]');
     const naiveMenu = document.querySelector('[data-demo-naive-menu]');
     const naiveSub = document.querySelector('[data-demo-naive-sub]');
     const ctxMenu = document.querySelector('[data-demo-ctx-menu]');
@@ -29,12 +28,9 @@
         });
     }
 
-    if (themeToggle) {
-        themeToggle.addEventListener('click', function () {
-            const current = document.documentElement.getAttribute('data-ipax-theme') || 'dark';
-            const next = current.startsWith('dark') ? 'light' : 'dark';
-            document.documentElement.setAttribute('data-ipax-theme', next);
-            setStatus('Theme switched to: ' + next);
+    if (root.j0 && root.j0.bus && typeof root.j0.bus.on === 'function') {
+        root.j0.bus.on('j0:demo:theme-changed', function (payload) {
+            setStatus('Theme switched to: ' + (payload && payload.mode ? payload.mode : ''));
         });
     }
 

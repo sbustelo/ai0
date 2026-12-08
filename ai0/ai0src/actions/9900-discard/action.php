@@ -27,6 +27,17 @@ return [
         if (!@rename($real, $dst)) {
             return ['ok' => false, 'message' => L('Failed to discard item.', 'Error al descartar el elemento.')];
         }
-        return ['ok' => true, 'reload' => true, 'message' => L('Discarded: {0}', 'Descartado: {0}', [basename($dst)])];
+        $dstBase = basename($dst);
+        $origRel = trim((string) ($target['rel'] ?? ''), '/');
+        $parentRel = ($origRel !== '' && str_contains($origRel, '/')) ? dirname($origRel) : '';
+        $newRel = ($parentRel !== '' && $parentRel !== '.') ? ($parentRel . '/' . $dstBase) : $dstBase;
+        return [
+            'ok'           => true,
+            'reload'       => false,
+            'refresh_tree' => true,
+            'select_rel'   => $newRel,
+            'reveal_force' => true,
+            'message'      => L('Discarded: {0}', 'Descartado: {0}', [$dstBase]),
+        ];
     },
 ];

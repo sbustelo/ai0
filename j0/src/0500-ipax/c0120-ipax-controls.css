@@ -1,0 +1,94 @@
+/* PATH: j0/src/0500-ipax/c0120-ipax-controls.css */
+/* IPAX-themed native form controls (checkbox & radio) — Pure Level 3 (--ipax-this-*) */
+
+@layer components {
+    :where(input[type="checkbox"], input[type="radio"]) {
+        appearance: none;
+        -webkit-appearance: none;
+        display: inline-grid;
+        place-content: center;
+        flex: none;
+        width: 1.2em;
+        height: 1.2em;
+        margin: 0;
+        background-color: var(--ipax-this-field-bg);
+        border: var(--ipax-this-border-width) solid var(--ipax-this-control-border);
+        cursor: pointer;
+        vertical-align: middle;
+        transition: background-color var(--ipax-this-transition) ease, border-color var(--ipax-this-transition) ease;
+    }
+
+    :where(input[type="checkbox"]) {
+        border-radius: min(calc(var(--ipax-this-radius-control) * 0.35), 0.24em);
+    }
+
+    :where(input[type="radio"]) {
+        border-radius: var(--ipax-this-radius-pill);
+    }
+
+    :where(input[type="checkbox"], input[type="radio"]):hover {
+        border-color: var(--ipax-this-accent);
+    }
+
+    :where(input[type="checkbox"], input[type="radio"]):focus-visible {
+        outline: var(--ipax-this-focus-width) solid var(--ipax-this-accent);
+        outline-offset: var(--ipax-this-border-width);
+    }
+
+    :where(input[type="checkbox"]:checked, input[type="checkbox"]:indeterminate, input[type="radio"]:checked) {
+        background-color: var(--ipax-this-accent-fill);
+        border-color: var(--ipax-this-accent-fill);
+    }
+
+    :where(input[type="checkbox"]:checked)::after {
+        content: "";
+        width: 0.32em;
+        height: 0.62em;
+        border: solid var(--ipax-this-on-accent);
+        border-width: 0 0.16em 0.16em 0;
+        transform: rotate(45deg) translate(-0.04em, -0.08em);
+    }
+
+    :where(input[type="checkbox"]:indeterminate)::after {
+        content: "";
+        width: 0.62em;
+        height: 0.16em;
+        background-color: var(--ipax-this-on-accent);
+        border-radius: 0.08em;
+    }
+
+    :where(input[type="radio"]:checked)::after {
+        content: "";
+        width: 0.48em;
+        height: 0.48em;
+        border-radius: var(--ipax-this-radius-pill);
+        background-color: var(--ipax-this-on-accent);
+    }
+
+    :where([data-j0-check-detached]) {
+        background-color: transparent;
+        border-style: dashed;
+        border-color: var(--ipax-this-control-border);
+    }
+
+    :where([data-j0-check-detached]:checked),
+    :where([data-j0-check-detached]:indeterminate) {
+        background-color: var(--ipax-this-tint);
+        border-style: dashed;
+        border-color: var(--ipax-this-accent);
+    }
+
+    :where([data-j0-check-detached]:checked)::after {
+        border-color: var(--ipax-this-accent);
+    }
+
+    :where([data-j0-check-detached]:indeterminate)::after {
+        background-color: var(--ipax-this-accent);
+    }
+
+    :where(input[type="checkbox"], input[type="radio"]):disabled {
+        opacity: 0.45;
+        border-color: var(--ipax-this-hairline);
+        cursor: not-allowed;
+    }
+}

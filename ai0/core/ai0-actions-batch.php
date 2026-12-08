@@ -73,50 +73,85 @@ function ai0_prune_descendant_targets(array $targets): array
  * @param array<int, array<string, mixed>> $targets
  * @return array<int, array<string, mixed>>
  */
+/**
+ * @param array<string, mixed> $item
+ * @param array<int, array<string, mixed>> $targets
+ * @param array<string, mixed> $ctx
+ */
+function ai0_multi_action_matches_all(array $item, array $targets, array $ctx): bool
+{
+    if (empty($item['multi'])) {
+        return false;
+    }
+    $applies = is_array($item['applies_to'] ?? null) ? $item['applies_to'] : [];
+    $matcher = isset($item['match']) && is_callable($item['match']) ? $item['match'] : null;
+    $dir = (string) ($item['dir'] ?? '');
+
+    foreach ($targets as $t) {
+        if (!ai0_action_matches_applies($applies, (string) ($t['type'] ?? 'file'), (string) ($t['cat'] ?? ''))) {
+            return false;
+        }
+        if ($matcher !== null && !($matcher)($t, $ctx, $dir)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/**
+ * @param array<string, mixed> $ctx
+ * @param array<int, array<string, mixed>> $targets
+ * @return array<int, array<string, mixed>>
+ */
 function ai0_discover_multi_actions(array $ctx, array $targets): array
 {
     if ($targets === []) {
         return [];
     }
-
-    $all = ai0_discover_actions($ctx, null);
     $kept = [];
-
-    foreach ($all as $item) {
-        if (($item['type'] ?? '') === 'separator') {
-            $kept[] = $item;
-            continue;
-        }
-        if (empty($item['multi'])) {
-            continue;
-        }
-        $applies = is_array($item['applies_to'] ?? null) ? $item['applies_to'] : [];
-        $matchesAll = true;
-        foreach ($targets as $t) {
-            $tType = (string) ($t['type'] ?? 'file');
-            $tCat = (string) ($t['cat'] ?? '');
-            if (!ai0_action_matches_applies($applies, $tType, $tCat)) {
-                $matchesAll = false;
-                break;
-            }
-            if (isset($item['match']) && is_callable($item['match'])) {
-                if (!($item['match'])($t, $ctx, (string) ($item['dir'] ?? ''))) {
-                    $matchesAll = false;
-                    break;
-                }
-            }
-        }
-        if ($matchesAll) {
+    foreach (ai0_discover_actions($ctx, null) as $item) {
+        if (($item['type'] ?? '') === 'separator' || ai0_multi_action_matches_all($item, $targets, $ctx)) {
             $kept[] = $item;
         }
     }
-
     return ai0_prune_action_separators($kept);
 }
 
 /**
- * Executes a multi-item action across a batch of validated targets.
- *
+ * @param array<int, array<string, mixed>> $effective
+ * @param array<string, mixed> $ctx
+ * @param array<string, mixed> $params
+ * @return array<string, mixed>
+ */
+function ai0_execute_batch_loop(callable $runner, array $effective, array $ctx, array $params): array
+{
+    $okCount = 0;
+    $errors = [];
+    $reload = false;
+
+    foreach ($effective as $t) {
+        $res = ($runner)($t, $ctx, $params);
+        if (!empty($res['ok'])) {
+            $okCount++;
+            $reload = $reload || !empty($res['reload']);
+        } elseif (!empty($res['message'])) {
+            $errors[] = (string) $res['message'];
+        }
+    }
+    if ($okCount === 0) {
+        $msg = $errors !== [] ? implode(' | ', array_slice($errors, 0, 3)) : L('Batch action failed.', 'Falló la acción en lote.');
+        return ['ok' => false, 'message' => $msg];
+    }
+    return [
+        'ok'      => true,
+        'reload'  => $reload,
+        'count'   => $okCount,
+        'errors'  => $errors,
+        'message' => L('{0} items processed.', '{0} elementos procesados.', [$okCount]),
+    ];
+}
+
+/**
  * @param array<string, mixed> $ctx
  * @param array<int, array<string, mixed>> $targets
  * @param array<string, mixed> $params
@@ -127,54 +162,18 @@ function ai0_run_action_batch(string $actionId, array $ctx, array $targets, arra
     if ($targets === []) {
         return ['ok' => false, 'message' => L('No items selected.', 'No hay elementos seleccionados.')];
     }
-
     foreach (ai0_discover_multi_actions($ctx, $targets) as $act) {
         if (($act['type'] ?? '') !== 'action' || ($act['id'] ?? '') !== $actionId) {
             continue;
         }
-
-        $effective = !empty($act['prune_descendants'])
-            ? ai0_prune_descendant_targets($targets)
-            : $targets;
-
+        $effective = !empty($act['prune_descendants']) ? ai0_prune_descendant_targets($targets) : $targets;
         if (isset($act['run_batch']) && is_callable($act['run_batch'])) {
             return ($act['run_batch'])($effective, $ctx, $params);
         }
-
-        if (!isset($act['run']) || !is_callable($act['run'])) {
-            break;
+        if (isset($act['run']) && is_callable($act['run'])) {
+            return ai0_execute_batch_loop($act['run'], $effective, $ctx, $params);
         }
-
-        $okCount = 0;
-        $errors = [];
-        $reload = false;
-        foreach ($effective as $t) {
-            $res = ($act['run'])($t, $ctx, $params);
-            if (!empty($res['ok'])) {
-                $okCount++;
-                if (!empty($res['reload'])) {
-                    $reload = true;
-                }
-            } elseif (!empty($res['message'])) {
-                $errors[] = (string) $res['message'];
-            }
-        }
-
-        if ($okCount === 0) {
-            return [
-                'ok'      => false,
-                'message' => $errors !== [] ? implode(' | ', array_slice($errors, 0, 3)) : L('Batch action failed.', 'Falló la acción en lote.'),
-            ];
-        }
-
-        return [
-            'ok'      => true,
-            'reload'  => $reload,
-            'count'   => $okCount,
-            'errors'  => $errors,
-            'message' => L('{0} items processed.', '{0} elementos procesados.', [$okCount]),
-        ];
+        break;
     }
-
     return ['ok' => false, 'message' => "Batch action not found or not applicable: {$actionId}"];
 }

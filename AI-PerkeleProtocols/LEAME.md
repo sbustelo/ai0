@@ -3,7 +3,7 @@
 # Los Protocolos Perkele (Anulación de Pereza de LLM) ☠️🇫🇮
 
 <p align="center">
-  <img src="../docs/assets/sb-calidad-o-tabla.png" alt="Calidad o Tabla" width="512">
+  <img src="../docs/assets/sb-calidad.svg" alt="Calidad o Tabla" width="512">
 </p>
 
 No son simples prompts conversacionales; son anulaciones operativas del sistema. Los LLMs modernos están sesgados estructuralmente hacia la economía de tokens y la amabilidad superficial, lo que produce código truncado, suposiciones alucinadas y parches precarios.

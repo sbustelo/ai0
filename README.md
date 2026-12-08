@@ -5,7 +5,7 @@ Local-first developer tooling (`ai0`) and a zero-dependency PHP/JS modular libra
 The protocol and the `ai0` suite have been shaped and iterated across real projects with a clear target: zero hallucinations, zero code or service dependencies, and zero technical debt. The project's motto is:
 
 <p align="center">
-  <img src="./docs/assets/sb-quality-or-paddlin.png" alt="Quality or That's a Paddlin'" width="512">
+  <img src="./docs/assets/sb-quality.svg" alt="Quality or That's a Paddlin'" width="512">
 </p>
 
 **AI-DevTools** is organized around two core pieces:

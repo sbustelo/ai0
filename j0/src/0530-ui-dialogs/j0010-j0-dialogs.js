@@ -17,18 +17,7 @@
     let footerEl = null;
     let activeCancelHandler = null;
 
-    function ensureDialog() {
-        if (dialogEl && document.body.contains(dialogEl)) {
-            return dialogEl;
-        }
-
-        dialogEl = document.createElement('dialog');
-        dialogEl.className = 'j0-dialog';
-        dialogEl.setAttribute('data-j0-sys-dialog', 'true');
-
-        const inner = document.createElement('div');
-        inner.className = 'j0-dialog-inner';
-
+    function buildDialogHeader() {
         const header = document.createElement('header');
         header.className = 'j0-dialog-header';
 
@@ -42,14 +31,26 @@
 
         header.appendChild(iconEl);
         header.appendChild(titleEl);
+        return header;
+    }
 
+    function ensureDialog() {
+        if (dialogEl && document.body.contains(dialogEl)) {
+            return dialogEl;
+        }
+
+        dialogEl = document.createElement('dialog');
+        dialogEl.className = 'j0-dialog';
+        dialogEl.setAttribute('data-j0-sys-dialog', 'true');
+
+        const inner = document.createElement('div');
+        inner.className = 'j0-dialog-inner';
         contentEl = document.createElement('div');
         contentEl.className = 'j0-dialog-content';
-
         footerEl = document.createElement('footer');
         footerEl.className = 'j0-dialog-footer';
 
-        inner.appendChild(header);
+        inner.appendChild(buildDialogHeader());
         inner.appendChild(contentEl);
         inner.appendChild(footerEl);
         dialogEl.appendChild(inner);
@@ -60,7 +61,6 @@
                 dialogEl.close('backdrop');
             }
         });
-
         dialogEl.addEventListener('close', function () {
             if (typeof activeCancelHandler === 'function') {
                 const fn = activeCancelHandler;
@@ -72,28 +72,8 @@
         return dialogEl;
     }
 
-    function openDialog(payload) {
-        const opts = payload || {};
-        const dialog = ensureDialog();
-
-        if (root.j0.bus) {
-            root.j0.bus.emit('ui:dismiss', { source: 'j0-dialog' });
-        }
-
-        titleEl.textContent = opts.title || '';
-        if (opts.icon) {
-            iconEl.textContent = opts.icon;
-            iconEl.setAttribute('data-j0-hidden', 'false');
-        } else {
-            iconEl.textContent = '';
-            iconEl.setAttribute('data-j0-hidden', 'true');
-        }
-
-        contentEl.textContent = opts.message || '';
+    function renderDialogActions(dialog, actions) {
         footerEl.textContent = '';
-        activeCancelHandler = typeof opts.onCancel === 'function' ? opts.onCancel : null;
-
-        const actions = Array.isArray(opts.actions) ? opts.actions : [];
         actions.forEach(function (action) {
             const btn = document.createElement('button');
             btn.type = 'button';
@@ -107,12 +87,27 @@
                     action.onClick();
                 }
                 if (action.emit && root.j0.bus) {
+                    // @ai0-audit-ignore-next-line: dynamic-bus-event (declarative dialog action dispatcher)
                     root.j0.bus.emit(action.emit, action.payload || {});
                 }
             });
-
             footerEl.appendChild(btn);
         });
+    }
+
+    function openDialog(payload) {
+        const opts = payload || {};
+        const dialog = ensureDialog();
+        if (root.j0.bus) {
+            root.j0.bus.emit('ui:dismiss', { source: 'j0-dialog' });
+        }
+
+        titleEl.textContent = opts.title || '';
+        iconEl.textContent = opts.icon || '';
+        iconEl.setAttribute('data-j0-hidden', opts.icon ? 'false' : 'true');
+        contentEl.textContent = opts.message || '';
+        activeCancelHandler = typeof opts.onCancel === 'function' ? opts.onCancel : null;
+        renderDialogActions(dialog, Array.isArray(opts.actions) ? opts.actions : []);
 
         if (dialog.open) {
             dialog.close();

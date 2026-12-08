@@ -14,9 +14,9 @@
     align-items: flex-start;
     gap: 8px;
     padding: 8px 10px;
-    border: var(--ipax-0-border-width) solid var(--ipax-border-line);
-    border-radius: var(--ipax-0-radius-sm);
-    background: var(--ipax-surface-tint);
+    border: var(--ipax-this-border-width) solid var(--ipax-this-hairline);
+    border-radius: var(--ipax-this-radius-control);
+    background: var(--ipax-this-tint);
 }
 
 .j0ui-cat-main {
@@ -28,7 +28,7 @@
 
 .j0ui-cat-title {
     display: block;
-    font-weight: var(--ipax-1-weight-semibold);
+    font-weight: var(--ipax-this-weight-strong);
     font-size: 0.8125rem;
 }
 
@@ -36,5 +36,5 @@
     display: block;
     font-family: var(--ipax-font-mono);
     font-size: 0.6875rem;
-    color: var(--ipax-text-muted);
+    color: var(--ipax-this-muted);
 }

@@ -1,0 +1,113 @@
+/* PATH: ai0/ui/modules/0010-j0ui-tokens--core-css/c0015c-j0ui-menus-buttons.css */
+.j0ui-tree-row {
+    position: relative;
+}
+
+.j0ui-row-menu-trigger {
+    margin-left: auto;
+    opacity: 0;
+    padding: 1px 6px;
+    border-radius: var(--j0ui-radius-sm);
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--j0ui-text-muted);
+    font-size: 0.75rem;
+    line-height: 1.2;
+    cursor: pointer;
+    transition: opacity 0.12s ease, background 0.12s ease, color 0.12s ease;
+}
+
+.j0ui-tree-row:hover .j0ui-row-menu-trigger,
+.j0ui-tree-row:focus-within .j0ui-row-menu-trigger,
+.j0ui-row-menu-trigger:focus-visible {
+    opacity: 1;
+}
+
+.j0ui-row-menu-trigger:hover {
+    background: var(--j0ui-bg-hover);
+    border-color: var(--j0ui-border-subtle);
+    color: var(--j0ui-text-main);
+}
+
+.j0ui-tree-node--selected > .j0ui-tree-row {
+    background: var(--j0ui-bg-hover);
+    border-radius: var(--j0ui-radius-sm);
+    outline: 2px solid var(--j0ui-accent-i);
+    outline-offset: -1px;
+    box-shadow: inset 0 0 0 2px var(--ipax-2-paper-x);
+}
+
+.j0ui-context-menu {
+    position: fixed;
+    left: var(--j0-float-x, 0px);
+    top: var(--j0-float-y, 0px);
+    min-width: 190px;
+    padding: 4px;
+    background: var(--j0ui-bg-window);
+    border: 1px solid var(--j0ui-border-subtle);
+    border-radius: var(--j0ui-radius-sm);
+    box-shadow: 0 8px 24px color-mix(in srgb, var(--ipax-0-ink-x) var(--ipax-0-shadow-pct), transparent);
+    z-index: var(--ipax-z-menu);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.j0ui-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 6px 10px;
+    border: 0;
+    border-radius: var(--j0ui-radius-sm);
+    background: transparent;
+    color: var(--j0ui-text-main);
+    font-family: var(--j0ui-font-sans);
+    font-size: 0.8125rem;
+    text-align: left;
+    cursor: pointer;
+}
+
+.j0ui-menu-item:hover,
+.j0ui-menu-item:focus-visible {
+    background: var(--j0ui-bg-hover);
+}
+
+.j0ui-menu-item--danger {
+    color: var(--j0ui-danger);
+}
+
+.j0ui-menu-icon {
+    width: 16px;
+    text-align: center;
+    flex: 0 0 16px;
+}
+
+.j0ui-menu-clip {
+    max-width: 140px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--j0ui-text-muted);
+    font-size: 0.75rem;
+}
+
+.j0ui-menu-divider {
+    height: 1px;
+    margin: 4px 2px;
+    background: var(--j0ui-border-subtle);
+}
+
+.j0ui-icon-mono {
+    filter: grayscale(1);
+    opacity: 0.72;
+}
+
+.j0ui-icon-desat {
+    filter: saturate(0.45);
+}
+
+.j0ui-item-dimmed {
+    opacity: 0.55;
+}

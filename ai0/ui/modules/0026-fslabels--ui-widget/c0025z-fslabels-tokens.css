@@ -1,0 +1,84 @@
+/* PATH: ai0/ui/modules/0026-fslabels--ui-widget/c0025z-fslabels-tokens.css */
+/* Centralized Folder Color Labels — IPAX Triad Model (pure / -p / -i) Tokens */
+
+:root {
+    --fslabel-red:      oklch(0.63 0.22 22);
+    --fslabel-red-p:    oklch(0.84 0.11 20);
+    --fslabel-red-i:    oklch(0.45 0.18 20);
+
+    --fslabel-orange:   oklch(0.71 0.19 52);
+    --fslabel-orange-p: oklch(0.85 0.13 58);
+    --fslabel-orange-i: oklch(0.52 0.16 55);
+
+    --fslabel-yellow:   oklch(0.84 0.18 95);
+    --fslabel-yellow-p: oklch(0.93 0.14 98);
+    --fslabel-yellow-i: oklch(0.54 0.12 96);
+
+    --fslabel-green:    oklch(0.68 0.19 145);
+    --fslabel-green-p:  oklch(0.88 0.12 145);
+    --fslabel-green-i:  oklch(0.44 0.14 145);
+
+    --fslabel-blue:     oklch(0.62 0.19 250);
+    --fslabel-blue-p:   oklch(0.86 0.10 245);
+    --fslabel-blue-i:   oklch(0.44 0.16 250);
+
+    --fslabel-violet:   oklch(0.64 0.21 305);
+    --fslabel-violet-p: oklch(0.86 0.11 305);
+    --fslabel-violet-i: oklch(0.43 0.17 305);
+
+    --fslabel-brown:    oklch(0.56 0.09 45);
+    --fslabel-brown-p:  oklch(0.81 0.05 45);
+    --fslabel-brown-i:  oklch(0.35 0.06 42);
+
+    --fslabel-black:    oklch(0.62 0 0);
+    --fslabel-black-p:  oklch(0.86 0 0);
+    --fslabel-black-i:  oklch(0.38 0 0);
+
+    --fslabel-fg: var(--ipax-0-paper-x);
+    --fslabel-hover-target: var(--ipax-0-paper-x);
+    --fslabel-hover-pct: 12%;
+    --fslabel-child-tint: 26%;
+    --fslabel-child-hover-pct: 6%;
+    --fslabel-child-border-pct: 52%;
+    --fslabel-dot-border-pct: 32%;
+    --fslabel-frame-w: 1px;
+    --fslabel-frame-pct: 48%;
+    --fslabel-spine-w: 3px;
+    --fslabel-header-alpha: 86%;
+
+    --fsviewer-surface: var(--j0ui-bg-window);
+    --fsitem-guide-w: 1px;
+    --fsitem-guide-color: color-mix(in srgb, var(--ipax-this-ink) 14%, transparent);
+    --fsitem-disabled-bg: color-mix(in srgb, var(--fsviewer-surface) 58%, transparent);
+    --fsitem-disabled-border: color-mix(in srgb, var(--ipax-this-ink) 24%, transparent);
+}
+
+html[data-ipax~="mode:light"] {
+    --fslabel-fg: var(--ipax-0-ink-x);
+    --fslabel-hover-target: var(--ipax-0-ink-x);
+    --fslabel-hover-pct: 8%;
+    --fslabel-child-tint: 34%;
+    --fslabel-child-hover-pct: 5%;
+    --fslabel-child-border-pct: 48%;
+    --fslabel-dot-border-pct: 24%;
+    --fsitem-disabled-bg: color-mix(in srgb, var(--fsviewer-surface) 62%, transparent);
+    --fsitem-disabled-border: color-mix(in srgb, var(--ipax-this-ink) 22%, transparent);
+}
+
+[data-j0-label-color="red"]    { --fslabel-bg: var(--fslabel-red-i);    --fslabel-dot: var(--fslabel-red);    --fslabel-child-src: var(--fslabel-red); }
+[data-j0-label-color="orange"] { --fslabel-bg: var(--fslabel-orange-i); --fslabel-dot: var(--fslabel-orange); --fslabel-child-src: var(--fslabel-orange); }
+[data-j0-label-color="yellow"] { --fslabel-bg: var(--fslabel-yellow-i); --fslabel-dot: var(--fslabel-yellow); --fslabel-child-src: var(--fslabel-yellow); }
+[data-j0-label-color="green"]  { --fslabel-bg: var(--fslabel-green-i);  --fslabel-dot: var(--fslabel-green);  --fslabel-child-src: var(--fslabel-green); }
+[data-j0-label-color="blue"]   { --fslabel-bg: var(--fslabel-blue-i);   --fslabel-dot: var(--fslabel-blue);   --fslabel-child-src: var(--fslabel-blue); }
+[data-j0-label-color="violet"] { --fslabel-bg: var(--fslabel-violet-i); --fslabel-dot: var(--fslabel-violet); --fslabel-child-src: var(--fslabel-violet); }
+[data-j0-label-color="brown"]  { --fslabel-bg: var(--fslabel-brown-i);  --fslabel-dot: var(--fslabel-brown);  --fslabel-child-src: var(--fslabel-brown); }
+[data-j0-label-color="black"]  { --fslabel-bg: var(--fslabel-black-i);  --fslabel-dot: var(--fslabel-black);  --fslabel-child-src: var(--fslabel-black); }
+
+html[data-ipax~="mode:light"] [data-j0-label-color="red"]    { --fslabel-bg: var(--fslabel-red-p);    --fslabel-child-src: var(--fslabel-red-p); }
+html[data-ipax~="mode:light"] [data-j0-label-color="orange"] { --fslabel-bg: var(--fslabel-orange-p); --fslabel-child-src: var(--fslabel-orange-p); }
+html[data-ipax~="mode:light"] [data-j0-label-color="yellow"] { --fslabel-bg: var(--fslabel-yellow-p); --fslabel-child-src: var(--fslabel-yellow-p); }
+html[data-ipax~="mode:light"] [data-j0-label-color="green"]  { --fslabel-bg: var(--fslabel-green-p);  --fslabel-child-src: var(--fslabel-green-p); }
+html[data-ipax~="mode:light"] [data-j0-label-color="blue"]   { --fslabel-bg: var(--fslabel-blue-p);   --fslabel-child-src: var(--fslabel-blue-p); }
+html[data-ipax~="mode:light"] [data-j0-label-color="violet"] { --fslabel-bg: var(--fslabel-violet-p); --fslabel-child-src: var(--fslabel-violet-p); }
+html[data-ipax~="mode:light"] [data-j0-label-color="brown"]  { --fslabel-bg: var(--fslabel-brown-p);  --fslabel-child-src: var(--fslabel-brown-p); }
+html[data-ipax~="mode:light"] [data-j0-label-color="black"]  { --fslabel-bg: var(--fslabel-black-p);  --fslabel-child-src: var(--fslabel-black-p); }

@@ -20,6 +20,15 @@ return [
         if (!@rename($src, $dst)) {
             return ['ok' => false, 'message' => L('Failed to rename item.', 'Error al renombrar el elemento.')];
         }
-        return ['ok' => true, 'reload' => true, 'message' => L('Renamed to {0}.', 'Renombrado a {0}.', [$newName])];
+        $origRel = trim((string) ($target['rel'] ?? ''), '/');
+        $parentRel = ($origRel !== '' && str_contains($origRel, '/')) ? dirname($origRel) : '';
+        $newRel = ($parentRel !== '' && $parentRel !== '.') ? ($parentRel . '/' . $newName) : $newName;
+        return [
+            'ok'           => true,
+            'refresh_tree' => true,
+            'select_rel'   => $newRel,
+            'reveal_force' => str_starts_with($newName, '_') || str_starts_with($newName, '.'),
+            'message'      => L('Renamed to {0}.', 'Renombrado a {0}.', [$newName]),
+        ];
     },
 ];

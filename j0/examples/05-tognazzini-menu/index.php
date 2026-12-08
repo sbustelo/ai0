@@ -84,12 +84,14 @@ if ($hasJ0) {
     $cssSources = [
         j0_asset_dir('ipax'),
         j0_asset_path('c0010-j0-menus.css'),
+        dirname(__DIR__) . '/_shared/c0020-example-shell.css',
         __DIR__ . '/c0010-demo-tognazzini.css',
     ];
     $jsSources = [
         j0_asset_path('j0010-kernel.js'),
         j0_asset_path('j0506-floater.js'),
-        j0_asset_path('j0010-j0-menus.js'),
+        j0_asset_dir('ui-menus'),
+        dirname(__DIR__) . '/_shared/j0010-example-shell.js',
         __DIR__ . '/j0010-demo-tognazzini.js',
     ];
 
@@ -112,7 +114,7 @@ if ($hasJ0) {
 $renderDemo = static function () use ($cssTags, $jsTags): void {
     ?>
 <!DOCTYPE html>
-<html lang="en" data-ipax-theme="dark" data-demo-show-safezone="true">
+<html lang="en" data-ipax="mode:dark" data-demo-show-safezone="true">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -135,8 +137,7 @@ $renderDemo = static function () use ($cssTags, $jsTags): void {
                 <span>Show Safe-Zone Triangle (<code>--submenu-hover-area</code>)</span>
             </label>
 			
-            Switch theme:
-			<button type="button" class="demo-toggle" data-demo-theme-toggle>☀️ Light / 🌙 Dark</button>
+            <button type="button" class="j0-demo-btn" data-j0-demo-theme-toggle>Light / Dark</button>
             <span class="demo-status" data-demo-status>Hover "Export ▸" and aim diagonally toward "SVG Vector"</span>
         </div>
     </section>

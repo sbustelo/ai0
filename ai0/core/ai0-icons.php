@@ -13,77 +13,75 @@ if (!defined('J0_EXEC')) {
  * @param array<string, mixed> $ctx
  * @return array{kind: string, value: string, url: string, html: string, text: string}
  */
+/** @param array<string, mixed> $ctx */
+function ai0_default_role_icon(string $role, array $ctx, string $ai0Dir): string
+{
+    $domains = is_array($ctx['domains'] ?? null) ? $ctx['domains'] : [];
+    $cfg = ($domains !== [] && function_exists('j0_config_json')) ? j0_config_json('icons', $domains) : [];
+    if (!is_array($cfg) || $cfg === []) {
+        $path = $ai0Dir . '/ai0config/icons.json';
+        $cfg = is_file($path) ? (json_decode((string) @file_get_contents($path), true) ?: []) : [];
+    }
+    if ($role === 'file') {
+        return (string) ($cfg['report']['ok']['items']['inspect']['icon'] ?? '');
+    }
+    return (string) ($cfg['report']['root']['icon'] ?? '');
+}
+
+function ai0_wrap_icon_slot(string $innerHtml, string $role, bool $isProjectRoot): string
+{
+    if ($role === 'brand') {
+        return $innerHtml;
+    }
+    $flag = $isProjectRoot ? 'true' : 'false';
+    return '<span class="j0ui-icon-slot" data-j0-project-root="' . $flag . '">' . $innerHtml . '</span>';
+}
+
+/** @return array{raw: string, is_root: bool} */
+function ai0_read_dir_icon_meta(string $cleanPath, string $role): array
+{
+    if ($role === 'brand') {
+        return ['raw' => 'ai0-icn32.svg', 'is_root' => false];
+    }
+    if ($cleanPath === '' || !is_dir($cleanPath)) {
+        return ['raw' => '', 'is_root' => false];
+    }
+    $decoded = ai0_dir_meta_read($cleanPath);
+    if (!is_array($decoded)) {
+        return ['raw' => '', 'is_root' => false];
+    }
+    $raw = isset($decoded['icon']) && is_string($decoded['icon']) ? trim($decoded['icon']) : '';
+    return ['raw' => $raw, 'is_root' => !empty($decoded['is_project_root'])];
+}
+
 function ai0_resolve_icon(string $targetPath, array $ctx, string $role = 'dir', string $extraClass = ''): array
 {
     $bs = chr(92);
     $cleanPath = rtrim(str_replace($bs, '/', $targetPath), '/');
     $projectRoot = rtrim(str_replace($bs, '/', (string) ($ctx['root'] ?? '')), '/');
     $ai0Dir = rtrim(str_replace($bs, '/', (string) ($ctx['ai0_dir'] ?? dirname(__DIR__))), '/');
-
-    $rawValue = '';
-    $isProjectRoot = false;
-
-    if ($role === 'brand') {
-        $rawValue = 'ai0-icn32.svg';
-    } elseif ($cleanPath !== '' && is_dir($cleanPath)) {
-        $markerFile = $cleanPath . '/.ai0root.json';
-        if (is_file($markerFile) && is_readable($markerFile)) {
-            $decoded = json_decode((string) file_get_contents($markerFile), true);
-            if (is_array($decoded)) {
-                $isProjectRoot = !isset($decoded['is_project_root']) || $decoded['is_project_root'] !== false;
-                if (isset($decoded['icon']) && is_string($decoded['icon'])) {
-                    $rawValue = trim($decoded['icon']);
-                }
-            }
-        }
-    }
-
-    if ($rawValue === '') {
-        $rawValue = $role === 'file' ? '📄' : '📁';
-    }
-
+    $dirIcon = ai0_read_dir_icon_meta($cleanPath, $role);
+    $fallback = ai0_default_role_icon($role, $ctx, $ai0Dir);
+    $dirFallback = ai0_default_role_icon('dir', $ctx, $ai0Dir);
+    $rawValue = $dirIcon['raw'] !== '' ? $dirIcon['raw'] : $fallback;
+    $isRoot = $dirIcon['is_root'];
     $cls = trim('j0ui-icon ' . $extraClass);
     $safeCls = htmlspecialchars($cls, ENT_QUOTES, 'UTF-8');
-    $wrapSlot = static function (string $innerHtml) use ($role, $isProjectRoot): string {
-        if ($role === 'brand') {
-            return $innerHtml;
-        }
-        $flag = $isProjectRoot ? 'true' : 'false';
-        return '<span class="j0ui-icon-slot" data-j0-project-root="' . $flag . '">' . $innerHtml . '</span>';
-    };
 
     if (str_starts_with(strtolower(ltrim($rawValue)), '<svg')) {
-        return [
-            'kind'  => 'svg',
-            'value' => $rawValue,
-            'url'   => '',
-            'html'  => $wrapSlot('<span class="' . $safeCls . '" aria-hidden="true">' . $rawValue . '</span>'),
-            'text'  => '📁',
-        ];
+        $html = ai0_wrap_icon_slot('<span class="' . $safeCls . '" aria-hidden="true">' . $rawValue . '</span>', $role, $isRoot);
+        return ['kind' => 'svg', 'value' => $rawValue, 'url' => '', 'html' => $html, 'text' => $dirFallback];
     }
-
     if (preg_match('/^[a-zA-Z0-9._\/-]+\.(svg|png|webp|jpg|jpeg|gif)\z/i', $rawValue) === 1) {
-        $url = function_exists('ai0_resolve_icon_url')
-            ? ai0_resolve_icon_url($rawValue, $projectRoot, $ai0Dir)
-            : null;
-        if ($url !== null && $url !== '') {
+        $url = function_exists('ai0_resolve_icon_url') ? ai0_resolve_icon_url($rawValue, $projectRoot, $ai0Dir) : null;
+        if (is_string($url) && $url !== '') {
             $safeUrl = htmlspecialchars($url, ENT_QUOTES, 'UTF-8');
-            return [
-                'kind'  => 'img',
-                'value' => $rawValue,
-                'url'   => $url,
-                'html'  => $wrapSlot('<img class="' . $safeCls . '" src="' . $safeUrl . '" alt="" aria-hidden="true">'),
-                'text'  => '📁',
-            ];
+            $img = '<img class="' . $safeCls . '" src="' . $safeUrl . '" alt="" aria-hidden="true">';
+            return ['kind' => 'img', 'value' => $rawValue, 'url' => $url, 'html' => ai0_wrap_icon_slot($img, $role, $isRoot), 'text' => $dirFallback];
         }
-        $rawValue = $role === 'file' ? '📄' : '📁';
+        $rawValue = $fallback;
     }
-
-    return [
-        'kind'  => 'emoji',
-        'value' => $rawValue,
-        'url'   => '',
-        'html'  => $wrapSlot('<span class="' . $safeCls . '" aria-hidden="true">' . htmlspecialchars($rawValue, ENT_QUOTES, 'UTF-8') . '</span>'),
-        'text'  => $rawValue,
-    ];
+    $eCls = htmlspecialchars(trim('j0ui-icon-emoji ' . $cls), ENT_QUOTES, 'UTF-8');
+    $eSpan = '<span class="' . $eCls . '" aria-hidden="true">' . htmlspecialchars($rawValue, ENT_QUOTES, 'UTF-8') . '</span>';
+    return ['kind' => 'emoji', 'value' => $rawValue, 'url' => '', 'html' => ai0_wrap_icon_slot($eSpan, $role, $isRoot), 'text' => $rawValue];
 }

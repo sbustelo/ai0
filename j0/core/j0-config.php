@@ -35,16 +35,15 @@ if (!function_exists('j0_is_local')) {
 if (!function_exists('j0_config_domains')) {
     /**
      * Builds the 4-tier [_]<namespace>config resolution list ordered from highest priority (1) to lowest (4).
-     * Supports both 'ai0' ([_]ai0config) and 'j0' ([_]j0config) cascades.
      *
      * @return array<int, string>
      */
-    function j0_config_domains(string $projectRoot, string $engineDir, string $namespace = 'ai0'): array
+    function j0_config_domains(string $projectRoot, string $engineDir, string $namespace = 'j0'): array
     {
         $bs = chr(92);
         $rootClean = rtrim(str_replace($bs, '/', $projectRoot), '/');
         $engineClean = rtrim(str_replace($bs, '/', $engineDir), '/');
-        $ns = preg_replace('/[^a-zA-Z0-9_-]/', '', ltrim($namespace, '_')) ?: 'ai0';
+        $ns = preg_replace('/[^a-zA-Z0-9_-]/', '', ltrim($namespace, '_')) ?: 'j0';
         $folder = $ns . 'config';
 
         $candidates = [

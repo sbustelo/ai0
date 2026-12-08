@@ -1,4 +1,158 @@
 {
+    "fs_items": {
+        "transform_presets": {
+            "direct": {
+                "label": "Custom / Direct",
+                "g": 0,
+                "sep": 0,
+                "sepia_base_hue": 0,
+                "h": 0,
+                "s": 100,
+                "b": 100,
+                "c": 100,
+                "shadow": false,
+                "shadow_strength": 2
+            },
+            "tinted": {
+                "label": "Tinted Mono",
+                "g": 1,
+                "sep": 1,
+                "sepia_base_hue": 38.5,
+                "h": 210,
+                "s": 360,
+                "b": 112,
+                "c": 100,
+                "shadow": true,
+                "shadow_strength": 2
+            },
+            "mono": {
+                "label": "Grayscale",
+                "g": 1,
+                "sep": 0,
+                "sepia_base_hue": 0,
+                "h": 0,
+                "s": 0,
+                "b": 100,
+                "c": 100,
+                "shadow": true,
+                "shadow_strength": 2
+            }
+        },
+        "grammar": {
+            "separator_marker": "---",
+            "tag_delimiter": "--",
+            "tag_separator": "-",
+            "order_pattern": "^([pjch](?=\\d))?(\\d{2,4}|zz\\d{0,2})-(.*)$",
+            "legacy_order_pattern": "^(\\d{4})\\s+-\\s+(.*)$"
+        },
+        "prefixes": [
+            { "marker": "_🗑️", "state": "discard" },
+            { "marker": "_📦", "state": "backup" },
+            { "marker": "__", "state": "discard" },
+            { "marker": "_", "state": "disabled" }
+        ],
+        "tags": {
+            "system": ["ismain", "ispublic", "isprotected", "ishelper", "ishook", "dev"],
+            "meta": ["nodump"],
+            "system_allows_targets": ["ismain"],
+            "default_tiers": ["public", "registered", "plus", "pro"],
+            "default_targets": ["web", "ext", "widget", "figma", "deskapp"],
+            "highlights": {
+                "isprotected": "prot",
+                "plus": "tier",
+                "pro": "tier"
+            }
+        },
+        "targets_meta": {
+            "web": { "label": "Web", "source": "class:material-symbols-outlined:public", "color": "blue" },
+            "ext": { "label": "Chrome Extension", "source": "class:material-symbols-outlined:extension", "color": "green" },
+            "figma": { "label": "Figma Plugin", "source": "class:material-symbols-outlined:design_services", "color": "violet" },
+            "deskapp": { "label": "Desktop App", "source": "class:material-symbols-outlined:desktop_windows", "color": "orange" },
+            "widget": { "label": "Widget", "source": "class:material-symbols-outlined:widgets", "color": "yellow" }
+        },
+        "sync": {
+            "syncing": { "symbol": "⟳", "title": "Syncing" },
+            "never": { "symbol": "○", "title": "Not on server" },
+            "remote": { "symbol": "↓", "title": "Server has newer version" },
+            "conflict": { "symbol": "⚠", "title": "Modified on both sides" }
+        },
+        "glyphs": {
+            "main": {
+                "source": "<svg viewBox=\"0 0 16 16\" shape-rendering=\"crispEdges\"><path fill=\"currentColor\" d=\"M7 2h7v12H7v-2h5V4H7V2zm-5 5h5V5l3 3-3 3V9H2V7z\"/></svg>",
+                "transform": null
+            },
+            "hook": { "source": "🧩", "transform": { "preset": "tinted", "h": 265, "s": 360, "b": 112 } },
+            "helper": { "source": "🛠️", "transform": { "preset": "tinted", "h": 210, "s": 300, "b": 108 } },
+            "dev": { "source": "🚧", "transform": { "preset": "tinted", "h": 42, "s": 420, "b": 112 } },
+            "pub": { "source": "🗂️", "transform": { "preset": "tinted", "h": 48, "s": 380, "b": 112 } },
+            "prot": { "source": "🛡️", "transform": { "preset": "tinted", "h": 36, "s": 340, "b": 108 } },
+            "bundle": { "source": "🗃️", "transform": { "preset": "tinted", "h": 205, "s": 330, "b": 112 } },
+            "engine": { "source": "⚙️", "transform": { "preset": "mono", "b": 96 } },
+            "theme": { "source": "🎨", "transform": { "preset": "tinted", "h": 320, "s": 390, "b": 112 } },
+            "article": { "source": "📑", "transform": { "preset": "tinted", "h": 195, "s": 320, "b": 112 } },
+            "endpoints": { "source": "🔌", "transform": { "preset": "tinted", "h": 155, "s": 350, "b": 108 } },
+            "dir": { "source": "", "transform": null },
+            "js": { "source": "⚡", "transform": { "preset": "tinted", "h": 46, "s": 460, "b": 112 } },
+            "css": { "source": "🎨", "transform": { "preset": "tinted", "h": 215, "s": 400, "b": 112 } },
+            "php": { "source": "🐘", "transform": { "preset": "tinted", "h": 260, "s": 360, "b": 112 } },
+            "html": { "source": "🌐", "transform": { "preset": "tinted", "h": 18, "s": 420, "b": 110 } },
+            "md": { "source": "📝", "transform": { "preset": "tinted", "h": 210, "s": 130, "b": 106 } },
+            "json": { "source": "📋", "transform": { "preset": "tinted", "h": 145, "s": 330, "b": 108 } },
+            "img": { "source": "🖼️", "transform": { "preset": "tinted", "h": 290, "s": 360, "b": 112 } },
+            "secret": { "source": "🔑", "transform": { "preset": "tinted", "h": 350, "s": 420, "b": 110 } },
+            "file": { "source": "", "transform": null }
+        },
+        "extensions": {
+            "js": "js",
+            "mjs": "js",
+            "css": "css",
+            "php": "php",
+            "html": "html",
+            "htm": "html",
+            "md": "md",
+            "json": "json",
+            "png": "img",
+            "jpg": "img",
+            "jpeg": "img",
+            "webp": "img",
+            "svg": "img"
+        },
+        "frame_rules": [
+            { "when": { "state": "backup" }, "frame": "pack" },
+            { "when": { "kind": "dir", "system": "isprotected" }, "frame": "vault" },
+            { "when": { "kind": "file" }, "frame": "doc" }
+        ],
+        "type_rules": [
+            { "when": { "kind": "file", "id_pattern": "secret|credential|env" }, "type": "secret" },
+            { "when": { "kind": "dir", "system": "ismain" }, "type": "main", "frame": "thing" },
+            { "when": { "kind": "dir", "system": "ishook" }, "type": "hook", "frame": "thing" },
+            { "when": { "kind": "dir", "system": "ishelper" }, "type": "helper", "frame": "thing" },
+            { "when": { "kind": "dir", "system": "dev" }, "type": "dev", "frame": "thing" },
+            { "when": { "kind": "dir", "has_all": ["langs", "meta"] }, "type": "article", "frame": "thing" },
+            { "when": { "kind": "dir", "has_any": ["endpoints"] }, "type": "endpoints", "frame": "thing" },
+            { "when": { "kind": "dir", "has_all": ["html"], "has_any": ["css", "js"] }, "type": "bundle", "frame": "thing" },
+            { "when": { "kind": "dir", "has_all": ["js"], "has_none": ["css", "html"] }, "type": "engine", "frame": "thing" },
+            { "when": { "kind": "dir", "has_all": ["css"], "has_none": ["js", "html"] }, "type": "theme", "frame": "thing" },
+            { "when": { "kind": "dir", "system": "isprotected" }, "type": "prot", "frame": "vault" },
+            { "when": { "kind": "dir", "system": "ispublic" }, "type": "pub", "frame": "thing" }
+        ],
+        "frames": {
+            "doc": { "src": "frames/doc.svg" },
+            "folder": {
+                "src": "frames/folder.svg",
+                "box": { "x": -2, "y": 6, "width": 20, "height": 20 }
+            },
+            "vault": { "src": "frames/vault.svg" },
+            "pack": { "src": "frames/pack.svg" }
+        },
+        "defaults": {
+            "dir_type": "dir",
+            "dir_frame": "folder",
+            "file_type": "file",
+            "file_frame": "doc"
+        }
+    },
+
     "report": {
         "root": {
             "icon": "📁",
@@ -45,7 +199,7 @@
                     "class": "j0ui-icon-ok"
                 },
                 "moved": {
-                    "icon": "📦",
+                    "icon": "↪️",
                     "class": "j0ui-icon-mono"
                 },
                 "disabled": {
@@ -67,7 +221,54 @@
             }
         }
     },
-	
+
+    "audit": {
+        "style": "cute",
+        "file_status": ["😨", "🤬"],
+        "pro_dots": ["🟡", "🔴"],
+        "categories": {
+            "sec":   { "label": "SEC",   "icons": ["🔑", "㊙️"] },
+            "sink":  { "label": "SEC",   "icons": ["🔐", "👹"] },
+            "bidi":  { "label": "SEC",   "icons": ["🔓", "👺"] },
+            "cplx":  { "label": "CPLX",  "icons": ["🤯", "🤬"] },
+            "size":  { "label": "SIZE",  "icons": ["😣", "🦣"] },
+            "style": { "label": "STYLE", "icons": ["🤮", "💩"] },
+            "arch":  { "label": "ARCH",  "icons": ["🚖", "🚔"] },
+            "map":   { "label": "MAP",   "icons": ["👻", "🧟"] },
+            "lint":  { "label": "LINT",  "icons": ["🐝", "🐞"] }
+        },
+        "rules": {
+            "sec-secret-leak": "sec",
+            "sec-dangerous-sink": "sink",
+            "sec-unicode-bidi": "bidi",
+            "php-guard": "arch",
+            "cognitive-complexity": "cplx",
+            "nesting-depth": "cplx",
+            "css-complexity": "cplx",
+            "css-specificity": "cplx",
+            "css-depth": "cplx",
+            "line-ceiling": "size",
+            "fn-length": "size",
+            "code-compaction": "style",
+            "html-in-js": "style",
+            "css-hardcoded-color": "style",
+            "css-color": "style",
+            "css-important": "style",
+            "css-zindex": "style",
+            "inline-style": "style",
+            "tier-boundary": "arch",
+            "j0-dep-leak": "arch",
+            "missing-j0-exec": "arch",
+            "ipax-this-whitelist": "arch",
+            "dynamic-bus-event": "arch",
+            "orphan-emit": "map",
+            "orphan-on": "map",
+            "map-regression": "map",
+            "id-conflict": "arch",
+            "ai-placeholder": "lint"
+        }
+    },
+
     "context_menu": {
         "rename": {
             "icon": "✏️",

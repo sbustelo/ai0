@@ -1,0 +1,150 @@
+/* PATH: ai0/ui/modules/0019-item-renderer--ui-widget/c0019-item-renderer.css */
+/* SSOT visual representation tokens & row layout for ai0 filesystem items */
+
+:root {
+    --ai0i-row-h: 26px;
+    --ai0i-num-w: 4.4ch;
+
+    --ai0i-ink: var(--ipax-this-ink, var(--j0ui-ink, currentColor));
+    --ai0i-ink-muted: color-mix(in srgb, var(--ai0i-ink) 56%, transparent);
+    --ai0i-ink-faint: color-mix(in srgb, var(--ai0i-ink) 36%, transparent);
+    --ai0i-border: color-mix(in srgb, var(--ai0i-ink) 12%, transparent);
+    --ai0i-border-strong: color-mix(in srgb, var(--ai0i-ink) 30%, transparent);
+    --ai0i-surface: var(--j0ui-bg-window, var(--ipax-0-paper-x));
+    --ai0i-zebra: color-mix(in srgb, var(--ai0i-ink) 4%, transparent);
+    --ai0i-sync-col-bg: color-mix(in srgb, var(--ai0i-ink) 4%, transparent);
+    --ai0i-emoji-outline: var(--ipax-0-ink-x, var(--ai0i-ink));
+    --ai0i-shadow-color: var(--ipax-0-ink-x, var(--ai0i-ink));
+    --ai0i-accent: var(--fslabel-blue, var(--j0ui-accent));
+    --ai0i-warning: var(--fslabel-orange, var(--j0ui-warning));
+    --ai0i-danger: var(--fslabel-red, var(--j0ui-danger));
+
+    --ai0i-code-font: var(--ipax-font-mono, "SF Mono", ui-monospace, Menlo, Consolas, monospace);
+    --ai0i-code-size: 0.6875rem;
+    --ai0i-code-style: normal;
+    --ai0i-code-color: var(--ai0i-ink);
+    --ai0i-code-opacity: 0.42;
+
+    --ai0i-name-font: var(--ai0-font-listing, var(--ipax-font-ui, ui-sans-serif, system-ui, -apple-system, sans-serif));
+    --ai0i-name-size: 0.8125rem;
+    --ai0i-name-style: normal;
+    --ai0i-name-color: var(--ai0i-ink);
+
+    --ai0i-sep-font: var(--ai0i-name-font);
+    --ai0i-sep-size: 0.8125rem;
+    --ai0i-sep-style: normal;
+    --ai0i-sep-variant: small-caps;
+    --ai0i-sep-color: var(--ai0i-ink);
+    --ai0i-sep-opacity: 0.92;
+
+    --ai0i-note-font: "Playpen Sans", cursive;
+    --ai0i-note-size: 0.78125rem;
+    --ai0i-note-style: normal;
+    --ai0i-note-color: var(--ai0i-accent);
+    --ai0i-note-opacity: 0.92;
+
+    --ai0i-weight-regular: 400;
+    --ai0i-weight-medium: 500;
+    --ai0i-weight-unsynced: var(--ipax-1-weight-bold, 700);
+    --ai0i-opacity-disabled: 0.48;
+    --ai0i-dogear-opacity: 0.82;
+
+    --ai0i-postit-bg: color-mix(in srgb, var(--fslabel-yellow-p, var(--ai0i-warning)) 55%, var(--ai0i-surface));
+    --ai0i-postit-alpha: 88%;
+    --ai0i-postit-bar: color-mix(in srgb, var(--fslabel-yellow, var(--ai0i-warning)) 62%, var(--ai0i-surface));
+    --ai0i-postit-ink: var(--ipax-0-ink-x, var(--ai0i-ink));
+}
+
+.ai0i {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: var(--ai0i-row-h);
+    box-sizing: border-box;
+    padding: 0 8px;
+    font-family: var(--ai0i-name-font);
+    font-size: var(--ai0i-name-size);
+    color: var(--ai0i-name-color);
+    cursor: default;
+}
+
+.ai0i--lines { border-bottom: 1px solid var(--ai0i-border); }
+.ai0i--zebra { background: var(--ai0i-zebra); }
+
+.ai0i--disabled .ai0i__frame,
+.ai0i--disabled .ai0i__id,
+.ai0i--discard .ai0i__frame,
+.ai0i--discard .ai0i__id,
+.ai0i--backup .ai0i__frame,
+.ai0i--backup .ai0i__id,
+.ai0i--hidden .ai0i__frame,
+.ai0i--hidden .ai0i__id {
+    opacity: var(--ai0i-opacity-disabled);
+}
+
+.ai0i--discard .ai0i__nm {
+    text-decoration: line-through;
+    color: var(--ai0i-ink-muted);
+}
+
+.ai0i--backup .ai0i__nm { color: var(--ai0i-ink-muted); }
+.ai0i--changed .ai0i__id { font-weight: var(--ai0i-weight-unsynced); }
+.ai0i--symlink .ai0i__id { font-style: italic; }
+
+.ai0i--sep {
+    margin-top: 12px;
+    border-bottom: 1px solid var(--ai0i-border-strong);
+    padding-top: 2px;
+}
+
+.ai0i__main {
+    flex: 1 1 160px;
+    min-width: 120px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.ai0i__frame {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    flex: 0 0 16px;
+}
+
+.ai0i__img,
+.ai0i__glyph-svg,
+.ai0i__glyph-svg svg {
+    width: 16px;
+    height: 16px;
+    display: block;
+    object-fit: contain;
+}
+
+.ai0i__glyph {
+    font-size: 14px;
+    line-height: 1;
+    font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+}
+
+.ai0i__nm {
+    display: inline-flex;
+    align-items: baseline;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.ai0i__root-tag {
+    font-size: 10px;
+    font-weight: 600;
+    opacity: 0.7;
+    padding: 0 4px;
+    border: 1px solid var(--ai0i-border-strong);
+    border-radius: 3px;
+}

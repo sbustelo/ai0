@@ -1,0 +1,11 @@
+{
+    "id": "paste_here",
+    "label": {
+        "en": "Paste here",
+        "es": "Pegar acá"
+    },
+    "icon": "📥",
+    "multi": false,
+    "uses_clipboard": true,
+    "applies_to": ["dir"]
+}

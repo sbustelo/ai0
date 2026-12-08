@@ -21,6 +21,16 @@ return [
         if (!@rename($src, $dst)) {
             return ['ok' => false, 'message' => L('Failed to toggle _ prefix.', 'Error al alternar el prefijo _.')];
         }
-        return ['ok' => true, 'reload' => true, 'message' => L('Toggled: {0} -> {1}', 'Alternado: {0} -> {1}', [$base, $nextBase])];
+        $origRel = trim((string) ($target['rel'] ?? ''), '/');
+        $parentRel = ($origRel !== '' && str_contains($origRel, '/')) ? dirname($origRel) : '';
+        $newRel = ($parentRel !== '' && $parentRel !== '.') ? ($parentRel . '/' . $nextBase) : $nextBase;
+        return [
+            'ok'           => true,
+            'reload'       => false,
+            'refresh_tree' => true,
+            'select_rel'   => $newRel,
+            'reveal_force' => true,
+            'message'      => L('Toggled: {0} -> {1}', 'Alternado: {0} -> {1}', [$base, $nextBase]),
+        ];
     },
 ];

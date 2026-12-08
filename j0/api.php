@@ -12,6 +12,7 @@ if (!defined('J0_DIR')) {
 
 require_once J0_DIR . '/core/j0-use.php';
 require_once J0_DIR . '/core/j0-locate.php';
+require_once J0_DIR . '/core/j0-api-facade.php';
 j0_use('core');
 if (function_exists('j0_auto_bind_core_mounts')) {
     j0_auto_bind_core_mounts();
@@ -25,73 +26,9 @@ if (!function_exists('j0_api')) {
     function j0_api(): object
     {
         static $facade = null;
-        if ($facade !== null) {
-            return $facade;
+        if ($facade === null) {
+            $facade = new J0ApiFacade();
         }
-
-        $facade = new class {
-            public function root(): string
-            {
-                return j0_root();
-            }
-
-            /**
-             * @return array<int, string>
-             */
-            public function use(string ...$domains): array
-            {
-                return j0_use(...$domains);
-            }
-
-            public function assetPath(string $key): ?string
-            {
-                return j0_asset_path($key);
-            }
-
-            public function assetDir(string $key): ?string
-            {
-                return j0_asset_dir($key);
-            }
-
-            public function projectRoot(): string
-            {
-                return j0_project_root();
-            }
-
-            /**
-             * @param string|array<int, string> $dirs
-             */
-            public function mount(string|array $dirs, ?string $projectRoot = null): void
-            {
-                j0_mount($dirs, $projectRoot);
-            }
-
-            /**
-             * @param array{deep?: bool, cache?: bool} $options
-             */
-            public function src(string $id, array $options = []): string
-            {
-                return j0_src($id, $options);
-            }
-
-            /**
-             * @param array<string, mixed> $vars
-             * @param array{deep?: bool, cache?: bool} $options
-             */
-            public function text(string $id, array $vars = [], array $options = []): mixed
-            {
-                return j0_text($id, $vars, $options);
-            }
-
-            /**
-             * @param array{deep?: bool, cache?: bool} $options
-             */
-            public function path(string $id, string $legacyFilename = '', array $options = []): string
-            {
-                return j0_path($id, $legacyFilename, $options);
-            }
-        };
-
         return $facade;
     }
 }

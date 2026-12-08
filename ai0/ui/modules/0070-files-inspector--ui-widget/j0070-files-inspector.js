@@ -2,461 +2,214 @@
 (function () {
     'use strict';
 
-    const root = typeof globalThis !== 'undefined' ? globalThis : {};
-    const VFS_SHOW_UNDERSCORE = 'ai0_view_show_underscore';
-    const VFS_SHOW_DOT = 'ai0_view_show_dot';
-
-    function formatBytes(bytes) {
-        if (!bytes || bytes <= 0) {
-            return '0 B';
-        }
-        if (bytes < 1024) {
-            return bytes + ' B';
-        }
-        if (bytes < 1048576) {
-            return (bytes / 1024).toFixed(1) + ' KB (' + bytes + ' B)';
-        }
-        return (bytes / 1048576).toFixed(2) + ' MB (' + bytes + ' B)';
+    var root = typeof globalThis !== 'undefined' ? globalThis : {};
+    if (!root.ai0 || !root.ai0._inspectorView || !root.ai0._inspectorActions) {
+        return;
     }
 
-    function applyVisibilityFilters() {
-        const showUnderscoreCb = document.querySelector('[data-j0-view-toggle="underscore"]');
-        const showDotCb = document.querySelector('[data-j0-view-toggle="dot"]');
-        const showUnderscore = showUnderscoreCb ? showUnderscoreCb.checked : true;
-        const showDot = showDotCb ? showDotCb.checked : true;
+    var view = root.ai0._inspectorView;
+    var act = root.ai0._inspectorActions;
 
-        document.querySelectorAll('[data-j0-tree-root] [data-j0-tree-node]').forEach(function (node) {
-            const name = node.getAttribute('data-j0-node-name') || '';
-            const hideUnderscore = !showUnderscore && name.startsWith('_');
-            const hideDot = !showDot && name.startsWith('.');
-            if (hideUnderscore || hideDot) {
-                node.setAttribute('data-j0-view-hidden', 'true');
-            } else {
-                node.removeAttribute('data-j0-view-hidden');
-            }
-        });
-    }
-
-    function initInspector(hostEl) {
-        const apiUrl = hostEl.getAttribute('data-j0-api-url') || '';
-        if (!apiUrl) {
-            return;
-        }
-
-        const getBrowseRoot = function () {
-            const sel = document.querySelector('[data-j0-root-select]');
-            return sel ? sel.value : (document.querySelector('input[name="browse_root"]')?.value || '');
+    function queryInspectorDom(hostEl) {
+        var q = function (sel) { return hostEl.querySelector(sel); };
+        return {
+            status: q('[data-j0-insp-status]'), bigIcon: q('[data-j0-insp-big-icon]'),
+            nameText: q('[data-j0-insp-name]'), kind: q('[data-j0-insp-kind]'),
+            path: q('[data-j0-insp-path]'), size: q('[data-j0-insp-size]'),
+            mtime: q('[data-j0-insp-mtime]'), itemsRow: q('[data-j0-insp-items-row]'),
+            items: q('[data-j0-insp-items]'), catRow: q('[data-j0-insp-cat-row]'),
+            catVal: q('[data-j0-insp-cat-val]'), catBadge: q('[data-j0-insp-cat-badge]'),
+            rootRow: q('[data-j0-insp-root-row]'), rootVal: q('[data-j0-insp-root-val]'),
+            rootToggle: q('[data-j0-insp-root-toggle]'), permOwner: q('[data-j0-perm="owner"]'),
+            permGroup: q('[data-j0-perm="group"]'), permEveryone: q('[data-j0-perm="everyone"]'),
+            permLock: q('[data-j0-perm-lock]'), permSave: q('[data-j0-perm-save]'),
+            previewSec: q('[data-j0-insp-preview-section]'), previewBox: q('[data-j0-insp-preview]'),
+            bigIconBtn: q('[data-j0-insp-edit-root-icon]'), editNameBtn: q('[data-j0-insp-edit-name]'),
+            backRootBtn: q('[data-j0-insp-back-root]')
         };
+    }
 
-        let currentRel = '';
-        let currentData = null;
+    function getBrowseRootValue() {
+        var sel = document.querySelector('[data-j0-root-select]');
+        var inp = document.querySelector('input[name="browse_root"]');
+        return sel ? sel.value : (inp ? inp.value : '');
+    }
 
-        const statusEl = hostEl.querySelector('[data-j0-insp-status]');
-        const bigIconEl = hostEl.querySelector('[data-j0-insp-big-icon]');
-        const nameTextEl = hostEl.querySelector('[data-j0-insp-name]');
-        const kindEl = hostEl.querySelector('[data-j0-insp-kind]');
-        const pathEl = hostEl.querySelector('[data-j0-insp-path]');
-        const sizeEl = hostEl.querySelector('[data-j0-insp-size]');
-        const mtimeEl = hostEl.querySelector('[data-j0-insp-mtime]');
-        const itemsRowEl = hostEl.querySelector('[data-j0-insp-items-row]');
-        const itemsEl = hostEl.querySelector('[data-j0-insp-items]');
-        const catRowEl = hostEl.querySelector('[data-j0-insp-cat-row]');
-        const catValEl = hostEl.querySelector('[data-j0-insp-cat-val]');
-        const catBadgeEl = hostEl.querySelector('[data-j0-insp-cat-badge]');
-        const rootRowEl = hostEl.querySelector('[data-j0-insp-root-row]');
-        const rootValEl = hostEl.querySelector('[data-j0-insp-root-val]');
-        const rootToggleEl = hostEl.querySelector('[data-j0-insp-root-toggle]');
-        const permOwnerEl = hostEl.querySelector('[data-j0-perm="owner"]');
-        const permGroupEl = hostEl.querySelector('[data-j0-perm="group"]');
-        const permEveryoneEl = hostEl.querySelector('[data-j0-perm="everyone"]');
-        const permLockBtn = hostEl.querySelector('[data-j0-perm-lock]');
-        const permSaveBtn = hostEl.querySelector('[data-j0-perm-save]');
-        const previewSecEl = hostEl.querySelector('[data-j0-insp-preview-section]');
-        const previewBoxEl = hostEl.querySelector('[data-j0-insp-preview]');
-        const bigIconBtn = hostEl.querySelector('[data-j0-insp-edit-root-icon]');
-        const editNameBtnEl = hostEl.querySelector('[data-j0-insp-edit-name]');
-        const backRootBtnEl = hostEl.querySelector('[data-j0-insp-back-root]');
-
-        function setStatus(msg, isError) {
-            if (!statusEl) {
-                return;
-            }
-            statusEl.textContent = msg || '';
-            statusEl.setAttribute('data-j0-hidden', msg ? 'false' : 'true');
-            statusEl.className = 'j0ui-alert-inline ' + (isError ? 'j0ui-alert-danger' : 'j0ui-alert-success');
+    function applyPermsLockUi(dom, locked) {
+        [dom.permOwner, dom.permGroup, dom.permEveryone].forEach(function (el) {
+            if (el) { el.disabled = locked; }
+        });
+        if (dom.permSave) { dom.permSave.setAttribute('data-j0-hidden', locked ? 'true' : 'false'); }
+        if (dom.permLock) {
+            dom.permLock.textContent = locked ? '\uD83D\uDD12' : '\uD83D\uDD13';
+            dom.permLock.setAttribute('data-j0-locked', locked ? 'true' : 'false');
         }
+    }
 
-        async function apiCall(payload) {
-            const res = await fetch(apiUrl, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                credentials: 'same-origin',
-                body: JSON.stringify(Object.assign({ browse_root: getBrowseRoot(), rel_path: currentRel }, payload))
-            });
+    function createInspectorController(hostEl, apiUrl) {
+        var dom = queryInspectorDom(hostEl);
+        var st = { currentRel: '', currentData: null, inspectSeq: 0 };
+        var setStatus = function (msg, isError) {
+            if (!dom.status) { return; }
+            dom.status.textContent = msg || '';
+            dom.status.setAttribute('data-j0-hidden', msg ? 'false' : 'true');
+            dom.status.className = 'j0ui-alert-inline ' + (isError ? 'j0ui-alert-danger' : 'j0ui-alert-success');
+        };
+        var apiCall = async function (payload) {
+            var body = JSON.stringify(Object.assign({ browse_root: getBrowseRootValue(), rel_path: st.currentRel }, payload));
+            var res = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: body });
             return res.json();
-        }
-
-        function setPermsLocked(locked) {
-            [permOwnerEl, permGroupEl, permEveryoneEl].forEach(function (el) {
-                if (el) {
-                    el.disabled = locked;
-                }
-            });
-            if (permSaveBtn) {
-                permSaveBtn.setAttribute('data-j0-hidden', locked ? 'true' : 'false');
-            }
-            if (permLockBtn) {
-                permLockBtn.textContent = locked ? '🔒' : '🔓';
-                permLockBtn.setAttribute('data-j0-locked', locked ? 'true' : 'false');
-            }
-        }
-
-        function renderData(data) {
-            currentData = data;
-            const isDirEditable = Boolean(data.type === 'dir');
-            if (bigIconBtn) {
-                bigIconBtn.setAttribute('data-j0-editable', isDirEditable ? 'true' : 'false');
-            }
-            if (editNameBtnEl) {
-                editNameBtnEl.setAttribute('data-j0-hidden', data.is_root_dir ? 'true' : 'false');
-            }
-            if (backRootBtnEl) {
-                backRootBtnEl.setAttribute('data-j0-hidden', data.is_root_dir ? 'true' : 'false');
-            }
-            if (bigIconEl) {
-                bigIconEl.setAttribute('data-j0-project-root', (isDirEditable && data.is_project_root) ? 'true' : 'false');
-                while (bigIconEl.firstChild) {
-                    bigIconEl.removeChild(bigIconEl.firstChild);
-                }
-                if (isDirEditable && data.root_icon_url) {
-                    const img = document.createElement('img');
-                    img.src = data.root_icon_url;
-                    img.alt = '';
-                    bigIconEl.appendChild(img);
-                } else {
-                    bigIconEl.textContent = isDirEditable
-                        ? (data.root_icon || '📁')
-                        : '📄';
-                }
-            }
-            if (nameTextEl) {
-                nameTextEl.textContent = data.name || '/';
-            }
-            if (kindEl) {
-                kindEl.textContent = data.is_symlink ? 'Symlink' : (data.type === 'dir' ? 'Folder' : 'File');
-            }
-            if (pathEl) {
-                while (pathEl.firstChild) {
-                    pathEl.removeChild(pathEl.firstChild);
-                }
-                if (data.marker_tag && data.marker_dir) {
-                    const tagBtn = document.createElement('button');
-                    tagBtn.type = 'button';
-                    tagBtn.className = 'j0ui-root-tag';
-                    tagBtn.setAttribute('data-j0-where-toggle', 'collapsed');
-                    tagBtn.setAttribute('data-j0-marker-tag', data.marker_tag);
-                    tagBtn.setAttribute('data-j0-marker-dir', data.marker_dir);
-                    if (data.marker_icon_url) {
-                        tagBtn.setAttribute('data-j0-marker-icon-url', data.marker_icon_url);
-                        const img = document.createElement('img');
-                        img.className = 'j0ui-tree-icon';
-                        img.src = data.marker_icon_url;
-                        img.alt = '';
-                        tagBtn.appendChild(img);
-                        tagBtn.appendChild(document.createTextNode(' ▸'));
-                    } else {
-                        tagBtn.textContent = data.marker_tag + ' ▸';
-                    }
-                    pathEl.appendChild(tagBtn);
-                    if (data.rel_from_marker) {
-                        const restSpan = document.createElement('span');
-                        restSpan.textContent = '/' + data.rel_from_marker;
-                        pathEl.appendChild(restSpan);
-                    }
-                } else {
-                    pathEl.textContent = data.display_path || '/';
-                }
-            }
-            if (sizeEl) {
-                sizeEl.textContent = data.type === 'dir' ? '—' : formatBytes(data.size);
-            }
-            if (mtimeEl) {
-                mtimeEl.textContent = data.mtime_human || '—';
-            }
-            if (itemsRowEl && itemsEl) {
-                const isDir = data.type === 'dir';
-                itemsRowEl.setAttribute('data-j0-hidden', isDir ? 'false' : 'true');
-                itemsEl.setAttribute('data-j0-hidden', isDir ? 'false' : 'true');
-                itemsEl.textContent = String(data.direct_items || 0);
-            }
-            if (catRowEl && catValEl && catBadgeEl) {
-                const hasCat = Boolean(data.cat && data.cat !== 'none');
-                catRowEl.setAttribute('data-j0-hidden', hasCat ? 'false' : 'true');
-                catValEl.setAttribute('data-j0-hidden', hasCat ? 'false' : 'true');
-                catBadgeEl.textContent = hasCat ? (data.cat_label || data.cat) : '';
-            }
-            if (rootRowEl && rootValEl && rootToggleEl) {
-                const isDir = data.type === 'dir';
-                rootRowEl.setAttribute('data-j0-hidden', isDir ? 'false' : 'true');
-                rootValEl.setAttribute('data-j0-hidden', isDir ? 'false' : 'true');
-                rootToggleEl.checked = Boolean(data.is_project_root);
-            }
-            if (data.permissions) {
-                if (permOwnerEl) permOwnerEl.value = data.permissions.owner || 'rw';
-                if (permGroupEl) permGroupEl.value = data.permissions.group || 'r';
-                if (permEveryoneEl) permEveryoneEl.value = data.permissions.everyone || 'r';
-            }
-            setPermsLocked(true);
-
-            if (previewSecEl && previewBoxEl) {
-                if (typeof data.preview === 'string') {
-                    previewSecEl.setAttribute('data-j0-hidden', 'false');
-                    previewBoxEl.textContent = data.preview + (data.truncated ? '\n…' : '');
-                } else {
-                    previewSecEl.setAttribute('data-j0-hidden', 'true');
-                    previewBoxEl.textContent = '';
-                }
-            }
-
-        }
-
-        async function loadItem(relPath) {
-            currentRel = relPath || '';
+        };
+        var renderData = function (data) { st.currentData = data; view.renderInspectorData(dom, data); applyPermsLockUi(dom, true); };
+        var loadItem = async function (relPath) {
+            var seq = ++st.inspectSeq;
+            st.currentRel = relPath || '';
             setStatus('', false);
             try {
-                const data = await apiCall({ op: 'inspect' });
-                if (data && data.ok) {
-                    renderData(data);
-                } else {
-                    setStatus((data && data.message) || 'Inspect failed.', true);
+                var data = await apiCall({ op: 'inspect' });
+                if (seq === st.inspectSeq) {
+                    if (data && data.ok) { renderData(data); }
+                    else { setStatus((data && data.message) || 'Inspect failed.', true); }
                 }
             } catch (err) {
-                setStatus(String(err), true);
+                if (seq === st.inspectSeq) { setStatus(String(err), true); }
             }
-        }
-
-        function returnToContainer() {
-            document.querySelectorAll('.j0ui-tree-node--selected').forEach(function (el) {
-                el.classList.remove('j0ui-tree-node--selected');
-            });
+        };
+        var returnToContainer = function () {
+            document.querySelectorAll('.j0ui-tree-node--selected').forEach(function (el) { el.classList.remove('j0ui-tree-node--selected'); });
             loadItem('');
             if (root.j0 && root.j0.bus && typeof root.j0.bus.emit === 'function') {
                 root.j0.bus.emit('j0:tree:select', { path: '', name: '', type: 'dir', source: 'inspector' });
             }
-        }
-
-        hostEl.addEventListener('click', async function (event) {
-            if (event.target.closest('[data-j0-insp-back-root]')) {
-                returnToContainer();
-                return;
-            }
-
-            const editNameBtn = event.target.closest('[data-j0-insp-edit-name]');
-            if (editNameBtn && currentData && currentRel !== '') {
-                const nextName = root.prompt('New name:', currentData.name || '');
-                if (nextName && nextName.trim() !== '' && nextName.trim() !== currentData.name) {
-                    const res = await apiCall({ op: 'update_attr', field: 'name', value: nextName.trim() });
-                    setStatus(res.message || '', !res.ok);
-                    if (res.ok && res.reload) {
-                        root.location.reload();
-                    }
-                }
-                return;
-            }
-
-            const whereToggle = event.target.closest('[data-j0-where-toggle]');
-            if (whereToggle) {
-                const isExpanded = whereToggle.getAttribute('data-j0-where-toggle') === 'expanded';
-                const tag = whereToggle.getAttribute('data-j0-marker-tag') || '';
-                const dir = whereToggle.getAttribute('data-j0-marker-dir') || '';
-                const iconUrl = whereToggle.getAttribute('data-j0-marker-icon-url') || '';
-                whereToggle.setAttribute('data-j0-where-toggle', isExpanded ? 'collapsed' : 'expanded');
-                while (whereToggle.firstChild) {
-                    whereToggle.removeChild(whereToggle.firstChild);
-                }
-                if (isExpanded && iconUrl) {
-                    const img = document.createElement('img');
-                    img.className = 'j0ui-tree-icon';
-                    img.src = iconUrl;
-                    img.alt = '';
-                    whereToggle.appendChild(img);
-                    whereToggle.appendChild(document.createTextNode(' ▸'));
-                } else {
-                    whereToggle.textContent = isExpanded ? (tag + ' ▸') : (dir + ' ▾');
-                }
-                return;
-            }
-
-            const editRootBtn = event.target.closest('[data-j0-insp-edit-root-icon]');
-            if (editRootBtn && currentData && currentData.type === 'dir') {
-                if (root.j0 && root.j0.bus && typeof root.j0.bus.emit === 'function') {
-                    root.j0.bus.emit('ai0:icon-picker:open', {
-                        apiUrl: apiUrl,
-                        browseRoot: getBrowseRoot(),
-                        current: currentData.root_icon || '🏠'
-                    });
-                }
-                return;
-            }
-
-            if (event.target.closest('[data-j0-perm-lock]')) {
-                const isLocked = permLockBtn && permLockBtn.getAttribute('data-j0-locked') !== 'false';
-                setPermsLocked(!isLocked);
-                return;
-            }
-
-            if (event.target.closest('[data-j0-perm-save]')) {
-                const res = await apiCall({
-                    op: 'update_attr',
-                    field: 'permissions',
-                    owner: permOwnerEl ? permOwnerEl.value : 'rw',
-                    group: permGroupEl ? permGroupEl.value : 'r',
-                    everyone: permEveryoneEl ? permEveryoneEl.value : 'r'
-                });
-                setStatus(res.message || '', !res.ok);
-                if (res.ok) {
-                    setPermsLocked(true);
-                }
-                return;
-            }
-
-        });
-
-        if (root.j0 && root.j0.bus && typeof root.j0.bus.on === 'function') {
-            root.j0.bus.on('j0:tree:select', function (payload) {
-                if (payload && payload.source === 'inspector') {
-                    return;
-                }
-                loadItem(payload && typeof payload.path === 'string' ? payload.path : '');
-            });
-            root.j0.bus.on('ai0:icon-picker:selected', async function (payload) {
-                if (!payload || typeof payload.value !== 'string') {
-                    return;
-                }
-                const res = await apiCall({ op: 'update_attr', field: 'root_icon', value: payload.value });
-                if (!res || !res.ok) {
-                    setStatus((res && res.message) || 'Failed to update icon.', true);
-                    return;
-                }
-                const fresh = await apiCall({ op: 'inspect' });
-                if (fresh && fresh.ok) {
-                    renderData(fresh);
-                }
-                setStatus(res.message || '', false);
-                root.j0.bus.emit('ai0:node:icon-changed', {
-                    rel: typeof res.rel === 'string' ? res.rel : currentRel,
-                    absPath: res.abs_path || '',
-                    icon: res.icon || '📁',
-                    iconUrl: res.icon_url || ''
-                });
-            });
-        }
-
-        document.addEventListener('keydown', function (event) {
-            if (event.key !== 'Escape' || currentRel === '') {
-                return;
-            }
-            const activeTag = document.activeElement ? document.activeElement.tagName : '';
-            if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT') {
-                return;
-            }
-            if (document.querySelector('.j0ui-modal-backdrop[data-j0-hidden="false"]')) {
-                return;
-            }
-            returnToContainer();
-        });
-
-        hostEl.addEventListener('change', async function (event) {
-            const toggle = event.target.closest('[data-j0-insp-root-toggle]');
-            if (!toggle || !currentData || currentData.type !== 'dir') {
-                return;
-            }
-            const nextState = toggle.checked;
-            const res = await apiCall({ op: 'update_attr', field: 'is_project_root', value: nextState });
-            if (!res || !res.ok) {
-                toggle.checked = !nextState;
-                setStatus((res && res.message) || 'Failed to update Project Root.', true);
-                return;
-            }
-            currentData.is_project_root = nextState;
-            const flag = nextState ? 'true' : 'false';
-            if (bigIconEl) {
-                bigIconEl.setAttribute('data-j0-project-root', flag);
-            }
-            if (currentRel === '') {
-                const rootSlot = document.querySelector('[data-j0-dropdown-trigger="ai0-files-root"] .j0ui-icon-slot');
-                if (rootSlot) {
-                    rootSlot.setAttribute('data-j0-project-root', flag);
-                }
-            } else {
-                document.querySelectorAll('[data-j0-tree-root] [data-j0-tree-node], .j0ui-shallow-item').forEach(function (n) {
-                    if ((n.getAttribute('data-j0-node-path') || '') === currentRel) {
-                        const slot = n.querySelector(':scope > .j0ui-tree-row .j0ui-icon-slot');
-                        if (slot) {
-                            slot.setAttribute('data-j0-project-root', flag);
-                        }
-                    }
-                });
-            }
-            if (res.abs_path) {
-                document.querySelectorAll('[data-j0-dropdown-menu="ai0-files-root"] [data-j0-dropdown-option]').forEach(function (opt) {
-                    if ((opt.getAttribute('data-j0-value') || '') === res.abs_path) {
-                        const slot = opt.querySelector('.j0ui-icon-slot');
-                        if (slot) {
-                            slot.setAttribute('data-j0-project-root', flag);
-                        }
-                    }
-                });
-            }
-            setStatus(res.message || '', false);
-            if (root.j0 && root.j0.bus && typeof root.j0.bus.emit === 'function') {
-                root.j0.bus.emit('ai0:tree:visual-changed', { kind: 'project-root', rel: currentRel, value: nextState });
-            }
-        });
-
-        loadItem('');
+        };
+        return {
+            dom: dom, apiUrl: apiUrl, getState: function () { return st; }, getBrowseRoot: getBrowseRootValue,
+            setStatus: setStatus, apiCall: apiCall, setPermsLocked: function (l) { applyPermsLockUi(dom, l); },
+            renderData: renderData, loadItem: loadItem, returnToContainer: returnToContainer
+        };
     }
 
-    function initViewToggles() {
-        const showUnderscoreCb = document.querySelector('[data-j0-view-toggle="underscore"]');
-        const showDotCb = document.querySelector('[data-j0-view-toggle="dot"]');
+    async function triggerRename(st, ctrl) {
+        var nextName = root.prompt('New name:', st.currentData.name || '');
+        if (!nextName || nextName.trim() === '' || nextName.trim() === st.currentData.name) { return; }
+        var res = await ctrl.apiCall({ op: 'update_attr', field: 'name', value: nextName.trim() });
+        ctrl.setStatus(res.message || '', !res.ok);
+        if (res.ok && res.refresh_tree && root.j0 && root.j0.bus) {
+            root.j0.bus.emit('ai0:tree:request-refresh', { selectRel: res.select_rel || '', forceReveal: Boolean(res.reveal_force) });
+        } else if (res.ok && res.reload) { root.location.reload(); }
+    }
 
-        if (root.j0 && root.j0.vfs && typeof root.j0.vfs.get === 'function') {
-            if (showUnderscoreCb) {
-                const savedU = root.j0.vfs.get(VFS_SHOW_UNDERSCORE, '1');
-                showUnderscoreCb.checked = savedU !== '0';
-            }
-            if (showDotCb) {
-                const savedD = root.j0.vfs.get(VFS_SHOW_DOT, '1');
-                showDotCb.checked = savedD !== '0';
-            }
-        }
-
-        document.addEventListener('change', function (event) {
-            const toggle = event.target.closest('[data-j0-view-toggle]');
-            if (!toggle) {
-                return;
-            }
-            const kind = toggle.getAttribute('data-j0-view-toggle');
-            if (root.j0 && root.j0.vfs && typeof root.j0.vfs.set === 'function') {
-                root.j0.vfs.set(kind === 'dot' ? VFS_SHOW_DOT : VFS_SHOW_UNDERSCORE, toggle.checked ? '1' : '0');
-            }
-            applyVisibilityFilters();
+    function triggerIconPicker(st, ctrl) {
+        if (!root.j0 || !root.j0.bus) { return; }
+        var d = st.currentData;
+        var ssot = (d.ssot && typeof d.ssot === 'object') ? d.ssot : null;
+        var hasCustom = Boolean(d.has_custom_icon);
+        root.j0.bus.emit('ai0:icon-picker:open', {
+            apiUrl: ctrl.apiUrl, browseRoot: ctrl.getBrowseRoot(), itemName: d.name || '',
+            current: ssot ? (ssot.raw_custom_icon || '') : (hasCustom ? (d.root_icon || '') : ''),
+            currentUrl: ssot ? (ssot.custom_icon || '') : (hasCustom ? (d.root_icon_url || '') : ''),
+            customIconFrame: d.custom_icon_frame || '',
+            customIconTransform: hasCustom ? (d.custom_icon_transform || null) : null,
+            customIconBox: hasCustom ? (d.custom_icon_box || null) : null,
+            customIconTint: hasCustom ? (d.custom_icon_tint || null) : null
         });
+    }
 
-        applyVisibilityFilters();
+    async function onHostClick(event, ctrl) {
+        var st = ctrl.getState();
+        if (event.target.closest('[data-j0-insp-back-root]')) { return ctrl.returnToContainer(); }
+        if (event.target.closest('[data-j0-insp-edit-name]') && st.currentData && st.currentRel !== '') { return triggerRename(st, ctrl); }
+        if (event.target.closest('[data-j0-insp-edit-root-icon]') && st.currentData && st.currentData.type === 'dir') { return triggerIconPicker(st, ctrl); }
+        if (event.target.closest('[data-j0-perm-lock]')) {
+            ctrl.setPermsLocked(!(ctrl.dom.permLock && ctrl.dom.permLock.getAttribute('data-j0-locked') !== 'false'));
+            return;
+        }
+        if (event.target.closest('[data-j0-perm-save]')) {
+            var pRes = await ctrl.apiCall({
+                op: 'update_attr', field: 'permissions',
+                owner: ctrl.dom.permOwner ? ctrl.dom.permOwner.value : 'rw',
+                group: ctrl.dom.permGroup ? ctrl.dom.permGroup.value : 'r',
+                everyone: ctrl.dom.permEveryone ? ctrl.dom.permEveryone.value : 'r'
+            });
+            ctrl.setStatus(pRes.message || '', !pRes.ok);
+            if (pRes.ok) { ctrl.setPermsLocked(true); }
+        }
+    }
+
+    function hostElApiUrl(ctrl) {
+        return ctrl.dom.status && ctrl.dom.status.closest('[data-j0-api-url]')
+            ? ctrl.dom.status.closest('[data-j0-api-url]').getAttribute('data-j0-api-url') || ''
+            : '';
+    }
+
+    function initInspector(hostEl) {
+        var apiUrl = hostEl.getAttribute('data-j0-api-url') || '';
+        if (!apiUrl) { return; }
+        var ctrl = createInspectorController(hostEl, apiUrl);
+        hostEl.addEventListener('click', function (ev) { onHostClick(ev, ctrl); });
+        hostEl.addEventListener('change', function (ev) {
+            var tgl = ev.target.closest('[data-j0-insp-root-toggle]');
+            if (tgl) { act.handleRootToggleChange(tgl, ctrl.dom, ctrl.getState, ctrl.apiCall, ctrl.setStatus); }
+        });
+        if (root.j0 && root.j0.bus && typeof root.j0.bus.on === 'function') {
+            root.j0.bus.on('j0:tree:select', function (p) {
+                if (!p || p.source !== 'inspector') { ctrl.loadItem(p && typeof p.path === 'string' ? p.path : ''); }
+            });
+            root.j0.bus.on('ai0:icon-picker:selected', function (p) {
+                act.handleIconSelected(p, ctrl.getState, ctrl.apiCall, ctrl.renderData, ctrl.setStatus);
+            });
+        }
+        document.addEventListener('keydown', function (ev) {
+            var tag = document.activeElement ? document.activeElement.tagName : '';
+            var modalOpen = Boolean(document.querySelector('.j0ui-modal-backdrop[data-j0-hidden="false"]'));
+            if (ev.key === 'Escape' && ctrl.getState().currentRel !== '' && !modalOpen && !['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) {
+                ctrl.returnToContainer();
+            }
+        });
+        ctrl.loadItem('');
+    }
+
+    function registerIconProvider() {
+        root.j0 = root.j0 || {};
+        root.j0.services = root.j0.services || {};
+        if (root.j0.services.iconProvider) { return; }
+        root.j0.services.iconProvider = {
+            listCollections: async function (ctx) {
+                if (!ctx || !ctx.apiUrl) { return { collections: [], items: [] }; }
+                var res = await fetch(ctx.apiUrl, {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin',
+                    body: JSON.stringify({ op: 'list_icons', browse_root: ctx.browseRoot || '' })
+                });
+                var json = await res.json();
+                return { collections: (json && json.ok && Array.isArray(json.collections)) ? json.collections : [], items: (json && json.ok && Array.isArray(json.items)) ? json.items : [] };
+            },
+            uploadIcon: async function (file, ctx) {
+                if (!file || !ctx || !ctx.apiUrl) { return null; }
+                var dataUrl = await new Promise(function (resolve, reject) {
+                    var r = new FileReader();
+                    r.onload = function () { resolve(String(r.result || '')); };
+                    r.onerror = function () { reject(new Error('File read failed')); };
+                    r.readAsDataURL(file);
+                });
+                var res = await fetch(ctx.apiUrl, {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin',
+                    body: JSON.stringify({ op: 'upload_icon', browse_root: ctx.browseRoot || '', filename: file.name, data_url: dataUrl })
+                });
+                var json = await res.json();
+                return (json && json.ok && json.item) ? json.item : null;
+            }
+        };
     }
 
     function boot() {
-        initViewToggles();
+        registerIconProvider();
+        act.initWherePathToggle();
+        act.initViewToggles();
         document.querySelectorAll('[data-j0-inspector-host]').forEach(initInspector);
     }
 
     if (typeof document !== 'undefined') {
-        if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', boot);
-        } else {
-            boot();
-        }
+        if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', boot); }
+        else { boot(); }
     }
 })();

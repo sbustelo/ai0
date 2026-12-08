@@ -66,57 +66,50 @@ final class I18nBatchEngine
      */
     public static function diff(array $sourceCatalog, array $targetDict): array
     {
-        $new = [];
-        $modified = [];
-        $active = [];
-        $orphaned = [];
-        $warnings = [];
-
+        $res = ['new' => [], 'modified' => [], 'active' => [], 'orphaned' => [], 'placeholder_warnings' => []];
         foreach ($sourceCatalog as $id => $rawEntry) {
-            $entry = is_array($rawEntry) ? $rawEntry : ['source' => (string) $rawEntry];
-            $srcText = (string) ($entry['source'] ?? $entry['text'] ?? '');
-            $srcHash = (string) ($entry['source_hash'] ?? substr(sha1($srcText), 0, 12));
-
-            if (!isset($targetDict[$id])) {
-                $new[(string) $id] = ['source' => $srcText, 'source_hash' => $srcHash];
-                continue;
-            }
-
-            $tRaw = $targetDict[$id];
-            $tEntry = is_array($tRaw) ? $tRaw : ['text' => (string) $tRaw];
-            $tHash = (string) ($tEntry['source_hash'] ?? '');
-            $tText = (string) ($tEntry['text'] ?? $tEntry['rendered'] ?? '');
-
-            $srcPh = self::extractPlaceholders($srcText);
-            $tgtPh = self::extractPlaceholders($tText);
-            if ($srcPh !== $tgtPh) {
-                $warnings[] = "Placeholder mismatch on '{$id}': source=" . implode(',', $srcPh) . ' vs target=' . implode(',', $tgtPh);
-            }
-
-            if ($tHash !== $srcHash) {
-                $modified[(string) $id] = [
-                    'source'      => $srcText,
-                    'source_hash' => $srcHash,
-                    'prior_text'  => $tText,
-                ];
-            } else {
-                $active[] = (string) $id;
-            }
+            self::compareCatalogEntry((string) $id, $rawEntry, $targetDict, $res);
         }
-
         foreach (array_keys($targetDict) as $tId) {
             if (!isset($sourceCatalog[$tId])) {
-                $orphaned[] = (string) $tId;
+                $res['orphaned'][] = (string) $tId;
             }
         }
+        return $res;
+    }
 
-        return [
-            'new'                  => $new,
-            'modified'             => $modified,
-            'active'               => $active,
-            'orphaned'             => $orphaned,
-            'placeholder_warnings' => $warnings,
-        ];
+    /**
+     * @param mixed $rawEntry
+     * @param array<string, mixed> $targetDict
+     * @param array<string, array<int|string, mixed>> $res
+     */
+    private static function compareCatalogEntry(string $id, mixed $rawEntry, array $targetDict, array &$res): void
+    {
+        $entry = is_array($rawEntry) ? $rawEntry : ['source' => (string) $rawEntry];
+        $srcText = (string) ($entry['source'] ?? $entry['text'] ?? '');
+        $srcHash = (string) ($entry['source_hash'] ?? substr(sha1($srcText), 0, 12));
+
+        if (!isset($targetDict[$id])) {
+            $res['new'][$id] = ['source' => $srcText, 'source_hash' => $srcHash];
+            return;
+        }
+
+        $tRaw = $targetDict[$id];
+        $tEntry = is_array($tRaw) ? $tRaw : ['text' => (string) $tRaw];
+        $tHash = (string) ($tEntry['source_hash'] ?? '');
+        $tText = (string) ($tEntry['text'] ?? $tEntry['rendered'] ?? '');
+
+        $srcPh = self::extractPlaceholders($srcText);
+        $tgtPh = self::extractPlaceholders($tText);
+        if ($srcPh !== $tgtPh) {
+            $res['placeholder_warnings'][] = "Placeholder mismatch on '{$id}': source=" . implode(',', $srcPh) . ' vs target=' . implode(',', $tgtPh);
+        }
+
+        if ($tHash !== $srcHash) {
+            $res['modified'][$id] = ['source' => $srcText, 'source_hash' => $srcHash, 'prior_text' => $tText];
+        } else {
+            $res['active'][] = $id;
+        }
     }
 
     /**
