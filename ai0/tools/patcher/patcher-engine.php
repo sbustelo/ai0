@@ -12,6 +12,10 @@ require_once __DIR__ . '/patcher-inspect.php';
 require_once __DIR__ . '/patcher-search.php';
 require_once __DIR__ . '/patcher-staged-ops.php';
 require_once __DIR__ . '/patcher-dryrun.php';
+require_once __DIR__ . '/patcher-guard.php';
+require_once __DIR__ . '/patcher-rollback.php';
+require_once __DIR__ . '/patcher-gate.php';
+require_once __DIR__ . '/patcher-history.php';
 require_once dirname(__DIR__) . '/audit/audit-runner.php';
 require_once dirname(__DIR__) . '/audit/audit-map-diff.php';
 
@@ -51,9 +55,21 @@ final class PatcherEngine
     public function execute(array $operations): array
     {
         $beforeMap = AuditMapDiff::snapshot($this->tempDir);
+        $rollback = new PatcherRollback($this->timestamp);
         $st = ['applied' => [], 'warnings' => [], 'errors' => [], 'dumps' => [], 'trees' => [], 'staged' => [], 'touched' => []];
         foreach ($operations as $op) {
+            $this->captureRollbackTargets($rollback, $op);
             $this->executeSingleOp($op, $st);
+        }
+
+        $gateErrors = PatcherGate::lintTouched($this->projectRoot, $st['touched']);
+        $rolledBack = [];
+        if ($gateErrors !== []) {
+            $st['errors'] = array_merge($st['errors'], $gateErrors);
+            $rolledBack = $rollback->restoreAll();
+            $st['touched'] = [];
+        } else {
+            $rollback->cleanup();
         }
 
         $stagedId = ($st['staged'] !== [] && PatcherStaging::saveBatch($this->stagingDir, $this->timestamp, $this->projectRoot, $st['staged']))
@@ -68,14 +84,35 @@ final class PatcherEngine
         $this->appendAutoAudit(array_values($st['dumps']), false, 'auto-on-dump', $st['trees']);
 
         return [
-            'timestamp'    => $this->timestamp,
-            'applied'      => $st['applied'],
-            'warnings'     => $st['warnings'],
-            'errors'       => $st['errors'],
-            'staged_batch' => $stagedId,
-            'staged_files' => array_keys($st['staged']),
-            'read_output'  => PatcherInspect::formatOutput($this->projectRoot, $st['dumps'], $st['trees']),
+            'timestamp'         => $this->timestamp,
+            'applied'           => $st['applied'],
+            'warnings'          => $st['warnings'],
+            'errors'            => $st['errors'],
+            'staged_batch'      => $stagedId,
+            'staged_files'      => array_keys($st['staged']),
+            'rolled_back'       => $rolledBack !== [],
+            'rolled_back_files' => $rolledBack,
+            'flags'             => [
+                'tooling' => PatcherGuard::watchedHits($operations),
+                'churn'   => PatcherHistory::recentChurn($this->tempDir, $st['touched']),
+            ],
+            'read_output'       => PatcherInspect::formatOutput($this->projectRoot, $st['dumps'], $st['trees']),
         ];
+    }
+
+    /** @param array<string, mixed> $op */
+    private function captureRollbackTargets(PatcherRollback $rollback, array $op): void
+    {
+        $type = (string) ($op['type'] ?? '');
+        if (!in_array($type, ['CREATE', 'PATCH', 'MOVE', 'DISABLE', 'DISCARD'], true)) {
+            return;
+        }
+        foreach ([(string) ($op['path'] ?? ''), (string) ($op['dest'] ?? '')] as $rel) {
+            $full = $rel !== '' ? PatcherFsUtil::resolveSafePath($this->projectRoot, $rel) : null;
+            if ($full !== null) {
+                $rollback->capture($full);
+            }
+        }
     }
 
     /**

@@ -57,6 +57,7 @@ final class PatcherHunk
      */
     public static function applyAll(string $buffer, array $hunks): array
     {
+        $orphansBefore = self::orphanDocs($buffer);
         foreach ($hunks as $idx => $hunk) {
             $res = self::apply(
                 $buffer,
@@ -72,7 +73,16 @@ final class PatcherHunk
             }
             $buffer = $res['content'];
         }
-        return ['ok' => true, 'content' => $buffer, 'message' => 'OK', 'failed_hunk' => 0];
+        $out = ['ok' => true, 'content' => $buffer, 'message' => 'OK', 'failed_hunk' => 0];
+        if (self::orphanDocs($buffer) > $orphansBefore) {
+            $out['warn'] = 'Orphan docblock: REPLACE left two consecutive docblocks. Include the existing docblock in the START anchor.';
+        }
+        return $out;
+    }
+
+    private static function orphanDocs(string $s): int
+    {
+        return (int) preg_match_all('~\*/\s*/\*\*~', $s);
     }
 
     /**

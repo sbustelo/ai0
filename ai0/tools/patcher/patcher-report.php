@@ -6,6 +6,8 @@ if (!defined('J0_EXEC')) {
     exit('Direct access forbidden.');
 }
 
+require_once __DIR__ . '/patcher-header.php';
+
 /** @param array<string, mixed> $branch */
 function patcher_report_icon(array $branch): string
 {
@@ -175,7 +177,10 @@ function patcher_build_report_output(
         return implode("\n\n", $outChunks);
     }
 
-    $lines = [patcher_report_headline($execResult, $ico), trim("{$ico['root']} Root: {$projectRoot}")];
+    $banner = PatcherHeader::build($execResult);
+    $lines = $banner !== '' ? [$banner] : [];
+    $lines[] = patcher_report_headline($execResult, $ico);
+    $lines[] = trim("{$ico['root']} Root: {$projectRoot}");
     if (!empty($execResult['already_applied']) && !empty($execResult['timestamp'])) {
         $lines[] = 'Restore point: Batch ' . (string) $execResult['timestamp'];
     }

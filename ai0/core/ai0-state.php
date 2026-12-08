@@ -36,7 +36,28 @@ function ai0_save_state(array $ctx, array $state): bool
     }
     $stateFile = $tempDir . '/ai0-state.json';
     $json = json_encode($state, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
-    return file_put_contents($stateFile, (string) $json) !== false;
+    $tmp = $tempDir . '/.__state_' . uniqid('', true) . '.tmp';
+    if (file_put_contents($tmp, (string) $json, LOCK_EX) === false) {
+        @unlink($tmp);
+        return false;
+    }
+    if (!rename($tmp, $stateFile)) {
+        @unlink($tmp);
+        return false;
+    }
+    return true;
+}
+
+/** @param array<string, mixed> $ctx */
+function ai0_is_simulate_core(array $ctx): bool
+{
+    if (defined('J0_SIMULATE_CORE')) {
+        return (bool) J0_SIMULATE_CORE;
+    }
+    $state = ai0_get_state($ctx);
+    $sim = (bool) ($state['simulate_core'] ?? false);
+    define('J0_SIMULATE_CORE', $sim);
+    return $sim;
 }
 
 /**
@@ -116,21 +137,8 @@ function ai0_create_zip_snapshot(string $projectRoot): array
 
     $ignoreDirs = ['.git', 'node_modules', 'vendor'];
 
-    if (class_exists('ZipArchive')) {
-        return ai0_build_zip_archive($rootClean, $zipPath, $baseZip, $ignoreDirs, $boxPrefix);
+    if (!class_exists('ZipArchive')) {
+        return ['ok' => false, 'file' => '', 'message' => 'ZipArchive extension is not available.'];
     }
-
-    $cmd = 'cd ' . escapeshellarg($rootClean)
-        . ' && /usr/bin/zip -rq ' . escapeshellarg($zipPath)
-        . ' . -x ".git/*" "node_modules/*" "vendor/*" "_*.zip" 2>&1';
-    $out = [];
-    $code = 0;
-    exec($cmd, $out, $code);
-    if ($code !== 0) {
-        return ['ok' => false, 'file' => '', 'message' => 'Failed to execute /usr/bin/zip: ' . implode(' ', $out)];
-    }
-    if (!is_file($zipPath)) {
-        return ['ok' => false, 'file' => '', 'message' => 'ZIP snapshot file was not generated.'];
-    }
-    return ['ok' => true, 'file' => $baseZip, 'message' => "Snapshot created: {$baseZip}"];
+    return ai0_build_zip_archive($rootClean, $zipPath, $baseZip, $ignoreDirs, $boxPrefix);
 }

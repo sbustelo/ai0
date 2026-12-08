@@ -9,58 +9,61 @@ if (function_exists('j0_use')) {
 require_once __DIR__ . '/ui-layout-widgets.php';
 require_once __DIR__ . '/ui-layout-head.php';
 
-function ai0_is_simulate_core(array $ctx): bool
-{
-    if (defined('J0_SIMULATE_CORE')) {
-        return (bool) J0_SIMULATE_CORE;
-    }
-    $state = function_exists('ai0_get_state') ? ai0_get_state($ctx) : [];
-    $sim = (bool) ($state['simulate_core'] ?? false);
-    define('J0_SIMULATE_CORE', $sim);
-    return $sim;
-}
-
 function ai0_ui_modules_dir(): string
 {
     $phys = __DIR__ . '/modules';
     return function_exists('j0_logical_path') ? j0_logical_path($phys) : $phys;
 }
 
+/**
+ * @param array<string, string|null> $keyed
+ * @return array<int, string>
+ */
+function ai0_ui_require_sources(array $keyed): array
+{
+    $out = [];
+    foreach ($keyed as $label => $path) {
+        if (!is_string($path) || $path === '') {
+            throw new RuntimeException('ai0: unresolved asset source: ' . $label);
+        }
+        $out[] = $path;
+    }
+    return $out;
+}
+
 /** @return array<int, string> */
 function ai0_ui_js_sources(): array
 {
-    $sources = [
-        j0_asset_dir('kernel'),
-        j0_asset_path('j0005-vfs-cookie.js'),
-        j0_asset_path('j0010-vfs-core.js'),
-        j0_asset_dir('i18n'),
-        j0_asset_dir('templates'),
-        j0_asset_path('j0501-emitter.js'),
-        j0_asset_path('j0502-switcher.js'),
-        j0_asset_path('j0503-binder.js'),
-        j0_asset_path('j0503b-binder-runtime.js'),
-        j0_asset_path('j0506-floater.js'),
-        j0_asset_dir('ui-menus'),
-        j0_asset_dir('ui-windows'),
-        j0_asset_dir('ui-dialogs'),
-        j0_asset_dir('ui-controls'),
-        ai0_ui_modules_dir(),
-    ];
-    return array_values(array_filter($sources, static fn(mixed $p): bool => is_string($p) && $p !== ''));
+    return ai0_ui_require_sources([
+        'kernel' => j0_asset_dir('kernel'),
+        'vfs-cookie' => j0_asset_path('j0005-vfs-cookie.js'),
+        'vfs-core' => j0_asset_path('j0010-vfs-core.js'),
+        'i18n' => j0_asset_dir('i18n'),
+        'templates' => j0_asset_dir('templates'),
+        'emitter' => j0_asset_path('j0501-emitter.js'),
+        'switcher' => j0_asset_path('j0502-switcher.js'),
+        'binder' => j0_asset_path('j0503-binder.js'),
+        'binder-runtime' => j0_asset_path('j0503b-binder-runtime.js'),
+        'floater' => j0_asset_path('j0506-floater.js'),
+        'ui-menus' => j0_asset_dir('ui-menus'),
+        'ui-windows' => j0_asset_dir('ui-windows'),
+        'ui-dialogs' => j0_asset_dir('ui-dialogs'),
+        'ui-controls' => j0_asset_dir('ui-controls'),
+        'ai0-modules' => ai0_ui_modules_dir(),
+    ]);
 }
 
 /** @return array<int, string> */
 function ai0_ui_css_sources(): array
 {
-    $sources = [
-        j0_asset_dir('ipax'),
-        j0_asset_dir('ui-menus'),
-        j0_asset_dir('ui-windows'),
-        j0_asset_dir('ui-dialogs'),
-        j0_asset_dir('ui-controls'),
-        ai0_ui_modules_dir(),
-    ];
-    return array_values(array_filter($sources, static fn(mixed $p): bool => is_string($p) && $p !== ''));
+    return ai0_ui_require_sources([
+        'ipax' => j0_asset_dir('ipax'),
+        'ui-menus' => j0_asset_dir('ui-menus'),
+        'ui-windows' => j0_asset_dir('ui-windows'),
+        'ui-dialogs' => j0_asset_dir('ui-dialogs'),
+        'ui-controls' => j0_asset_dir('ui-controls'),
+        'ai0-modules' => ai0_ui_modules_dir(),
+    ]);
 }
 
 /** Returns a canonical root-anchored web URL inside the mounted ai0 directory (zero ../ traversal). */
@@ -111,10 +114,26 @@ function ai0_ui_build_paths(array $ctx): array
     return ['out_base' => $outDir . '/' . $bundleName, 'web_base' => $webBase];
 }
 
+/** @return array<string, mixed> */
+function ai0_ui_js_build_options(): array
+{
+    return [
+        'isolate' => true,
+        'minify'  => true,
+    ];
+}
+
 function ai0_render_foot(array $ctx, bool $debug = false): void
 {
     $buildPaths = ai0_ui_build_paths($ctx);
-    $jsTags = j0_asset_tags(ai0_ui_js_sources(), $buildPaths['out_base'], $buildPaths['web_base'], 'js', $debug);
+    $jsTags = j0_asset_tags(
+        ai0_ui_js_sources(),
+        $buildPaths['out_base'],
+        $buildPaths['web_base'],
+        'js',
+        $debug,
+        ai0_ui_js_build_options()
+    );
     ?>
 </main>
 <?= $jsTags . "\n" ?>

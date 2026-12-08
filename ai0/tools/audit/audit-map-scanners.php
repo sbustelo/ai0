@@ -65,7 +65,9 @@ final class AuditMapScanners
     {
         if (!$isPhp && str_ends_with(strtolower($rel), '.html')) {
             $base = basename($rel, '.html');
-            $stripped = (string) preg_replace('/^[a-z]?\d+-/i', '', $base);
+            $stripped = function_exists('j0_strip_order_prefix')
+                ? j0_strip_order_prefix($base)
+                : (string) preg_replace('/^[a-z]?(?:\d+[a-z]?|zz\d{0,2})-/i', '', $base);
             $tplId = strtolower(explode('--', $stripped, 2)[0]);
             if ($tplId !== '') {
                 self::addUnique($maps['templates'], $tplId, $rel);

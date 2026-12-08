@@ -40,12 +40,17 @@ final class PatcherHistory
      *
      * @param array<int, string> $appliedLines
      */
+    /**
+     * @param array<int, string> $appliedLines
+     * @param array<int, string> $touchedFiles
+     */
     public static function record(
         string $tempDir,
         string $hash,
         string $projectRoot,
         string $batchTimestamp,
-        array $appliedLines
+        array $appliedLines,
+        array $touchedFiles = []
     ): bool {
         $summary = self::filterWriteSummary($appliedLines);
         if ($summary === []) {
@@ -60,9 +65,36 @@ final class PatcherHistory
             'applied_at'   => date('Y-m-d H:i:s'),
             'created_at'   => time(),
             'summary'      => $summary,
+            'files'        => array_values(array_unique($touchedFiles)),
         ];
 
         return self::save($tempDir, $data);
+    }
+
+    /**
+     * @param array<int, string> $relPaths
+     * @return array<int, string>
+     */
+    public static function recentChurn(string $tempDir, array $relPaths, int $window = 5, int $threshold = 3): array
+    {
+        if ($relPaths === []) {
+            return [];
+        }
+        $entries = array_values(self::loadPruned($tempDir));
+        usort($entries, static fn(array $a, array $b): int => ((int) ($b['created_at'] ?? 0)) <=> ((int) ($a['created_at'] ?? 0)));
+        $counts = [];
+        foreach (array_slice($entries, 0, $window) as $entry) {
+            foreach ((array) ($entry['files'] ?? []) as $f) {
+                $counts[(string) $f] = ($counts[(string) $f] ?? 0) + 1;
+            }
+        }
+        $hits = [];
+        foreach (array_values(array_unique($relPaths)) as $rel) {
+            if ((($counts[$rel] ?? 0) + 1) >= $threshold) {
+                $hits[] = $rel;
+            }
+        }
+        return $hits;
     }
 
     /**

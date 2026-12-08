@@ -33,7 +33,9 @@ if (!function_exists('j0_template_id_from_file')) {
             return strtolower(trim($m[1]));
         }
         $base = basename($absFile, '.html');
-        $clean = (string) preg_replace('/^[a-z]?\d+-/i', '', $base);
+        $clean = function_exists('j0_strip_order_prefix')
+            ? j0_strip_order_prefix($base)
+            : (string) preg_replace('/^[a-z]?(?:\d+[a-z]?|zz\d{0,2})-/i', '', $base);
         return strtolower(explode('--', $clean, 2)[0]);
     }
 }

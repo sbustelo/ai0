@@ -36,7 +36,10 @@
             ref.nodeEl.querySelectorAll('[data-j0-tree-node]').forEach(function (dn) {
                 dn.setAttribute('data-j0-excluded', targetState ? 'false' : 'true');
                 var dcb = dn.querySelector(':scope > .j0ui-tree-row [data-j0-tree-check]');
-                if (dcb) { dcb.checked = targetState; dcb.indeterminate = false; }
+                if (dcb) {
+                    dcb.checked = targetState;
+                    dcb.indeterminate = false;
+                }
             });
         }
         if (root.j0 && root.j0.bus) { root.j0.bus.emit('j0:tree:reconcile', {}); }
@@ -64,12 +67,11 @@
     }
 
     function buildRowContent(nodeEl, name, type, ssotItem) {
-        if (ssotItem) {
+        if (ssotItem && ssotItem.node) {
             var ssotWrap = document.createElement('span');
             ssotWrap.className = 'j0ui-miller-ssot';
             ssotWrap.setAttribute('title', name);
-            var frag = document.createRange().createContextualFragment(String(ssotItem.html || ''));
-            ssotWrap.appendChild(frag);
+            ssotWrap.appendChild(ssotItem.node.cloneNode(true));
             return ssotWrap;
         }
         var wrap = document.createDocumentFragment();

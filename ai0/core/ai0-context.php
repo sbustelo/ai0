@@ -94,8 +94,9 @@ function ai0_resolve_context(string $fallbackDir): array
         && (is_dir($ai0Dir . '/_ai0config') || is_dir($ai0Dir . '/_j0-temp'));
 
     $ctx['ai0_dir'] = $ai0Dir;
-    $ctx['domains'] = j0_config_domains($rootClean, $ai0Dir, 'ai0');
     $ctx['temp_dir'] = $isContained ? ($ai0Dir . '/_j0-temp') : ($rootClean . '/_j0-temp');
+    ai0_is_simulate_core($ctx);
+    $ctx['domains'] = j0_config_domains($rootClean, $ai0Dir, 'ai0');
     $i18nCfg = j0_config_json('i18n', $ctx['domains']);
     $langs = (isset($i18nCfg['langs']) && is_array($i18nCfg['langs']) && $i18nCfg['langs'] !== [])
         ? $i18nCfg['langs']

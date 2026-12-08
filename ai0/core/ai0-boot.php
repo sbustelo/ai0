@@ -128,7 +128,23 @@ j0_use('core', 'vfs', 'i18n', 'assets', 'fs-io', 'bundler', 'ui-menus', 'ui-wind
 
 function ai0_guard_localhost(): void
 {
-    if (!j0_is_local()) {
+    $addr = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
+    $host = strtolower((string) preg_replace('/:\d+$/', '', (string) ($_SERVER['HTTP_HOST'] ?? '')));
+    $hostOk = in_array($host, ['localhost', '127.0.0.1', '[::1]'], true)
+        || str_ends_with($host, '.localhost')
+        || str_ends_with($host, '.test');
+    $proxied = false;
+    foreach (['HTTP_X_FORWARDED_FOR', 'HTTP_X_FORWARDED_HOST', 'HTTP_FORWARDED', 'HTTP_CF_CONNECTING_IP', 'HTTP_X_REAL_IP'] as $h) {
+        $proxied = $proxied || isset($_SERVER[$h]);
+    }
+    $method = (string) ($_SERVER['REQUEST_METHOD'] ?? 'GET');
+    $site = strtolower((string) ($_SERVER['HTTP_SEC_FETCH_SITE'] ?? ''));
+    $origin = (string) ($_SERVER['HTTP_ORIGIN'] ?? '');
+    $crossSite = !in_array($method, ['GET', 'HEAD'], true) && (
+        ($site !== '' && !in_array($site, ['same-origin', 'none'], true))
+        || ($origin !== '' && strtolower((string) parse_url($origin, PHP_URL_HOST)) !== $host)
+    );
+    if (!in_array($addr, ['127.0.0.1', '::1'], true) || !$hostOk || $proxied || $crossSite) {
         http_response_code(403);
         exit('ai0: local environment access only.');
     }

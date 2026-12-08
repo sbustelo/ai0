@@ -8,7 +8,7 @@
 
     function deriveTemplateId(pathOrName) {
         var file = String(pathOrName || '').split('/').pop() || '';
-        var base = file.replace(/\.html$/i, '').replace(/^[a-z]?\d+-/i, '');
+        var base = file.replace(/\.html$/i, '').replace(/^[a-z]?(?:\d+[a-z]?|zz\d{0,2})-/i, '');
         return base.split('--')[0].toLowerCase();
     }
 

@@ -2,6 +2,9 @@
 // PATH: ai0/tools/patcher/patcher-fs-util.php
 declare(strict_types=1);
 
+require_once __DIR__ . '/patcher-proc.php';
+require_once __DIR__ . '/patcher-tmp.php';
+
 final class PatcherFsUtil
 {
     public static function resolveSafePath(string $projectRoot, string $relPath): ?string
@@ -42,26 +45,24 @@ final class PatcherFsUtil
 
     public static function lintPhpFile(?string $phpCli, string $fullPath): ?string
     {
-        if ($phpCli === null || !str_ends_with(strtolower($fullPath), '.php')) {
+        if (!str_ends_with(strtolower($fullPath), '.php')) {
             return null;
         }
-        $lintOut = [];
-        $lintCode = 0;
-        exec(escapeshellarg($phpCli) . ' -l ' . escapeshellarg($fullPath) . ' 2>&1', $lintOut, $lintCode);
-        if ($lintCode !== 0) {
-            return 'PHP syntax error: ' . implode(' ', $lintOut);
+        if ($phpCli === null) {
+            return 'php -l SKIPPED: PHP CLI binary not found.';
         }
-        return null;
+        $r = PatcherProc::run([$phpCli, '-l', $fullPath], 15);
+        return $r['rc'] === 0 ? null : 'PHP syntax error: ' . trim($r['out'] . ' ' . $r['err']);
     }
 
     public static function lintPhpContent(?string $phpCli, string $code): ?string
     {
         if ($phpCli === null) {
-            return null;
+            return 'php -l SKIPPED: PHP CLI binary not found.';
         }
-        $tmpFile = rtrim(sys_get_temp_dir(), '/\\') . '/ai0_dryrun_' . uniqid('', true) . '.php';
+        $tmpFile = PatcherTmp::path('lint') . '/dryrun_' . uniqid('', true) . '.php';
         if (@file_put_contents($tmpFile, $code) === false) {
-            return null;
+            return 'php -l FAILED: unable to write temp lint file.';
         }
         $err = self::lintPhpFile($phpCli, $tmpFile);
         @unlink($tmpFile);

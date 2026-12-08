@@ -51,7 +51,10 @@ function files_handle_settings_post(string $action, array &$state, array $ctx, a
         @unlink($sigPre . '.css.sig');
         @unlink($sigPre . '.js.sig');
         $resCss = j0_build_bundle(['sources' => ai0_ui_css_sources(), 'out_file' => $outBase . '.css', 'ext' => 'css']);
-        $resJs = j0_build_bundle(['sources' => ai0_ui_js_sources(), 'out_file' => $outBase . '.js', 'ext' => 'js']);
+        $resJs = j0_build_bundle(array_merge(
+            ['sources' => ai0_ui_js_sources(), 'out_file' => $outBase . '.js', 'ext' => 'js'],
+            ai0_ui_js_build_options()
+        ));
         return L('UI rebuilt (CSS: {0}, JS: {1}).', 'UI recompilada (CSS: {0}, JS: {1}).', [$resCss['reason'], $resJs['reason']]);
     }
     foreach ($settingsExts as $ext) {
