@@ -1,0 +1,788 @@
+/*! j0 compiled */
+/* === SOURCE: c0000-ipax-layers.css === */
+/* PATH: j0/src/0500-ipax/c0000-ipax-layers.css */
+@layer reset, tokens, engine, contexts, components, plugins, utilities, overrides;
+/* === SOURCE: c0001-ipax-tokens.css === */
+/* PATH: j0/src/0500-ipax/c0001-ipax-tokens.css */
+@layer reset {
+    *, *::before, *::after {
+        box-sizing: border-box;
+    }
+    :where(html) {
+        font-size: var(--ipax-0-root-size);
+        -webkit-tap-highlight-color: transparent;
+    }
+    :where(body) {
+        margin: 0;
+        font-family: var(--ipax-font-ui);
+        font-size: var(--ipax-pt-11);
+        font-weight: var(--ipax-this-weight);
+        line-height: var(--ipax-0-line-height);
+        background-color: var(--ipax-this-paper);
+        color: var(--ipax-this-ink);
+    }
+}
+
+@layer tokens {
+    :root {
+        /* Neutral Anchors */
+        --ipax-0-paper-x: #FFFFFF;
+        --ipax-0-paper: #EBEBED;
+        --ipax-0-ink: #242528;
+        --ipax-0-ink-x: #000000;
+
+        /* Brand & Accent Group */
+        --ipax-0-brand: #0066CC;
+        --ipax-0-accent: #0066CC;
+        --ipax-0-accent-i: #0051A8;
+        --ipax-0-accent-p: #78B8FF;
+        --ipax-0-on-accent: var(--ipax-0-paper-x);
+
+        /* Semantic Chromatic Groups (p, i, accent, on) */
+        --ipax-0-ok-p: #7EE2A8;
+        --ipax-0-ok-i: #0D6535;
+        --ipax-0-ok: #15803D;
+        --ipax-0-on-ok: var(--ipax-0-paper-x);
+
+        --ipax-0-warn-p: #FCD34D;
+        --ipax-0-warn-i: #854D0E;
+        --ipax-0-warn: #B45309;
+        --ipax-0-on-warn: var(--ipax-0-paper-x);
+
+        --ipax-0-bad-p: #FCA5A5;
+        --ipax-0-bad-i: #991B1B;
+        --ipax-0-bad: #DC2626;
+        --ipax-0-on-bad: var(--ipax-0-paper-x);
+
+        /* Mix Ratios */
+        --ipax-0-muted-pct: 77%;
+        --ipax-0-hairline-pct: 15%;
+        --ipax-0-control-border-pct: 50%;
+        --ipax-0-scrim-pct: 48%;
+        --ipax-0-tint-pct: 7%;
+        --ipax-0-deep-pct: 65%;
+        --ipax-0-raised-pct: 55%;
+
+        /* Single-Number Density & Geometry */
+        --ipax-0-density-default: 36;
+        --ipax-0-density-compact: 28;
+        --ipax-0-density: var(--ipax-0-density-default);
+        --ipax-0-control-min: 0px;
+        --ipax-0-space-ratio: 0.12;
+        --ipax-0-radius: 12px;
+        --ipax-0-border-width: 1px;
+        --ipax-0-focus-width: 2px;
+        --ipax-0-transition: 0.14s;
+
+        /* Fonts & Semantic UI Weights */
+        --ipax-font-sans: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+        --ipax-font-headings: var(--ipax-font-sans);
+        --ipax-font-ui: var(--ipax-font-sans);
+        --ipax-font-serif: Georgia, serif;
+        --ipax-font-body: var(--ipax-font-sans);
+        --ipax-font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+        --ipax-0-root-size: 93.75%;
+        --ipax-0-weight: 450;
+        --ipax-0-weight-strong: 600;
+        --ipax-0-line-height: 1.5;
+        --ipax-0-line-height-heading: 1.2;
+
+        /* Official Type Scale (rem prevents nested compounding) */
+        --ipax-pt-6: 0.5rem;
+        --ipax-pt-7: 0.574rem;
+        --ipax-pt-8: 0.66rem;
+        --ipax-pt-9: 0.758rem;
+        --ipax-pt-10: 0.871rem;
+        --ipax-pt-11: 0.935rem;
+        --ipax-pt-12: 1rem;
+        --ipax-pt-14: 1.149rem;
+        --ipax-pt-16: 1.32rem;
+        --ipax-pt-18: 1.516rem;
+        --ipax-pt-21: 1.741rem;
+        --ipax-pt-24: 2rem;
+        --ipax-pt-28: 2.297rem;
+        --ipax-pt-32: 2.639rem;
+        --ipax-pt-36: 3.031rem;
+        --ipax-pt-42: 3.482rem;
+        --ipax-pt-48: 4rem;
+        --ipax-pt-56: 4.595rem;
+        --ipax-pt-64: 5.278rem;
+        --ipax-pt-72: 6.063rem;
+
+        /* Canonical OS Z-Index Strata */
+        --ipax-z-base: 0;
+        --ipax-z-sticky: 20;
+        --ipax-z-window: 100;
+        --ipax-z-sheet: 200;
+        --ipax-z-modal: 80000;
+        --ipax-z-menu: 90000;
+        --ipax-z-dropdown: 90000;
+        --ipax-z-safezone: 90010;
+        --ipax-z-submenu: 90020;
+        --ipax-z-popover: 95000;
+        --ipax-z-toast: 99000;
+        --ipax-z-tooltip: 99900;
+        --ipax-z-drag: 99999;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        :root {
+            --ipax-0-transition: 0s;
+        }
+    }
+}
+/* === SOURCE: c0010-ipax-engine.css === */
+/* PATH: j0/src/0500-ipax/c0010-ipax-engine.css */
+@layer engine {
+    @media (pointer: coarse) {
+        :root {
+            --ipax-0-control-min: 48px;
+        }
+    }
+
+    :root,
+    [data-ipax~="mode:light"] {
+        color-scheme: light;
+        --ipax-1-paper-x: var(--ipax-0-paper-x);
+        --ipax-1-paper: var(--ipax-0-paper);
+        --ipax-1-ink: var(--ipax-0-ink);
+        --ipax-1-ink-x: var(--ipax-0-ink-x);
+        --ipax-1-accent-p: var(--ipax-0-accent-p);
+        --ipax-1-accent-i: var(--ipax-0-accent-i);
+        --ipax-1-accent: var(--ipax-0-accent);
+        --ipax-1-on-accent: var(--ipax-0-on-accent);
+        --ipax-1-muted-pct: var(--ipax-0-muted-pct);
+        --ipax-1-control-border-pct: var(--ipax-0-control-border-pct);
+        --ipax-1-scrim: color-mix(in srgb, var(--ipax-0-ink-x) var(--ipax-0-scrim-pct), transparent);
+        --ipax-1-shadow-sunken: inset 0 1px 2px color-mix(in srgb, var(--ipax-0-ink-x) 14%, transparent);
+        --ipax-1-shadow-raised: 0 1px 2px color-mix(in srgb, var(--ipax-0-ink-x) 14%, transparent);
+        --ipax-1-gloss-raised: linear-gradient(
+            to bottom,
+            color-mix(in srgb, var(--ipax-0-paper-x) 18%, transparent) 0%,
+            transparent 55%
+        );
+        --ipax-1-ok-p: var(--ipax-0-ok-p);
+        --ipax-1-ok-i: var(--ipax-0-ok-i);
+        --ipax-1-warn-p: var(--ipax-0-warn-p);
+        --ipax-1-warn-i: var(--ipax-0-warn-i);
+        --ipax-1-bad-p: var(--ipax-0-bad-p);
+        --ipax-1-bad-i: var(--ipax-0-bad-i);
+    }
+
+    [data-ipax~="mode:dark"] {
+        color-scheme: dark;
+        --ipax-1-paper-x: var(--ipax-0-ink-x);
+        --ipax-1-paper: var(--ipax-0-ink);
+        --ipax-1-ink: var(--ipax-0-paper);
+        --ipax-1-ink-x: var(--ipax-0-paper-x);
+        --ipax-1-accent-p: var(--ipax-0-accent-i);
+        --ipax-1-accent-i: var(--ipax-0-accent-p);
+        --ipax-1-accent: var(--ipax-0-accent);
+        --ipax-1-on-accent: var(--ipax-0-on-accent);
+        --ipax-1-muted-pct: var(--ipax-0-muted-pct);
+        --ipax-1-control-border-pct: var(--ipax-0-control-border-pct);
+        --ipax-1-scrim: color-mix(in srgb, var(--ipax-0-ink-x) calc(var(--ipax-0-scrim-pct) * 1.3), transparent);
+        --ipax-1-shadow-sunken: inset 0 1px 3px color-mix(in srgb, var(--ipax-0-ink-x) 36%, transparent);
+        --ipax-1-shadow-raised: 0 1px 3px color-mix(in srgb, var(--ipax-0-ink-x) 36%, transparent);
+        --ipax-1-gloss-raised: linear-gradient(
+            to bottom,
+            color-mix(in srgb, var(--ipax-0-paper-x) 8%, transparent) 0%,
+            transparent 55%
+        );
+    }
+
+    [data-ipax~="mode:dark"] {
+        --ipax-1-ok-p: var(--ipax-0-ok-i);
+        --ipax-1-ok-i: var(--ipax-0-ok-p);
+        --ipax-1-warn-p: var(--ipax-0-warn-i);
+        --ipax-1-warn-i: var(--ipax-0-warn-p);
+        --ipax-1-bad-p: var(--ipax-0-bad-i);
+        --ipax-1-bad-i: var(--ipax-0-bad-p);
+    }
+
+    :root,
+    [data-ipax~="mode:light"],
+    [data-ipax~="mode:dark"] {
+        --ipax-1-link-p: var(--ipax-1-accent-p);
+        --ipax-1-link-i: var(--ipax-1-accent-i);
+        --ipax-1-visited-p: color-mix(in srgb, var(--ipax-1-accent-p) 78%, var(--ipax-1-paper-x));
+        --ipax-1-visited-i: color-mix(in srgb, var(--ipax-1-accent-i) 78%, var(--ipax-1-ink-x));
+        --ipax-1-field-bg: var(--ipax-1-paper-x);
+        --ipax-1-field-ink: var(--ipax-1-ink);
+        --ipax-1-field-muted: color-mix(in srgb, var(--ipax-1-ink) var(--ipax-1-muted-pct), transparent);
+        --ipax-1-control-border: color-mix(in srgb, var(--ipax-1-ink) var(--ipax-1-control-border-pct), transparent);
+    }
+
+    [data-ipax~="density:compact"] {
+        --ipax-0-density: var(--ipax-0-density-compact);
+        --ipax-0-control-min: 0px;
+    }
+
+    [data-ipax~="density:default"] {
+        --ipax-0-density: var(--ipax-0-density-default);
+    }
+
+    [data-ipax~="density:mobile"] {
+        --ipax-0-density: 44;
+        --ipax-0-control-min: 48px;
+    }
+
+    :root,
+    [data-ipax~="density:default"],
+    [data-ipax~="density:compact"],
+    [data-ipax~="density:mobile"] {
+        --ipax-1-control-height: max(calc(var(--ipax-0-density) * 1px), var(--ipax-0-control-min));
+        --ipax-1-space-unit: calc(var(--ipax-1-control-height) * var(--ipax-0-space-ratio));
+        --ipax-1-space-1: var(--ipax-1-space-unit);
+        --ipax-1-space-2: calc(var(--ipax-1-space-unit) * 2);
+        --ipax-1-space-3: calc(var(--ipax-1-space-unit) * 3);
+        --ipax-1-space-4: calc(var(--ipax-1-space-unit) * 4);
+        --ipax-1-radius-window: var(--ipax-0-radius);
+        --ipax-1-radius-control: calc(var(--ipax-0-radius) / 1.5);
+        --ipax-1-radius-pill: calc(var(--ipax-0-radius) * 99);
+        --ipax-1-weight: var(--ipax-0-weight);
+        --ipax-1-weight-strong: var(--ipax-0-weight-strong);
+    }
+
+    :root,
+    [data-ipax~="mode:light"],
+    [data-ipax~="mode:dark"] {
+        --ipax-2-paper: var(--ipax-1-paper);
+        --ipax-2-paper-x: var(--ipax-1-paper-x);
+        --ipax-2-ink: var(--ipax-1-ink);
+        --ipax-2-ink-x: var(--ipax-1-ink-x);
+        --ipax-2-accent-p: var(--ipax-1-accent-p);
+        --ipax-2-accent-i: var(--ipax-1-accent-i);
+        --ipax-2-accent: var(--ipax-1-accent);
+        --ipax-2-on-accent: var(--ipax-1-on-accent);
+    }
+
+    .use-accent-ok {
+        --ipax-2-accent-p: var(--ipax-1-ok-p);
+        --ipax-2-accent-i: var(--ipax-1-ok-i);
+        --ipax-2-accent: var(--ipax-0-ok);
+        --ipax-2-on-accent: var(--ipax-0-on-ok);
+    }
+    .use-accent-warn {
+        --ipax-2-accent-p: var(--ipax-1-warn-p);
+        --ipax-2-accent-i: var(--ipax-1-warn-i);
+        --ipax-2-accent: var(--ipax-0-warn);
+        --ipax-2-on-accent: var(--ipax-0-on-warn);
+    }
+    .use-accent-bad {
+        --ipax-2-accent-p: var(--ipax-1-bad-p);
+        --ipax-2-accent-i: var(--ipax-1-bad-i);
+        --ipax-2-accent: var(--ipax-0-bad);
+        --ipax-2-on-accent: var(--ipax-0-on-bad);
+    }
+}
+/* === SOURCE: c0020-ipax-contexts.css === */
+/* PATH: j0/src/0500-ipax/c0020-ipax-contexts.css */
+@layer contexts {
+    :root,
+    [data-ipax~="mode:light"],
+    [data-ipax~="mode:dark"],
+    .ink-on-paper {
+        --ipax-this-paper: var(--ipax-2-paper);
+        --ipax-this-ink: var(--ipax-2-ink);
+        --ipax-this-accent: var(--ipax-2-accent-i);
+        --ipax-this-link: var(--ipax-1-link-i);
+        --ipax-this-visited: var(--ipax-1-visited-i);
+        --ipax-ctx-extreme: var(--ipax-2-paper-x);
+    }
+
+    .paper-on-ink {
+        --ipax-this-paper: var(--ipax-2-ink);
+        --ipax-this-ink: var(--ipax-2-paper);
+        --ipax-this-accent: var(--ipax-2-accent-p);
+        --ipax-this-link: var(--ipax-1-link-p);
+        --ipax-this-visited: var(--ipax-1-visited-p);
+        --ipax-ctx-extreme: var(--ipax-2-ink-x);
+    }
+
+    .accent-on-paper {
+        --ipax-this-paper: var(--ipax-2-paper);
+        --ipax-this-ink: var(--ipax-2-accent-i);
+        --ipax-this-accent: var(--ipax-2-ink);
+        --ipax-this-link: var(--ipax-1-link-i);
+        --ipax-this-visited: var(--ipax-1-visited-i);
+        --ipax-ctx-extreme: var(--ipax-2-paper-x);
+    }
+
+    .paper-on-accent {
+        --ipax-this-paper: var(--ipax-2-accent-i);
+        --ipax-this-ink: var(--ipax-2-paper);
+        --ipax-this-accent: var(--ipax-2-paper);
+        --ipax-this-link: var(--ipax-2-paper);
+        --ipax-this-visited: var(--ipax-2-paper);
+        --ipax-ctx-extreme: var(--ipax-2-ink-x);
+    }
+
+    .accent-on-ink {
+        --ipax-this-paper: var(--ipax-2-ink);
+        --ipax-this-ink: var(--ipax-2-accent-p);
+        --ipax-this-accent: var(--ipax-2-paper);
+        --ipax-this-link: var(--ipax-1-link-p);
+        --ipax-this-visited: var(--ipax-1-visited-p);
+        --ipax-ctx-extreme: var(--ipax-2-ink-x);
+    }
+
+    .ink-on-accent {
+        --ipax-this-paper: var(--ipax-2-accent-p);
+        --ipax-this-ink: var(--ipax-2-ink);
+        --ipax-this-accent: var(--ipax-2-ink);
+        --ipax-this-link: var(--ipax-2-ink);
+        --ipax-this-visited: var(--ipax-2-ink);
+        --ipax-ctx-extreme: var(--ipax-2-paper-x);
+    }
+
+    .ink-on-paper.use-deep,
+    .accent-on-paper.use-deep {
+        --ipax-this-paper: var(--ipax-2-paper-x);
+    }
+
+    .paper-on-ink.use-deep {
+        --ipax-this-paper: var(--ipax-2-ink-x);
+    }
+
+    .accent-on-ink.use-deep {
+        --ipax-this-paper: var(--ipax-2-ink-x);
+        --ipax-this-accent: var(--ipax-2-paper-x);
+    }
+
+    .paper-on-accent.use-deep {
+        --ipax-this-paper: color-mix(in srgb, var(--ipax-2-accent-i) var(--ipax-0-deep-pct), var(--ipax-2-ink-x));
+        --ipax-this-accent: var(--ipax-2-paper-x);
+    }
+
+    .ink-on-accent.use-deep {
+        --ipax-this-paper: color-mix(in srgb, var(--ipax-2-accent-p) var(--ipax-0-deep-pct), var(--ipax-2-paper-x));
+        --ipax-this-accent: var(--ipax-2-ink-x);
+    }
+
+    :root,
+    [data-ipax~="mode:light"],
+    [data-ipax~="mode:dark"],
+    .ink-on-paper,
+    .paper-on-ink,
+    .accent-on-paper,
+    .paper-on-accent,
+    .accent-on-ink,
+    .ink-on-accent {
+        --ipax-this-surface-sunken: var(--ipax-ctx-extreme);
+        --ipax-this-surface-raised: color-mix(in srgb, var(--ipax-this-paper) calc(100% - var(--ipax-0-raised-pct)), var(--ipax-ctx-extreme));
+        --ipax-this-surface-overlay: color-mix(in srgb, var(--ipax-this-paper) 15%, var(--ipax-ctx-extreme));
+        --ipax-this-muted: color-mix(in srgb, var(--ipax-this-ink) var(--ipax-1-muted-pct), transparent);
+        --ipax-this-tint: color-mix(in srgb, var(--ipax-this-ink) var(--ipax-0-tint-pct), transparent);
+        --ipax-this-hairline: color-mix(in srgb, var(--ipax-this-ink) var(--ipax-0-hairline-pct), transparent);
+        --ipax-this-accent-tint: color-mix(in srgb, var(--ipax-this-accent) calc(var(--ipax-0-tint-pct) * 2), transparent);
+        --ipax-this-accent-fill: var(--ipax-2-accent);
+        --ipax-this-on-accent: var(--ipax-2-on-accent);
+        --ipax-this-active-bg: var(--ipax-2-accent);
+        --ipax-this-active-ink: var(--ipax-2-on-accent);
+        --ipax-this-field-bg: var(--ipax-1-field-bg);
+        --ipax-this-field-ink: var(--ipax-1-field-ink);
+        --ipax-this-field-muted: var(--ipax-1-field-muted);
+        --ipax-this-control-border: var(--ipax-1-control-border);
+        --ipax-this-scrim: var(--ipax-1-scrim);
+    }
+
+    :root,
+    [data-ipax~="density:default"],
+    [data-ipax~="density:compact"],
+    [data-ipax~="density:mobile"] {
+        --ipax-this-control-height: var(--ipax-1-control-height);
+        --ipax-this-space-1: var(--ipax-1-space-1);
+        --ipax-this-space-2: var(--ipax-1-space-2);
+        --ipax-this-space-3: var(--ipax-1-space-3);
+        --ipax-this-space-4: var(--ipax-1-space-4);
+        --ipax-this-radius-window: var(--ipax-1-radius-window);
+        --ipax-this-radius-control: var(--ipax-1-radius-control);
+        --ipax-this-radius-pill: var(--ipax-1-radius-pill);
+        --ipax-this-border-width: var(--ipax-0-border-width);
+        --ipax-this-focus-width: var(--ipax-0-focus-width);
+        --ipax-this-transition: var(--ipax-0-transition);
+        --ipax-this-weight: var(--ipax-1-weight);
+        --ipax-this-weight-strong: var(--ipax-1-weight-strong);
+    }
+
+    .use-accent-ok,
+    .use-accent-warn,
+    .use-accent-bad {
+        --ipax-this-accent: var(--ipax-2-accent-i);
+        --ipax-this-accent-tint: color-mix(in srgb, var(--ipax-this-accent) calc(var(--ipax-0-tint-pct) * 2), transparent);
+        --ipax-this-accent-fill: var(--ipax-2-accent);
+        --ipax-this-on-accent: var(--ipax-2-on-accent);
+        --ipax-this-active-bg: var(--ipax-2-accent);
+        --ipax-this-active-ink: var(--ipax-2-on-accent);
+    }
+
+    [data-ipax~="active:solid"] { --ipax-this-active-bg: var(--ipax-2-accent); --ipax-this-active-ink: var(--ipax-2-on-accent); }
+    [data-ipax~="active:soft"] { --ipax-this-active-bg: var(--ipax-this-accent-tint); --ipax-this-active-ink: var(--ipax-this-accent); }
+    [data-ipax~="active:invert"] { --ipax-this-active-bg: var(--ipax-this-ink); --ipax-this-active-ink: var(--ipax-this-paper); }
+
+    .use-context-fields {
+        --ipax-this-field-bg: var(--ipax-this-surface-sunken);
+        --ipax-this-field-ink: var(--ipax-this-ink);
+        --ipax-this-field-muted: var(--ipax-this-muted);
+        --ipax-this-control-border: color-mix(in srgb, var(--ipax-this-ink) var(--ipax-1-control-border-pct), transparent);
+    }
+
+    .ink-on-paper, .paper-on-ink, .accent-on-paper,
+    .paper-on-accent, .accent-on-ink, .ink-on-accent {
+        background-color: var(--ipax-this-paper);
+        color: var(--ipax-this-ink);
+    }
+}
+/* === SOURCE: c0035-ipax-default-relief.css === */
+/* PATH: j0/src/0500-ipax/c0035-ipax-default-relief.css */
+/* Default j0 Subtle Micro-Relief in @layer plugins */
+
+@layer plugins {
+    .j0-btn {
+        background-image: var(--ipax-1-gloss-raised);
+        box-shadow: var(--ipax-1-shadow-raised);
+    }
+
+    .j0-btn:hover {
+        background-image: linear-gradient(var(--ipax-this-tint), var(--ipax-this-tint));
+    }
+
+    .j0-btn:disabled,
+    .j0-btn[data-ipax~="variant:ghost"] {
+        background-image: none;
+        box-shadow: none;
+    }
+
+    .j0-field,
+    .j0-segmented {
+        box-shadow: var(--ipax-1-shadow-sunken);
+    }
+}
+/* === SOURCE: c0120-ipax-controls.css === */
+/* PATH: j0/src/0500-ipax/c0120-ipax-controls.css */
+/* IPAX-themed native form controls (checkbox & radio) — Pure Level 3 (--ipax-this-*) */
+
+@layer components {
+    :where(input[type="checkbox"], input[type="radio"]) {
+        appearance: none;
+        -webkit-appearance: none;
+        display: inline-grid;
+        place-content: center;
+        flex: none;
+        width: 1.2em;
+        height: 1.2em;
+        margin: 0;
+        background-color: var(--ipax-this-field-bg);
+        border: var(--ipax-this-border-width) solid var(--ipax-this-control-border);
+        cursor: pointer;
+        vertical-align: middle;
+        transition: background-color var(--ipax-this-transition) ease, border-color var(--ipax-this-transition) ease;
+    }
+
+    :where(input[type="checkbox"]) {
+        border-radius: min(calc(var(--ipax-this-radius-control) * 0.35), 0.24em);
+    }
+
+    :where(input[type="radio"]) {
+        border-radius: var(--ipax-this-radius-pill);
+    }
+
+    :where(input[type="checkbox"], input[type="radio"]):hover {
+        border-color: var(--ipax-this-accent);
+    }
+
+    :where(input[type="checkbox"], input[type="radio"]):focus-visible {
+        outline: var(--ipax-this-focus-width) solid var(--ipax-this-accent);
+        outline-offset: var(--ipax-this-border-width);
+    }
+
+    :where(input[type="checkbox"]:checked, input[type="checkbox"]:indeterminate, input[type="radio"]:checked) {
+        background-color: var(--ipax-this-accent-fill);
+        border-color: var(--ipax-this-accent-fill);
+    }
+
+    :where(input[type="checkbox"]:checked)::after {
+        content: "";
+        width: 0.32em;
+        height: 0.62em;
+        border: solid var(--ipax-this-on-accent);
+        border-width: 0 0.16em 0.16em 0;
+        transform: rotate(45deg) translate(-0.04em, -0.08em);
+    }
+
+    :where(input[type="checkbox"]:indeterminate)::after {
+        content: "";
+        width: 0.62em;
+        height: 0.16em;
+        background-color: var(--ipax-this-on-accent);
+        border-radius: 0.08em;
+    }
+
+    :where(input[type="radio"]:checked)::after {
+        content: "";
+        width: 0.48em;
+        height: 0.48em;
+        border-radius: var(--ipax-this-radius-pill);
+        background-color: var(--ipax-this-on-accent);
+    }
+
+    :where([data-j0-check-detached]) {
+        background-color: transparent;
+        border-style: dashed;
+        border-color: var(--ipax-this-control-border);
+    }
+
+    :where([data-j0-check-detached]:checked),
+    :where([data-j0-check-detached]:indeterminate) {
+        background-color: var(--ipax-this-tint);
+        border-style: dashed;
+        border-color: var(--ipax-this-accent);
+    }
+
+    :where([data-j0-check-detached]:checked)::after {
+        border-color: var(--ipax-this-accent);
+    }
+
+    :where([data-j0-check-detached]:indeterminate)::after {
+        background-color: var(--ipax-this-accent);
+    }
+
+    :where(input[type="checkbox"], input[type="radio"]):disabled {
+        opacity: 0.45;
+        border-color: var(--ipax-this-hairline);
+        cursor: not-allowed;
+    }
+}
+/* === SOURCE: c0010-j0-tree.css === */
+/* PATH: j0/src/0550-ui-tree/c0010-j0-tree.css */
+@layer components {
+    .j0-tree,
+    .j0-tree-branch {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+    }
+
+    .j0-tree-branch {
+        padding-inline-start: var(--ipax-this-space-4);
+    }
+
+    .j0-tree-node[data-j0-collapsed="true"] > .j0-tree-branch,
+    .j0-tree-node[data-j0-hidden="true"] {
+        display: none;
+    }
+
+    .j0-tree-row {
+        display: flex;
+        align-items: center;
+        gap: var(--ipax-this-space-2);
+        min-height: var(--ipax-this-control-height);
+        padding: var(--ipax-this-space-1) var(--ipax-this-space-2);
+        border-radius: var(--ipax-this-radius-control);
+        color: var(--ipax-this-ink);
+    }
+
+    .j0-tree-row:hover {
+        background-color: var(--ipax-this-tint);
+    }
+
+    .j0-tree-node[data-j0-selected="true"] > .j0-tree-row {
+        background-color: var(--ipax-this-tint);
+        outline: var(--ipax-this-border-width) solid var(--ipax-this-accent);
+        outline-offset: -1px;
+    }
+
+    .j0-tree-caret,
+    .j0-tree-caret-spacer {
+        width: 18px;
+        height: 18px;
+        flex: none;
+        display: inline-grid;
+        place-content: center;
+    }
+
+    .j0-tree-caret {
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: var(--ipax-this-muted);
+        cursor: pointer;
+    }
+
+    .j0-tree-item {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--ipax-this-space-2);
+        flex: 1 1 auto;
+        min-width: 0;
+        cursor: pointer;
+    }
+
+    .j0-tree-label {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .j0-tree-row[data-j0-detached="true"] .j0-tree-label {
+        color: var(--ipax-this-muted);
+    }
+
+    .j0-tree-reveal {
+        margin-inline-start: auto;
+        padding: 0 var(--ipax-this-space-2);
+        border: var(--ipax-this-border-width) solid var(--ipax-this-control-border);
+        border-radius: var(--ipax-this-radius-control);
+        background: var(--ipax-this-surface-raised);
+        color: var(--ipax-this-ink);
+        font-size: var(--ipax-pt-8);
+        cursor: pointer;
+    }
+
+    .j0-tree-hidden-note {
+        padding: var(--ipax-this-space-1) var(--ipax-this-space-4);
+        font-size: var(--ipax-pt-8);
+        color: var(--ipax-this-muted);
+        font-style: italic;
+    }
+}
+/* === SOURCE: c0010-demo-tree.css === */
+/* PATH: j0/examples/06-tree-selection/c0010-demo-tree.css */
+@layer components {
+    body {
+        margin: 0;
+        background: var(--ipax-this-paper);
+        color: var(--ipax-this-ink);
+        font-family: var(--ipax-font-sans, system-ui, sans-serif);
+    }
+
+    .demo-shell {
+        max-width: 1080px;
+        margin: 0 auto;
+        padding: var(--ipax-this-space-4);
+        display: grid;
+        gap: var(--ipax-this-space-4);
+    }
+
+    .demo-head h1 {
+        margin: 0 0 var(--ipax-this-space-2);
+        font-size: var(--ipax-pt-14);
+    }
+
+    .demo-muted {
+        margin: 0;
+        color: var(--ipax-this-muted);
+        font-size: var(--ipax-pt-9);
+    }
+
+    .demo-bar {
+        display: flex;
+        gap: var(--ipax-this-space-2);
+        margin-top: var(--ipax-this-space-3);
+    }
+
+    .demo-search {
+        flex: 1 1 auto;
+        padding: var(--ipax-this-space-2) var(--ipax-this-space-3);
+        border: var(--ipax-this-border-width) solid var(--ipax-this-control-border);
+        border-radius: var(--ipax-this-radius-control);
+        background: var(--ipax-this-field-bg);
+        color: var(--ipax-this-ink);
+    }
+
+    .demo-btn {
+        padding: var(--ipax-this-space-2) var(--ipax-this-space-3);
+        border: var(--ipax-this-border-width) solid var(--ipax-this-control-border);
+        border-radius: var(--ipax-this-radius-control);
+        background: var(--ipax-this-surface-raised);
+        color: var(--ipax-this-ink);
+        cursor: pointer;
+    }
+
+    .demo-split {
+        display: grid;
+        grid-template-columns: 1.2fr 1fr;
+        gap: var(--ipax-this-space-4);
+        align-items: start;
+    }
+
+    .demo-pane {
+        border: var(--ipax-this-border-width) solid var(--ipax-this-hairline);
+        border-radius: var(--ipax-this-radius-control);
+        background: var(--ipax-this-surface-raised);
+        padding: var(--ipax-this-space-4);
+    }
+
+    .demo-pane h2 {
+        margin: 0 0 var(--ipax-this-space-3);
+        font-size: var(--ipax-pt-11);
+    }
+
+    .demo-sidebar {
+        display: grid;
+        gap: var(--ipax-this-space-4);
+    }
+
+    .demo-summary {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-weight: 600;
+        cursor: pointer;
+        padding-bottom: var(--ipax-this-space-2);
+    }
+
+    .demo-flat-list,
+    .demo-rules-list {
+        list-style: none;
+        margin: var(--ipax-this-space-2) 0 0;
+        padding: 0;
+        display: grid;
+        gap: var(--ipax-this-space-1);
+        max-height: 220px;
+        overflow: auto;
+    }
+
+    .demo-flat-row {
+        display: flex;
+        align-items: center;
+        gap: var(--ipax-this-space-2);
+        padding: var(--ipax-this-space-1) var(--ipax-this-space-2);
+        border-radius: var(--ipax-this-radius-control);
+        font-size: var(--ipax-pt-9);
+    }
+
+    .demo-rule-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--ipax-this-space-2);
+        padding: var(--ipax-this-space-1) var(--ipax-this-space-2);
+        border-radius: var(--ipax-this-radius-control);
+        font-size: var(--ipax-pt-9);
+    }
+
+    .demo-rule-label {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--ipax-this-space-2);
+        cursor: pointer;
+    }
+
+    .demo-badge {
+        padding: 1px var(--ipax-this-space-2);
+        border-radius: var(--ipax-this-radius-pill);
+        background: var(--ipax-this-tint);
+        color: var(--ipax-this-ink);
+        font-size: var(--ipax-pt-8);
+    }
+
+    .demo-sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+}

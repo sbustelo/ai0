@@ -28,6 +28,9 @@
         if (root.j0.helpers && typeof root.j0.helpers[name] === 'function') {
             return root.j0.helpers[name];
         }
+        if ((name === 'L' || name === 'M' || name === 'S') && typeof root.j0[name] === 'function') {
+            return root.j0[name];
+        }
         if ((name === 'L' || name === 'M' || name === 'S') && typeof root[name] === 'function') {
             return root[name];
         }

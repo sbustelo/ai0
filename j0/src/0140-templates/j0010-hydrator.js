@@ -91,14 +91,17 @@
             return null;
         }
         var tplId = 'j0-tpl--' + deriveTemplateId(id);
+        var cleaned = stripServerBlocks(rawHtml);
         var existing = findTemplateNode(tplId);
         if (existing) {
+            // @ai0-audit-ignore-next-line: html-in-js (Union Mount higher-layer override into <template>)
+            existing.innerHTML = cleaned;
             return existing;
         }
         var tpl = document.createElement('template');
         tpl.setAttribute('id', tplId);
         // @ai0-audit-ignore-next-line: html-in-js (core template registration into <template>)
-        tpl.innerHTML = stripServerBlocks(rawHtml);
+        tpl.innerHTML = cleaned;
         document.head.appendChild(tpl);
         return tpl;
     }

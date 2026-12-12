@@ -50,12 +50,15 @@
         Array.from(waiters).forEach(evaluateWaiter);
     }
 
-    j0.bus.on('j0:module:registered', function (payload) {
+    function markReady(payload) {
         if (payload && typeof payload.name === 'string') {
             states.set(payload.name, 'ready');
             flushWaiters();
         }
-    });
+    }
+
+    j0.bus.on('j0:module:registered', markReady);
+    j0.bus.on('j0:service:provided', markReady);
 
     j0.fail = function (name, reason) {
         if (typeof name !== 'string' || name === '') {

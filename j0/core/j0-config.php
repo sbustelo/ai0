@@ -46,12 +46,17 @@ if (!function_exists('j0_config_domains')) {
         $ns = preg_replace('/[^a-zA-Z0-9_-]/', '', ltrim($namespace, '_')) ?: 'j0';
         $folder = $ns . 'config';
 
-        $candidates = [
-            $rootClean . '/_' . $folder,
-            $rootClean . '/' . $folder,
-            $engineClean . '/_' . $folder,
-            $engineClean . '/' . $folder,
-        ];
+        $candidates = [];
+        $rootLayers = function_exists('j0_self_chain') ? array_reverse(j0_self_chain($rootClean)) : [$rootClean];
+        foreach ($rootLayers as $rLayer) {
+            $candidates[] = $rLayer . '/_' . $folder;
+            $candidates[] = $rLayer . '/' . $folder;
+        }
+        $engineLayers = function_exists('j0_self_chain') ? array_reverse(j0_self_chain($engineClean)) : [$engineClean];
+        foreach ($engineLayers as $eLayer) {
+            $candidates[] = $eLayer . '/_' . $folder;
+            $candidates[] = $eLayer . '/' . $folder;
+        }
 
         return array_values(array_unique($candidates));
     }
@@ -71,7 +76,7 @@ if (!function_exists('j0_config_json')) {
         if ($cleanName === '' || str_contains($cleanName, '..')) {
             return [];
         }
-        if (str_starts_with(basename($cleanName), '_')) {
+        if (str_starts_with(basename($cleanName), '_') || (function_exists('j0_has_disabled_tag') && j0_has_disabled_tag(basename($cleanName)))) {
             return [];
         }
 
@@ -104,7 +109,7 @@ if (!function_exists('j0_config_php')) {
         if ($cleanName === '' || str_contains($cleanName, '..')) {
             return null;
         }
-        if (str_starts_with(basename($cleanName), '_')) {
+        if (str_starts_with(basename($cleanName), '_') || (function_exists('j0_has_disabled_tag') && j0_has_disabled_tag(basename($cleanName)))) {
             return null;
         }
 

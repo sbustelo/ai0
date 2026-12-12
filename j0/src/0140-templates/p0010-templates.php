@@ -92,17 +92,16 @@ if (!function_exists('j0_render_client_templates')) {
         }
 
         $files = array_values(array_unique($files));
-        $seen = [];
-        $blocks = [];
+        $byId = [];
         foreach ($files as $file) {
             $compiled = j0_compile_client_template($file);
-            if ($compiled['id'] === '' || isset($seen[$compiled['id']])) {
+            if ($compiled['id'] === '') {
                 continue;
             }
-            $seen[$compiled['id']] = true;
-            $blocks[] = $compiled['html'];
+            unset($byId[$compiled['id']]);
+            $byId[$compiled['id']] = $compiled['html'];
         }
 
-        return implode("\n", $blocks);
+        return implode("\n", array_values($byId));
     }
 }

@@ -1,0 +1,88 @@
+@layer components {
+    .pintor-stage {
+        --sandbox-zoom: 8;
+        --cam-x: 0px;
+        --cam-y: 0px;
+        --stage-a: var(--ipax-this-surface-sunken);
+        --stage-b: var(--ipax-this-paper);
+        --sq: calc(1px * var(--sandbox-zoom));
+        flex: 1;
+        position: relative;
+        overflow: hidden;
+        background-color: var(--stage-a);
+        background-image:
+            linear-gradient(45deg, var(--stage-b) 25%, transparent 25%, transparent 75%, var(--stage-b) 75%, var(--stage-b)),
+            linear-gradient(45deg, var(--stage-b) 25%, transparent 25%, transparent 75%, var(--stage-b) 75%, var(--stage-b));
+        background-size: calc(var(--sq) * 2) calc(var(--sq) * 2);
+        background-position: 0 0, var(--sq) var(--sq);
+    }
+
+    .pintor-stage[data-stage-bg="mid"] {
+        --stage-a: color-mix(in srgb, var(--ipax-this-ink) 28%, var(--ipax-this-paper));
+        --stage-b: color-mix(in srgb, var(--ipax-this-ink) 36%, var(--ipax-this-paper));
+    }
+
+    .pintor-stage[data-stage-bg="light"] {
+        --stage-a: color-mix(in srgb, var(--ipax-this-ink) 12%, var(--ipax-this-paper));
+        --stage-b: color-mix(in srgb, var(--ipax-this-ink) 20%, var(--ipax-this-paper));
+    }
+
+    .pintor-camera {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 100%;
+        height: 100%;
+        transform: translate(calc(-50% + var(--cam-x)), calc(-50% + var(--cam-y)));
+    }
+
+    .pintor-ecosystem {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 0;
+        height: 0;
+        overflow: visible;
+    }
+
+    .pintor-axis {
+        position: absolute;
+        background: color-mix(in srgb, var(--ipax-this-accent) 45%, transparent);
+        pointer-events: none;
+    }
+
+    .pintor-axis--x {
+        width: 100vw;
+        height: 1px;
+        left: -50vw;
+        top: 0;
+    }
+
+    .pintor-axis--y {
+        height: 100vh;
+        width: 1px;
+        top: -50vh;
+        left: 0;
+    }
+
+    .pintor-wall-strip {
+        position: absolute;
+        bottom: 0;
+        left: calc(-24px * var(--sandbox-zoom));
+        display: flex;
+        pointer-events: none;
+        z-index: 1;
+    }
+
+    .pintor-wall-seg {
+        width: calc(16px * var(--sandbox-zoom));
+        height: calc(38px * var(--sandbox-zoom));
+        border: var(--ipax-this-border-width) solid var(--ipax-this-hairline);
+        background: color-mix(in srgb, var(--ipax-this-paper) 75%, transparent);
+    }
+
+    .pintor-wall-seg.is-painted {
+        background: color-mix(in srgb, var(--ipax-this-accent-fill) 55%, transparent);
+        border-color: var(--ipax-this-accent);
+    }
+}

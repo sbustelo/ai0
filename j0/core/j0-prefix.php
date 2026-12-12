@@ -2,6 +2,24 @@
 // PATH: j0/core/j0-prefix.php
 declare(strict_types=1);
 
+if (!function_exists('j0_has_disabled_tag')) {
+    /**
+     * Checks whether a filename or directory carries the standard --disabled tag.
+     */
+    function j0_has_disabled_tag(string $name): bool
+    {
+        $machine = explode(' ', $name, 2)[0];
+        $ext = pathinfo($machine, PATHINFO_EXTENSION);
+        $stem = $ext !== '' ? substr($machine, 0, -(strlen($ext) + 1)) : $machine;
+        $parts = explode('--', $stem, 2);
+        if (!isset($parts[1]) || $parts[1] === '') {
+            return false;
+        }
+        $tags = explode('-', strtolower($parts[1]));
+        return in_array('disabled', $tags, true);
+    }
+}
+
 if (!function_exists('j0_normalize_prefix_text')) {
     /**
      * Strips Unicode Variation Selector-16 (U+FE0F) so macOS APFS emoji filenames match consistently.
@@ -124,3 +142,4 @@ if (!function_exists('j0_classify_prefix')) {
 
 require_once __DIR__ . '/j0-parse-entry.php';
 require_once __DIR__ . '/j0-purge-rules.php';
+require_once __DIR__ . '/j0-self.php';

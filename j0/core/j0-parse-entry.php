@@ -75,10 +75,12 @@ if (!function_exists('j0_parse_entry')) {
             : [];
         $headInfo = j0_parse_entry_head($tagSplit[0]);
 
+        $tagDisabled = !$isHidden && $prefixMeta['state'] === 'active' && in_array('disabled', $tags, true);
+
         return [
             'raw'          => $name,
-            'state'        => $isHidden ? 'hidden' : $prefixMeta['state'],
-            'marker'       => $isHidden ? '.' : $marker,
+            'state'        => $isHidden ? 'hidden' : ($tagDisabled ? 'disabled' : $prefixMeta['state']),
+            'marker'       => $isHidden ? '.' : ($tagDisabled ? '--disabled' : $marker),
             'is_hidden'    => $isHidden,
             'is_separator' => $headInfo['is_separator'],
             'order'        => $headInfo['order'],

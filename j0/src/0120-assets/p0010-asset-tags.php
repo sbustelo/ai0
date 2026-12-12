@@ -2,6 +2,10 @@
 // PATH: j0/src/0120-assets/p0010-asset-tags.php
 declare(strict_types=1);
 
+if (!defined('J0_EXEC')) {
+    exit('Direct access forbidden.');
+}
+
 require_once dirname(__DIR__, 2) . '/core/j0-prefix.php';
 require_once dirname(__DIR__, 2) . '/core/j0-scan.php';
 
@@ -15,10 +19,8 @@ if (!function_exists('j0_asset_deps')) {
     function j0_asset_deps(?array $appendFiles = null): array
     {
         static $deps = [];
-        if ($appendFiles !== null) {
-            foreach ($appendFiles as $file) {
-                $deps[$file] = true;
-            }
+        foreach ((array) $appendFiles as $file) {
+            $deps[$file] = true;
         }
         return array_keys($deps);
     }
@@ -28,9 +30,7 @@ if (!function_exists('j0_asset_format_tag')) {
     function j0_asset_format_tag(string $href, string $ext): string
     {
         $esc = htmlspecialchars($href, ENT_QUOTES, 'UTF-8');
-        return $ext === 'css'
-            ? "<link rel=\"stylesheet\" href=\"{$esc}\">"
-            : "<script src=\"{$esc}\"></script>";
+        return $ext === 'css' ? "<link rel=\"stylesheet\" href=\"{$esc}\">" : "<script src=\"{$esc}\"></script>";
     }
 }
 
@@ -76,51 +76,48 @@ if (!function_exists('j0_asset_maybe_build')) {
      * @param array<int, string> $excludePaths
      * @param array<string, mixed> $buildOptions
      */
-    function j0_asset_maybe_build(
-        string|array $sources,
-        array $files,
-        string $rawOut,
-        string $minOut,
-        string $sigFile,
-        string $ext,
-        bool $debug,
-        bool $complete,
-        array $excludePaths,
-        array $buildOptions
-    ): void {
-        $sigEntries = [];
-        foreach ($files as $file) {
-            $sigEntries[] = $file . '|' . (int) @filemtime($file) . '|' . (int) @filesize($file);
-        }
-        $inputsHash = sha1(implode("\n", $sigEntries));
-        $minStat = is_file($minOut) ? ((int) @filemtime($minOut) . ':' . (int) @filesize($minOut)) : 'missing';
-        $cachedSig = is_file($sigFile) ? trim((string) @file_get_contents($sigFile)) : '';
-        $outParent = dirname($minOut);
+    function j0_asset_ensure_bundler(string $outParent): bool
+    {
         $canWrite = is_dir($outParent) ? is_writable($outParent) : is_writable(dirname($outParent));
-        $needsBuild = $complete && ($files !== []) && (!is_file($minOut) || ($debug && !is_file($rawOut)) || $cachedSig !== $inputsHash . '@' . $minStat);
-        if (!$needsBuild || !$canWrite) {
-            return;
+        if (!$canWrite) {
+            return false;
         }
         if (!is_dir($outParent)) {
             @mkdir($outParent, 0775, true);
         }
-        if (!function_exists('j0_build_bundle')) {
-            $bundlerFile = dirname(__DIR__) . '/0190-bundler/p0040-build.php';
-            if (is_file($bundlerFile)) {
-                require_once $bundlerFile;
-            }
+        $bundlerFile = dirname(__DIR__) . '/0190-bundler/p0040-build.php';
+        if (!function_exists('j0_build_bundle') && is_file($bundlerFile)) {
+            require_once $bundlerFile;
         }
-        if (!function_exists('j0_build_bundle')) {
+        return function_exists('j0_build_bundle');
+    }
+
+    /**
+     * @param string|array<int, string> $sources
+     * @param array<int, string> $files
+     * @param array<int, string> $excludePaths
+     * @param array<string, mixed> $buildOptions
+     */
+    function j0_asset_maybe_build(string|array $sources, array $files, string $rawOut, string $minOut, string $sigFile, string $ext, bool $debug, bool $complete, array $excludePaths, array $buildOptions): void
+    {
+        if (!$complete || $files === []) {
             return;
         }
-        $isDistDir = strtolower(basename($outParent)) === 'dist';
-        $defaultBackup = !($isDistDir || (function_exists('j0_is_temp_path') && j0_is_temp_path($rawOut)));
-        $validSources = array_values(array_filter((array) $sources, static fn($s): bool => is_string($s) && trim($s) !== ''));
-        $buildRes = j0_build_bundle(array_merge([
-            'sources' => $validSources, 'out_file' => $rawOut, 'ext' => $ext,
-            'minify' => true, 'backup' => $defaultBackup, 'exclude' => $excludePaths,
-        ], $buildOptions));
-        if (!empty($buildRes['ok'])) {
+        $entries = array_map(static fn(string $f): string => $f . '|' . (int) @filemtime($f) . '|' . (int) @filesize($f), $files);
+        $inputsHash = sha1(implode("\n", $entries));
+        $minStat = is_file($minOut) ? ((int) @filemtime($minOut) . ':' . (int) @filesize($minOut)) : 'missing';
+        $cachedSig = is_file($sigFile) ? trim((string) @file_get_contents($sigFile)) : '';
+        if (is_file($minOut) && (!$debug || is_file($rawOut)) && $cachedSig === $inputsHash . '@' . $minStat) {
+            return;
+        }
+        $outParent = dirname($minOut);
+        if (!j0_asset_ensure_bundler($outParent)) {
+            return;
+        }
+        $defaultBackup = !(strtolower(basename($outParent)) === 'dist' || (function_exists('j0_is_temp_path') && j0_is_temp_path($rawOut)));
+        $valid = array_values(array_filter((array) $sources, static fn($s): bool => is_string($s) && trim($s) !== ''));
+        $res = j0_build_bundle(array_merge(['sources' => $valid, 'out_file' => $rawOut, 'ext' => $ext, 'minify' => true, 'backup' => $defaultBackup, 'exclude' => $excludePaths], $buildOptions));
+        if (!empty($res['ok'])) {
             clearstatcache(true, $minOut);
             clearstatcache(true, $rawOut);
             $builtStat = is_file($minOut) ? ((int) @filemtime($minOut) . ':' . (int) @filesize($minOut)) : 'missing';
@@ -154,14 +151,8 @@ if (!function_exists('j0_asset_tags')) {
      * @param string|array<int, string> $sources
      * @param array<string, mixed> $buildOptions
      */
-    function j0_asset_tags(
-        string|array $sources,
-        string $outBase,
-        string $webBase,
-        string $ext,
-        bool $debug = false,
-        array $buildOptions = []
-    ): string {
+    function j0_asset_tags(string|array $sources, string $outBase, string $webBase, string $ext, bool $debug = false, array $buildOptions = []): string
+    {
         $bs = chr(92);
         $extClean = strtolower(ltrim($ext, '.'));
         $outClean = str_replace($bs, '/', $outBase);

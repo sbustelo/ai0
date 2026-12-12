@@ -1,0 +1,51 @@
+import { createWorld } from '../harness.mjs';
+
+export const FLAT_FILES = [
+    'j0005-vfs-errors.js',
+    'j0007-vfs-path.js',
+    'j0008-vfs-codec.js',
+    'j0009-vfs-listing.js',
+    'j0011-vfs-flat-core.js',
+    'j0012-vfs-flat-mutate.js',
+    'j0013-vfs-flat.js'
+];
+
+export const MEMORY_FILES = [...FLAT_FILES, 'j0014-vfs-memory.js'];
+export const flatWorld = () => createWorld({ only: FLAT_FILES });
+export const memoryWorld = () => createWorld({ only: MEMORY_FILES });
+
+export const ROUTER_FILES = [
+    ...MEMORY_FILES,
+    'j0006-vfs-hash.js',
+    'j0010-vfs-core.js',
+    'j0015-vfs-events.js',
+    'j0016-vfs-registry.js',
+    'j0017-vfs-ops.js',
+    'j0019-vfs-ready.js'
+];
+
+// QA is on so the bus validates every payload against its schema, like a dev build.
+export function routerWorld() {
+    const world = createWorld({ only: ROUTER_FILES });
+    world.j0.QA = true;
+    return world;
+}
+
+export function recordEvents(world) {
+    const log = [];
+    ['mounted', 'unmounted', 'changed', 'storage-error', 'quota-exceeded'].forEach((name) => {
+        world.j0.bus.on('j0:vfs:' + name, (payload) => log.push([name, payload]));
+    });
+    return { log, take: () => log.splice(0) };
+}
+
+// A bare text-only medium (no rev, no mtime): misses return undefined and paths() is an iterator.
+export function plainMedium() {
+    const files = new Map();
+    return {
+        get: (path) => files.get(path),
+        put: (path, rec) => { files.set(path, rec); },
+        del: (path) => { files.delete(path); },
+        paths: () => files.keys()
+    };
+}

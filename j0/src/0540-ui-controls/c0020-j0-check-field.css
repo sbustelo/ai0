@@ -1,0 +1,75 @@
+/* PATH: j0/src/0540-ui-controls/c0020-j0-check-field.css */
+/* Checkbox field: label, helper text and validity message around a native checkbox. Reads ONLY --ipax-this-*, --ipax-pt-*, --ipax-font-*. */
+/* Root keys (data-ipax on .j0-check-field): label:start, label:hidden, size:sm, size:lg, validity:error, validity:warning, access:readonly, required:on. */
+/* validity needs a status group class on the root (use-accent-bad or use-accent-warn), so the status color arrives as --ipax-this-accent. */
+
+@layer components {
+    .j0-check-field {
+        position: relative;
+        display: grid;
+        gap: var(--ipax-this-space-1);
+        color: var(--ipax-this-ink);
+        font-family: var(--ipax-font-ui);
+        font-size: var(--ipax-pt-10);
+    }
+
+    .j0-check-row {
+        display: inline-flex;
+        align-items: center;
+        justify-self: start;
+        gap: var(--ipax-this-space-2);
+        cursor: pointer;
+    }
+
+    .j0-check-field[data-ipax~="label:start"] .j0-check-row {
+        flex-direction: row-reverse;
+    }
+
+    .j0-check-field[data-ipax~="label:hidden"] .j0-check-text {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    .j0-check-field[data-ipax~="size:sm"] {
+        font-size: var(--ipax-pt-9);
+    }
+
+    .j0-check-field[data-ipax~="size:lg"] {
+        font-size: var(--ipax-pt-11);
+    }
+
+    .j0-check-field[data-ipax~="required:on"] .j0-check-text::after {
+        content: " *";
+        color: var(--ipax-this-accent);
+    }
+
+    .j0-check-field[data-ipax~="access:readonly"] .j0-check-row {
+        color: var(--ipax-this-muted);
+        pointer-events: none;
+    }
+
+    .j0-help {
+        color: var(--ipax-this-muted);
+        font-size: var(--ipax-pt-9);
+    }
+
+    .j0-validity-message {
+        display: none;
+        color: var(--ipax-this-accent);
+        font-size: var(--ipax-pt-9);
+    }
+
+    .j0-check-field[data-ipax~="validity:error"] .j0-validity-message,
+    .j0-check-field[data-ipax~="validity:warning"] .j0-validity-message {
+        display: block;
+    }
+
+    .j0-check-field[data-ipax~="validity:error"] input[type="checkbox"],
+    .j0-check-field[data-ipax~="validity:warning"] input[type="checkbox"] {
+        border-color: var(--ipax-this-accent);
+    }
+}

@@ -1,4 +1,3 @@
-// PATH: j0/src/0550-ui-tree/j0010-selection-model.js
 (function () {
     'use strict';
 
@@ -52,34 +51,7 @@
         });
     }
 
-    function getBranchState(st, id) {
-        const leaves = [];
-        collectLeaves(st, id, leaves);
-        let eligible = 0;
-        let checked = 0;
-        let hidden = 0;
-
-        leaves.forEach(function (leaf) {
-            if (!isVisible(st, leaf.id)) {
-                hidden++;
-            }
-            if (isDetached(st, leaf.id)) {
-                return;
-            }
-            eligible++;
-            if (st.intent.get(leaf.id)) {
-                checked++;
-            }
-        });
-
-        if (eligible === 0) {
-            return { checked: false, indeterminate: false, hiddenCount: hidden };
-        }
-        const allChecked = checked === eligible;
-        return { checked: allChecked, indeterminate: !allChecked && checked > 0, hiddenCount: hidden };
-    }
-
-    function toggleNode(st, id, checked) {
+    function toggleNode(st, policy, id, checked) {
         const node = st.nodes.get(id);
         if (!node) {
             return;
@@ -88,13 +60,7 @@
             (isDetached(st, id) ? st.overrides : st.intent).set(id, Boolean(checked));
             return;
         }
-        const leaves = [];
-        collectLeaves(st, id, leaves);
-        leaves.forEach(function (leaf) {
-            if (isVisible(st, leaf.id) && !isDetached(st, leaf.id)) {
-                st.intent.set(leaf.id, Boolean(checked));
-            }
-        });
+        policy.toggleBranch(id, checked);
     }
 
     function setRuleBlocked(st, ruleTag, blocked) {
@@ -130,14 +96,17 @@
         return counts;
     }
 
-    function createSelectionModel(config) {
+    function createState(config) {
         const st = {
             nodes: new Map(),
             rootIds: [],
             activeRules: new Set(Array.isArray(config.activeRules) ? config.activeRules : []),
             intent: new Map(),
             overrides: new Map(),
-            visibleIds: null
+            visibleIds: null,
+            propagation: 'cascade',
+            own: new Map(),
+            mixed: new Map()
         };
         indexTree(Array.isArray(config.items) ? config.items : [], null, st.nodes, st.rootIds);
         st.nodes.forEach(function (node) {
@@ -145,19 +114,41 @@
                 st.intent.set(node.id, config.defaultChecked !== false);
             }
         });
+        return st;
+    }
+
+    function buildApi(st, policy) {
         return {
             nodes: st.nodes,
             rootIds: st.rootIds,
             isDetached: function (id) { return isDetached(st, id); },
             isVisible: function (id) { return isVisible(st, id); },
             isLeafChecked: function (id) { return isLeafChecked(st, id); },
-            getBranchState: function (id) { return getBranchState(st, id); },
-            toggleNode: function (id, checked) { toggleNode(st, id, checked); },
+            getBranchState: policy.getBranchState,
+            toggleNode: function (id, checked) { toggleNode(st, policy, id, checked); },
             setRuleBlocked: function (tag, blocked) { setRuleBlocked(st, tag, blocked); },
             setVisibleIds: function (setOrNull) { st.visibleIds = setOrNull; },
             getEffectiveLeaves: function () { return getEffectiveLeaves(st); },
-            getBlockedCounts: function () { return getBlockedCounts(st); }
+            getBlockedCounts: function () { return getBlockedCounts(st); },
+            setPropagation: policy.setPropagation,
+            getPropagation: function () { return st.propagation; },
+            setMixed: policy.setMixed,
+            getSelectedIds: policy.getSelectedIds
         };
+    }
+
+    function createSelectionModel(config) {
+        const st = createState(config);
+        const policy = globalThis.j0.createBranchPolicy(st, {
+            collectLeaves: collectLeaves,
+            isDetached: isDetached,
+            isVisible: isVisible,
+            isLeafChecked: isLeafChecked
+        });
+        if (config.propagation !== undefined) {
+            policy.setPropagation(config.propagation);
+        }
+        return buildApi(st, policy);
     }
 
     globalThis.j0 = globalThis.j0 || {};

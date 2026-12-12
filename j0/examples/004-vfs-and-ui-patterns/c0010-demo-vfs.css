@@ -1,0 +1,112 @@
+/* PATH: j0/examples/004-vfs-and-ui-patterns/c0010-demo-vfs.css */
+@layer components {
+    body {
+        margin: 0;
+        padding: 28px 20px 48px;
+        background: var(--ipax-this-paper);
+        color: var(--ipax-this-ink);
+        font-family: var(--ipax-font-ui);
+        font-size: 14px;
+        line-height: var(--ipax-0-line-height);
+    }
+
+    .demo-shell {
+        max-width: 820px;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+    }
+
+    .demo-card {
+        background: var(--ipax-this-tint);
+        border: var(--ipax-this-border-width) solid var(--ipax-this-hairline);
+        border-radius: var(--ipax-this-radius-window);
+        padding: 16px 18px;
+    }
+
+    .demo-card h1 {
+        margin: 0 0 8px;
+        font-size: 20px;
+    }
+
+    .demo-card h2 {
+        margin: 0 0 6px;
+        font-size: 15px;
+    }
+
+    .demo-help {
+        margin: 0 0 10px;
+        color: var(--ipax-this-muted);
+        font-size: 13px;
+    }
+
+    .demo-help:last-child {
+        margin-bottom: 0;
+    }
+
+    .demo-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .demo-footer {
+        padding-top: 8px;
+        color: var(--ipax-this-muted);
+        font-size: 12.5px;
+    }
+
+    .demo-footer a {
+        color: inherit;
+    }
+
+    button {
+        padding: var(--ipax-this-space-2) var(--ipax-this-space-3);
+        border-radius: var(--ipax-this-radius-control);
+        border: var(--ipax-this-border-width) solid var(--ipax-this-control-border);
+        background: var(--ipax-this-surface-raised);
+        color: var(--ipax-this-ink);
+        font: inherit;
+        font-size: 13px;
+        cursor: pointer;
+    }
+
+    button:hover {
+        border-color: var(--ipax-this-accent);
+    }
+
+    button.j0ui-active {
+        background: var(--ipax-this-active-bg);
+        border-color: var(--ipax-this-active-bg);
+        color: var(--ipax-this-active-ink);
+    }
+
+    input[type="number"] {
+        padding: 5px 8px;
+        border-radius: var(--ipax-this-radius-control);
+        border: var(--ipax-this-border-width) solid var(--ipax-this-control-border);
+        background: var(--ipax-this-field-bg);
+        color: var(--ipax-this-field-ink);
+        font-family: var(--ipax-font-mono);
+    }
+
+    [data-j0-tab-group] {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 12px;
+    }
+
+    [data-j0-panel] {
+        padding: 12px;
+        border-radius: var(--ipax-this-radius-control);
+        background: var(--ipax-this-paper);
+        border: var(--ipax-this-border-width) solid var(--ipax-this-hairline);
+    }
+
+    [data-j0-panel]:not(.j0ui-active),
+    [data-j0-hidden="true"] {
+        display: none;
+    }
+}

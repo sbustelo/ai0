@@ -2,14 +2,55 @@
 // PATH: j0/core/j0-locate-text.php
 declare(strict_types=1);
 
+if (!defined('J0_EXEC')) {
+    exit('Direct access forbidden.');
+}
+
 if (!function_exists('j0_locate')) {
     require_once __DIR__ . '/j0-locate.php';
+}
+require_once __DIR__ . '/j0-locate-ssr.php';
+
+if (!function_exists('j0_compile_ssr_html')) {
+    function j0_compile_ssr_html(string $raw, string $ext): string
+    {
+        if ($ext === 'svg') {
+            return trim((string) preg_replace('/^\s*<\?xml[^?]*\?>\s*/i', '', $raw));
+        }
+        $html = (string) preg_replace('/<j0-ifjs>[\s\S]*?<\/j0-ifjs>/i', '', $raw);
+        $html = str_ireplace(['<j0-ifphp>', '</j0-ifphp>'], '', $html);
+        $html = (string) preg_replace('/data-php-action=["\'](.*?)["\']/i', 'action="$1" method="POST"', $html);
+        $html = (string) preg_replace('/\s+data-j0-meta=([\'"]).*?\1/s', '', $html);
+        return j0_resolve_text_macros($html);
+    }
 }
 
 if (!function_exists('j0_text')) {
     /**
      * Text / Template ("What"): reads and renders an HTML template, inline SVG, or JSON resource.
      *
+     * @param array<string, mixed> $vars
+     * @param array{deep?: bool, cache?: bool} $options
+     */
+    /** @param array<string, mixed> $vars */
+    function j0_text_from_manifest(string $clean, array $vars): mixed
+    {
+        if (!defined('J0_MODE') || J0_MODE === 'dev' || !defined('J0_PROTECTED_PATH')) {
+            return null;
+        }
+        static $manifest = null;
+        if ($manifest === null) {
+            $mFile = rtrim((string) J0_PROTECTED_PATH, '/\\') . '/_j0manifest.php';
+            $manifest = is_file($mFile) ? (@include $mFile ?: []) : [];
+        }
+        if (!isset($manifest['tangible'][$clean])) {
+            return null;
+        }
+        $compiled = $manifest['tangible'][$clean];
+        return is_string($compiled) ? j0_interpolate_text($compiled, $vars) : $compiled;
+    }
+
+    /**
      * @param array<string, mixed> $vars
      * @param array{deep?: bool, cache?: bool} $options
      */
@@ -20,20 +61,10 @@ if (!function_exists('j0_text')) {
         if ($clean === '') {
             return '';
         }
-
-        $isDev = !defined('J0_MODE') || J0_MODE === 'dev';
-        if (!$isDev && defined('J0_PROTECTED_PATH')) {
-            static $manifest = null;
-            if ($manifest === null) {
-                $mFile = rtrim((string) J0_PROTECTED_PATH, '/\\') . '/_j0manifest.php';
-                $manifest = is_file($mFile) ? (@include $mFile ?: []) : [];
-            }
-            if (isset($manifest['tangible'][$clean])) {
-                $compiled = $manifest['tangible'][$clean];
-                return is_string($compiled) ? j0_interpolate_text($compiled, $vars) : $compiled;
-            }
+        $fromManifest = j0_text_from_manifest($clean, $vars);
+        if ($fromManifest !== null) {
+            return $fromManifest;
         }
-
         $hit = j0_locate($clean, 'tpl', $options);
         if ($hit === null) {
             return '';
@@ -47,20 +78,11 @@ if (!function_exists('j0_text')) {
         }
 
         if (!isset($tplCache[$absPath])) {
-            $raw = (string) file_get_contents($absPath);
-            if ($ext === 'svg') {
-                $raw = (string) preg_replace('/^\s*<\?xml[^?]*\?>\s*/i', '', $raw);
-                $tplCache[$absPath] = trim($raw);
-            } else {
-                $html = (string) preg_replace('/<j0-ifjs>[\s\S]*?<\/j0-ifjs>/i', '', $raw);
-                $html = str_ireplace(['<j0-ifphp>', '</j0-ifphp>'], '', $html);
-                $html = (string) preg_replace('/data-php-action=["\'](.*?)["\']/i', 'action="$1" method="POST"', $html);
-                $html = (string) preg_replace('/\s+data-j0-meta=([\'"]).*?\1/s', '', $html);
-                $tplCache[$absPath] = j0_resolve_text_macros($html);
-            }
+            $tplCache[$absPath] = j0_compile_ssr_html((string) file_get_contents($absPath), $ext);
         }
 
-        return j0_interpolate_text($tplCache[$absPath], $vars);
+        $baseDir = rtrim(str_replace(chr(92), '/', dirname($absPath)), '/');
+        return j0_render_ssr_template($tplCache[$absPath], $vars, $baseDir);
     }
 }
 
@@ -112,21 +134,3 @@ if (!function_exists('j0_resolve_text_macros')) {
     }
 }
 
-if (!function_exists('j0_interpolate_text')) {
-    /** @param array<string, mixed> $vars */
-    function j0_interpolate_text(string $tpl, array $vars): string
-    {
-        $out = $tpl;
-        foreach ($vars as $key => $val) {
-            if (is_scalar($val) || $val === null) {
-                $out = str_replace('{{{' . $key . '}}}', (string) $val, $out);
-            }
-        }
-        foreach ($vars as $key => $val) {
-            if (is_scalar($val) || $val === null) {
-                $out = str_replace('{{' . $key . '}}', htmlspecialchars((string) $val, ENT_QUOTES, 'UTF-8'), $out);
-            }
-        }
-        return (string) preg_replace('/\{\{\s*[a-zA-Z0-9_.-]+\s*\}\}/', '', $out);
-    }
-}

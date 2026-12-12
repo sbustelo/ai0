@@ -1,112 +1,124 @@
-// PATH: j0/src/0510-ui-menus/j0005-j0-dropdowns.js
 (function () {
     'use strict';
 
     const root = typeof globalThis !== 'undefined' ? globalThis : {};
-    if (typeof document === 'undefined') {
+    if (typeof document === 'undefined' || !root.j0 || !root.j0.bus) {
         return;
     }
 
-    root.j0 = root.j0 || {};
-    root.j0.ui = root.j0.ui || {};
+    const j0 = root.j0;
+    const OPTION_SEL = '[data-j0-dropdown-option]';
+    let wasOpenOnCapture = false;
 
-    let activeDropdownTrigger = null;
-    let activeDropdownMenu = null;
-
-    function closeActiveDropdown() {
-        if (activeDropdownMenu) {
-            activeDropdownMenu.setAttribute('data-j0-hidden', 'true');
-        }
-        if (activeDropdownTrigger) {
-            activeDropdownTrigger.setAttribute('aria-expanded', 'false');
-        }
-        activeDropdownTrigger = null;
-        activeDropdownMenu = null;
+    function panelFor(trigger) {
+        const key = trigger.getAttribute('data-j0-dropdown-trigger') || '';
+        return key ? document.querySelector('[data-j0-dropdown-menu="' + key + '"]') : null;
     }
 
-    function openDropdown(triggerEl, menuEl) {
-        if (activeDropdownMenu && activeDropdownMenu !== menuEl) {
-            closeActiveDropdown();
-        }
-        if (menuEl.parentNode !== document.body) {
-            document.body.appendChild(menuEl);
-        }
-        const tRect = triggerEl.getBoundingClientRect();
-        menuEl.style.minWidth = Math.max(260, Math.round(tRect.width)) + 'px';
-        menuEl.setAttribute('data-j0-hidden', 'false');
-        triggerEl.setAttribute('aria-expanded', 'true');
-
-        const mRect = menuEl.getBoundingClientRect();
-        const vw = root.innerWidth || document.documentElement.clientWidth;
-        const vh = root.innerHeight || document.documentElement.clientHeight;
-
-        let left = tRect.left;
-        if (left + mRect.width > vw - 8) {
-            left = Math.max(8, vw - mRect.width - 8);
-        }
-        let top = tRect.bottom + 4;
-        if (top + mRect.height > vh - 8 && tRect.top - mRect.height - 4 > 8) {
-            top = tRect.top - mRect.height - 4;
-        }
-
-        menuEl.style.left = Math.round(left) + 'px';
-        menuEl.style.top = Math.round(top) + 'px';
-        activeDropdownTrigger = triggerEl;
-        activeDropdownMenu = menuEl;
+    function triggerFor(panel) {
+        const key = panel.getAttribute('data-j0-dropdown-menu') || '';
+        return key ? document.querySelector('[data-j0-dropdown-trigger="' + key + '"]') : null;
     }
 
-    function toggleDropdownFromTrigger(ddTrigger, event) {
+    function isOpen(panel) {
+        return Boolean(panel) && panel.getAttribute('data-j0-floater') === 'open';
+    }
+
+    function setSelected(option, on) {
+        option.setAttribute('aria-selected', on ? 'true' : 'false');
+        option.setAttribute('data-j0-selected', on ? 'true' : 'false');
+    }
+
+    function selectedOptions(panel) {
+        return Array.from(panel.querySelectorAll(OPTION_SEL)).filter(function (option) {
+            return option.getAttribute('data-j0-selected') === 'true';
+        });
+    }
+
+    function ensureAria(trigger, panel) {
+        if (!trigger.getAttribute('aria-haspopup')) {
+            trigger.setAttribute('aria-haspopup', 'listbox');
+        }
+        if (!panel.getAttribute('role')) {
+            panel.setAttribute('role', 'listbox');
+        }
+        panel.querySelectorAll(OPTION_SEL).forEach(function (option) {
+            option.setAttribute('role', 'option');
+            setSelected(option, option.getAttribute('data-j0-selected') === 'true');
+        });
+    }
+
+    function optionText(option) {
+        const label = option.querySelector('.j0-dropdown-label');
+        return (label || option).textContent.trim();
+    }
+
+    function syncLabel(trigger, panel) {
+        const label = trigger ? trigger.querySelector('.j0-dropdown-label') : null;
+        if (!label || !trigger.hasAttribute('data-j0-dropdown-sync')) {
+            return;
+        }
+        const texts = selectedOptions(panel).map(optionText);
+        const placeholder = trigger.getAttribute('data-j0-placeholder') || '';
+        label.textContent = texts.length > 0 ? texts.join(', ') : placeholder;
+    }
+
+    function onTrigger(event, trigger) {
         event.preventDefault();
-        event.stopPropagation();
-        const ddId = ddTrigger.getAttribute('data-j0-dropdown-trigger') || '';
-        const ddMenu = document.querySelector('[data-j0-dropdown-menu="' + ddId + '"]');
-        if (!ddMenu) {
+        if (trigger.getAttribute('aria-disabled') === 'true') {
             return;
         }
-        const isOpen = activeDropdownMenu === ddMenu && ddMenu.getAttribute('data-j0-hidden') === 'false';
-        if (isOpen) {
-            closeActiveDropdown();
+        const panel = panelFor(trigger);
+        if (!panel) {
             return;
         }
-        openDropdown(ddTrigger, ddMenu);
+        if (wasOpenOnCapture) {
+            j0.ui.floatCloseAll();
+            return;
+        }
+        ensureAria(trigger, panel);
+        j0.ui.floatOpen(trigger, panel);
     }
 
-    function selectDropdownOption(ddOption) {
-        const val = ddOption.getAttribute('data-j0-value') || '';
-        const href = ddOption.getAttribute('data-j0-href') || '';
-        const menuWrap = ddOption.closest('[data-j0-dropdown-menu]');
-        const ddId = menuWrap ? (menuWrap.getAttribute('data-j0-dropdown-menu') || '') : '';
-        closeActiveDropdown();
-        if (root.j0 && root.j0.bus && typeof root.j0.bus.emit === 'function') {
-            root.j0.bus.emit('j0:dropdown:change', { id: ddId, value: val, href: href });
+    function onOption(option) {
+        const panel = option.closest('[data-j0-dropdown-menu]');
+        if (!panel || option.getAttribute('aria-disabled') === 'true') {
+            return;
         }
-        if (href !== '') {
-            root.location.href = href;
+        const multi = panel.getAttribute('aria-multiselectable') === 'true';
+        panel.querySelectorAll(OPTION_SEL).forEach(function (el) {
+            if (multi && el === option) {
+                setSelected(el, el.getAttribute('data-j0-selected') !== 'true');
+            } else if (!multi) {
+                setSelected(el, el === option);
+            }
+        });
+        syncLabel(triggerFor(panel), panel);
+        j0.bus.emit('j0:dropdown:change', {
+            id: panel.getAttribute('data-j0-dropdown-menu') || '',
+            value: option.getAttribute('data-j0-value') || '',
+            href: option.getAttribute('data-j0-href') || '',
+            values: selectedOptions(panel).map(function (el) {
+                return el.getAttribute('data-j0-value') || '';
+            })
+        });
+        if (!multi) {
+            j0.ui.floatCloseAll();
         }
     }
 
-    function handleClick(event) {
-        const ddTrigger = event.target.closest('[data-j0-dropdown-trigger]');
-        if (ddTrigger) {
-            toggleDropdownFromTrigger(ddTrigger, event);
-            return true;
-        }
-        const ddOption = event.target.closest('[data-j0-dropdown-option]');
-        if (ddOption) {
-            selectDropdownOption(ddOption);
-            return true;
-        }
-        const outsideMenu = activeDropdownMenu && !activeDropdownMenu.contains(event.target);
-        const outsideTrigger = !activeDropdownTrigger || !activeDropdownTrigger.contains(event.target);
-        if (outsideMenu && outsideTrigger) {
-            closeActiveDropdown();
-        }
-        return false;
-    }
+    document.addEventListener('click', function (event) {
+        const trigger = event.target.closest('[data-j0-dropdown-trigger]');
+        wasOpenOnCapture = trigger ? isOpen(panelFor(trigger)) : false;
+    }, true);
 
-    root.addEventListener('resize', closeActiveDropdown);
-    root.j0.ui._dropdowns = {
-        close: closeActiveDropdown,
-        handleClick: handleClick
-    };
+    document.addEventListener('click', function (event) {
+        const trigger = event.target.closest('[data-j0-dropdown-trigger]');
+        const option = event.target.closest(OPTION_SEL);
+        if (trigger) {
+            onTrigger(event, trigger);
+        } else if (option) {
+            onOption(option);
+        }
+    });
 })();

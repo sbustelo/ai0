@@ -13,18 +13,8 @@ if (!function_exists('j0_scan_accept_entry')) {
      */
     function j0_scan_accept_entry(SplFileInfo $current, array $ignorePrefixes, array &$visitedReal): bool
     {
-        $name = $current->getFilename();
-        foreach ($ignorePrefixes as $prefix) {
-            if ($prefix !== '' && str_starts_with($name, $prefix)) {
-                return false;
-            }
-        }
-        if (defined('J0_SIMULATE_CORE') && J0_SIMULATE_CORE === true) {
-            foreach (['plus', 'pro', 'god'] as $tier) {
-                if (stripos($name, '--' . $tier) !== false) {
-                    return false;
-                }
-            }
+        if (j0_scan_is_excluded_name($current->getFilename(), $ignorePrefixes)) {
+            return false;
         }
         if ($current->isDir()) {
             $real = $current->getRealPath();
@@ -34,6 +24,25 @@ if (!function_exists('j0_scan_accept_entry')) {
             $visitedReal[$real] = true;
         }
         return true;
+    }
+}
+
+if (!function_exists('j0_scan_is_excluded_name')) {
+    /** @param array<int, string> $ignorePrefixes */
+    function j0_scan_is_excluded_name(string $name, array $ignorePrefixes): bool
+    {
+        foreach ($ignorePrefixes as $prefix) {
+            if ($prefix !== '' && str_starts_with($name, $prefix)) {
+                return true;
+            }
+        }
+        if (function_exists('j0_has_disabled_tag') && j0_has_disabled_tag($name)) {
+            return true;
+        }
+        if (defined('J0_SIMULATE_CORE') && J0_SIMULATE_CORE === true) {
+            return preg_match('/--(?:plus|pro|god)/i', $name) === 1;
+        }
+        return false;
     }
 }
 

@@ -1,6 +1,10 @@
 /* PATH: j0/src/0520-ui-windows/c0020-j0-window-sheet.css */
 /* Window Sheet — Modal overlay scoped to a single j0-window */
 
+[data-j0-sheet-host] {
+    position: relative;
+}
+
 .j0ui-window-sheet {
     position: absolute;
     inset: 0;
@@ -118,4 +122,52 @@ j0-window.has-modal-overlay .j0ui-resizer {
 .j0ui-window-sheet-footer .j0ui-btn--ghost:hover {
     color: var(--ipax-this-ink);
     background: color-mix(in srgb, var(--ipax-this-ink) 10%, transparent);
+}
+
+.j0ui-window-sheet[data-j0-placement="top"] {
+    align-items: flex-start;
+    justify-content: center;
+    padding: 0 var(--ipax-this-space-3) var(--ipax-this-space-3);
+}
+
+.j0ui-window-sheet[data-j0-placement="top"] .j0ui-window-sheet-inner {
+    max-width: 100%;
+    max-height: 88%;
+    text-align: left;
+    align-items: stretch;
+    gap: 0;
+    overflow: hidden;
+    background: var(--ipax-this-surface-raised);
+    border: var(--ipax-this-border-width) solid var(--ipax-this-hairline);
+    border-top: 0;
+    border-radius: 0 0 var(--ipax-this-radius-window) var(--ipax-this-radius-window);
+    animation: j0ui-sheet-drop 0.18s ease;
+}
+
+.j0ui-window-sheet[data-j0-placement="top"] .j0ui-window-sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ipax-this-space-2);
+    padding: var(--ipax-this-space-2) var(--ipax-this-space-3);
+    border-bottom: var(--ipax-this-border-width) solid var(--ipax-this-hairline);
+}
+
+.j0ui-window-sheet[data-j0-placement="top"] .j0ui-window-sheet-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: var(--ipax-this-space-3);
+    color: var(--ipax-this-ink);
+}
+
+.j0ui-window-sheet .j0ui-window-sheet-body j0-pane {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+
+@keyframes j0ui-sheet-drop {
+    from { transform: translateY(-100%); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
 }

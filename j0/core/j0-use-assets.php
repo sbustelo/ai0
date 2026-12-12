@@ -2,8 +2,37 @@
 // PATH: j0/core/j0-use-assets.php
 declare(strict_types=1);
 
+if (!defined('J0_EXEC')) {
+    exit('Direct access forbidden.');
+}
+
 if (!function_exists('j0_discover_domains')) {
     require_once __DIR__ . '/j0-use.php';
+}
+if (!function_exists('j0_strip_order_prefix')) {
+    require_once __DIR__ . '/j0-parse-entry.php';
+}
+
+if (!function_exists('j0_build_asset_map')) {
+    /**
+     * @param array<int, string> $scanRoots
+     * @return array<string, string>
+     */
+    function j0_build_asset_map(array $scanRoots): array
+    {
+        $map = [];
+        foreach ($scanRoots as $scanDir) {
+            foreach (j0_scan_files($scanDir, [], ['_', '.']) as $absFile) {
+                $base = basename($absFile);
+                $map[$base] ??= $absFile;
+                $logical = j0_strip_order_prefix($base);
+                if ($logical !== '' && $logical !== $base) {
+                    $map[$logical] ??= $absFile;
+                }
+            }
+        }
+        return $map;
+    }
 }
 
 if (!function_exists('j0_asset_path')) {
@@ -26,20 +55,12 @@ if (!function_exists('j0_asset_path')) {
             return $direct;
         }
 
-        if ($assetMap === null || $indexedRoot !== $root) {
-            $map = [];
-            foreach (j0_scan_files($root, [], ['_', '.']) as $absFile) {
-                $base = basename($absFile);
-                if (!isset($map[$base])) {
-                    $map[$base] = $absFile;
-                }
-                $logical = preg_replace('/^[a-z]?\d+-/', '', $base);
-                if (is_string($logical) && $logical !== '' && !isset($map[$logical])) {
-                    $map[$logical] = $absFile;
-                }
-            }
-            $indexedRoot = $root;
-            $assetMap = $map;
+        $extraLayers = function_exists('j0_src_layers') ? j0_src_layers() : [];
+        $simFlag = (defined('J0_SIMULATE_CORE') && J0_SIMULATE_CORE === true) ? '1' : '0';
+        $cacheKey = $root . '|' . $simFlag . '|' . implode('|', $extraLayers);
+        if ($assetMap === null || $indexedRoot !== $cacheKey) {
+            $indexedRoot = $cacheKey;
+            $assetMap = j0_build_asset_map(array_merge(array_reverse($extraLayers), [$root]));
         }
 
         return $assetMap[$cleanKey] ?? null;
@@ -58,8 +79,21 @@ if (!function_exists('j0_asset_dir')) {
         }
 
         $domains = j0_discover_domains();
-        if (isset($domains[$cleanKey][0]) && is_dir($domains[$cleanKey][0])) {
-            return $domains[$cleanKey][0];
+        if (!empty($domains[$cleanKey])) {
+            $pool = $domains[$cleanKey];
+            if (!str_contains($cleanKey, '--')) {
+                $baseOnly = array_values(array_filter(
+                    $pool,
+                    static fn(string $dir): bool => !str_contains(basename($dir), '--')
+                ));
+                if ($baseOnly !== []) {
+                    $pool = $baseOnly;
+                }
+            }
+            $top = end($pool);
+            if (is_string($top) && is_dir($top)) {
+                return $top;
+            }
         }
 
         $root = j0_root();

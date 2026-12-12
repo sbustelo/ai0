@@ -2,8 +2,33 @@
 // PATH: j0/src/0190-bundler/p0035-bundles-build.php
 declare(strict_types=1);
 
+if (!defined('J0_EXEC')) {
+    exit('Direct access forbidden.');
+}
+
 if (!function_exists('j0_discover_bundles')) {
     require_once __DIR__ . '/p0030-bundles.php';
+}
+
+if (!function_exists('j0_write_bundle_sig')) {
+    /** @param array<string, mixed> $bundle */
+    function j0_write_bundle_sig(array $bundle, string $extClean): void
+    {
+        $sigEntries = [];
+        foreach ((array) ($bundle['sources'] ?? []) as $file) {
+            $sigEntries[] = $file . '|' . (int) @filemtime($file) . '|' . (int) @filesize($file);
+        }
+        $inputsHash = sha1(implode("\n", $sigEntries));
+        $minFile = (string) ($bundle['min_file'] ?? '');
+        clearstatcache(true, $minFile);
+        clearstatcache(true, (string) ($bundle['raw_file'] ?? ''));
+        $builtStat = ($minFile !== '' && is_file($minFile))
+            ? ((int) @filemtime($minFile) . ':' . (int) @filesize($minFile))
+            : 'missing';
+        $outBase = (string) $bundle['out_base'];
+        $sigFile = dirname($outBase) . '/.' . basename($outBase) . '.' . $extClean . '.sig';
+        @file_put_contents($sigFile, $inputsHash . '@' . $builtStat . "\n", LOCK_EX);
+    }
 }
 
 if (!function_exists('j0_build_bundles')) {
@@ -41,14 +66,7 @@ if (!function_exists('j0_build_bundles')) {
 
             $res = j0_build_bundle($buildOpts);
             if (!empty($res['ok'])) {
-                $sigEntries = [];
-                foreach ($bundle['sources'] as $file) {
-                    $mtime = (int) @filemtime($file);
-                    $size = (int) @filesize($file);
-                    $sigEntries[] = $file . '|' . $mtime . '|' . $size;
-                }
-                $sigFile = dirname($bundle['out_base']) . '/.' . basename($bundle['out_base']) . '.' . $extClean . '.sig';
-                @file_put_contents($sigFile, sha1(implode("\n", $sigEntries)) . "\n", LOCK_EX);
+                j0_write_bundle_sig($bundle, $extClean);
             }
 
             $results[] = [
