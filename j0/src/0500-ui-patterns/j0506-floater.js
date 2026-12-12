@@ -12,6 +12,7 @@
 
     const activeFloaters = new Set();
     const VIEWPORT_MARGIN = 8;
+    const TRIGGER_GAP = 4;
 
     function clampPosition(el, rawX, rawY) {
         const vw = typeof window !== 'undefined' ? window.innerWidth : 1024;
@@ -35,29 +36,52 @@
         }
     }
 
-    function closeAll(exceptEl) {
+    function adaptFor(el, trigger, canFlip) {
+        const adapt = j0.ui.floatAdapt;
+        if (adapt) {
+            adapt.apply(el, trigger);
+        }
+        return adapt && trigger && canFlip ? adapt.flipY(el, trigger, TRIGGER_GAP, VIEWPORT_MARGIN) : null;
+    }
+
+    function closeOne(el) {
+        if (!activeFloaters.has(el)) {
+            return;
+        }
+        el.setAttribute('data-j0-hidden', 'true');
+        el.setAttribute('data-j0-floater', 'closed');
+        activeFloaters.delete(el);
+        j0.bus.emit('ui:floater:close', { target: el });
+    }
+
+    function isProtected(el, exceptEl, keepAncestors) {
+        const pinned = el.getAttribute('data-j0-float-mode') === 'pinned';
+        return pinned || el === exceptEl || (Array.isArray(keepAncestors) && keepAncestors.indexOf(el) !== -1);
+    }
+
+    function closeAll(exceptEl, keepAncestors) {
         activeFloaters.forEach(function (el) {
-            if (exceptEl && el === exceptEl) {
+            if (isProtected(el, exceptEl, keepAncestors)) {
                 return;
             }
-            el.setAttribute('data-j0-hidden', 'true');
-            el.setAttribute('data-j0-floater', 'closed');
-            activeFloaters.delete(el);
+            closeOne(el);
         });
     }
 
-    function openAt(el, x, y) {
+    function openAt(el, x, y, opts) {
         if (!el) {
             return;
         }
-        j0.bus.emit('ui:dismiss', { source: el });
+        j0.bus.emit('ui:dismiss', { source: el, keepAncestors: opts && opts.keepAncestors ? opts.keepAncestors : null });
         teleportToBody(el);
         el.setAttribute('data-j0-hidden', 'false');
         el.setAttribute('data-j0-floater', 'open');
 
-        let targetY = y;
+        const trigger = opts && opts.trigger ? opts.trigger : null;
+        const flipY = adaptFor(el, trigger, !(opts && opts.noFlip));
+        let targetY = flipY === null ? y : flipY;
         const headerEl = el.firstElementChild;
-        if (headerEl && headerEl.classList.contains('j0-menu-header')) {
+        if (flipY === null && headerEl && headerEl.classList.contains('j0-menu-header')) {
             const padTop = parseFloat(getComputedStyle(el).paddingTop) || 0;
             let offset = padTop + headerEl.getBoundingClientRect().height;
             const nextEl = headerEl.nextElementSibling;
@@ -74,7 +98,7 @@
         el.style.setProperty('--j0-float-x', pos.x + 'px');
         el.style.setProperty('--j0-float-y', pos.y + 'px');
         activeFloaters.add(el);
-        j0.bus.emit('ui:floater:open', { target: el, x: pos.x, y: pos.y });
+        j0.bus.emit('ui:floater:open', { target: el, trigger: trigger, x: pos.x, y: pos.y });
     }
 
     function openForTrigger(trigger, el) {
@@ -82,18 +106,19 @@
             return;
         }
         const rect = trigger.getBoundingClientRect();
-        openAt(el, rect.left, rect.bottom + 4);
+        openAt(el, rect.left, rect.bottom + TRIGGER_GAP, { trigger: trigger });
     }
 
     j0.ui.floatAt = openAt;
     j0.ui.floatOpen = openForTrigger;
+    j0.ui.floatClose = closeOne;
     j0.ui.floatCloseAll = function () {
         closeAll(null);
     };
 
     j0.bus.on('ui:dismiss', function (payload) {
         const exceptEl = payload && payload.source ? payload.source : null;
-        closeAll(exceptEl);
+        closeAll(exceptEl, payload && payload.keepAncestors ? payload.keepAncestors : null);
     });
 
     if (typeof document !== 'undefined') {
@@ -106,6 +131,7 @@
                     event.preventDefault();
                     if (activeFloaters.has(panel)) {
                         closeAll(null);
+                        closeOne(panel);
                     } else {
                         openForTrigger(trigger, panel);
                     }
