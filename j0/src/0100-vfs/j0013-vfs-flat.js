@@ -73,6 +73,14 @@
         return ns.listing.run(stats, d, opts);
     }
 
+    function hasFile(medium, path) {
+        if (typeof medium.has === 'function') {
+            return Boolean(medium.has(path));
+        }
+        return (medium.get(path) ?? null) !== null;
+    }
+
+    // The root is always a directory, so the medium is never asked about '/'.
     // A medium may return undefined for a miss and any iterable from paths(); the engine always sees null and arrays.
     function normalize(medium) {
         ['get', 'put', 'del', 'paths'].forEach((name) => {
@@ -81,7 +89,8 @@
             }
         });
         return {
-            get: (path) => medium.get(path) ?? null,
+            get: (path) => (path === '/' ? null : medium.get(path) ?? null),
+            has: (path) => path !== '/' && hasFile(medium, path),
             put: (path, rec) => medium.put(path, rec),
             del: (path) => medium.del(path),
             paths: () => Array.from(medium.paths()),

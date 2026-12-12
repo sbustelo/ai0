@@ -14,6 +14,9 @@ export const MEMORY_FILES = [...FLAT_FILES, 'j0014-vfs-memory.js'];
 export const flatWorld = () => createWorld({ only: FLAT_FILES });
 export const memoryWorld = () => createWorld({ only: MEMORY_FILES });
 
+export const WEBSTORAGE_FILES = [...FLAT_FILES, 'j0022-vfs-webstorage-medium.js', 'j0023-vfs-webstorage.js'];
+export const webStorageWorld = () => createWorld({ only: WEBSTORAGE_FILES });
+
 export const ROUTER_FILES = [
     ...MEMORY_FILES,
     'j0006-vfs-hash.js',

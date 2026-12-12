@@ -34,7 +34,7 @@
         const c = core.ctx('write', path);
         let dir = parent(path);
         while (dir !== '/') {
-            if (medium.get(dir) !== null) {
+            if (medium.has(dir)) {
                 throw new VfsError('ENOTDIR', 'An ancestor is a file: ' + dir, c);
             }
             dir = parent(dir);
@@ -64,7 +64,8 @@
         const meta = cleanMeta(opts.meta, c);
         core.checkIfRev(caps, opts.ifRev, path, 'write');
         checkShape(medium, path);
-        checkRevision(caps, path, medium.get(path), opts.ifRev);
+        const current = opts.ifRev === undefined ? null : medium.get(path);
+        checkRevision(caps, path, current, opts.ifRev);
         checkLimits(medium, caps, path, enc.bytes.length);
         const next = { bytes: enc.bytes, mime: enc.mime, meta };
         if (caps.mtime) {
@@ -81,7 +82,8 @@
         return core.statOf(caps, path, next);
     }
 
-    function removeFile(medium, caps, path, rec, ifRev) {
+    function removeFile(medium, caps, path, ifRev) {
+        const rec = ifRev === undefined ? null : medium.get(path);
         if (ifRev !== undefined && rec.rev !== ifRev) {
             throw conflict(caps, path, rec, 'remove');
         }
@@ -108,9 +110,8 @@
         if (ifRev === null) {
             throw new VfsError('EINVAL', 'ifRev must be a string when removing.', c);
         }
-        const rec = medium.get(path);
-        if (rec !== null) {
-            return removeFile(medium, caps, path, rec, ifRev);
+        if (medium.has(path)) {
+            return removeFile(medium, caps, path, ifRev);
         }
         if (ifRev !== undefined) {
             throw conflict(caps, path, null, 'remove');
