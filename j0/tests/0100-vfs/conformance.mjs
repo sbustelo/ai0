@@ -36,10 +36,10 @@ async function outcomes(backend, sync) {
 }
 
 function basics(spec) {
-    spec('C00', 'surface and caps', (b) => {
+    spec('C00', 'surface and caps', async (b) => {
         OPS.forEach((op) => assert.equal(typeof b[op], 'function', op));
         assert.equal(typeof b.probe, 'function');
-        assert.equal(typeof b.probe().ok, 'boolean');
+        assert.equal(typeof (await b.probe()).ok, 'boolean');
         assert.equal(Object.isFrozen(b.caps), true);
         FLAGS.forEach((flag) => assert.equal(typeof b.caps[flag], 'boolean', flag));
         ['maxValueBytes', 'maxTotalBytes'].forEach((key) => assert.ok(b.caps[key] === null || Number.isInteger(b.caps[key]), key));

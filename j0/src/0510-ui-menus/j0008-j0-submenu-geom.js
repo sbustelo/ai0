@@ -15,7 +15,7 @@
     const MIN_ADVANCE = 3;
     const POINTER_FRESH_MS = 250;
     const pointer = { x: 0, y: 0, t: -Infinity };
-    let tracked = null;
+    let pairs = [];
 
     function isNaiveMode(sub) {
         return sub.getAttribute('data-j0-safezone') === 'off';
@@ -30,35 +30,37 @@
         return !(hasNeg && hasPos);
     }
 
-    function updateClip(px, py) {
-        if (!tracked || isNaiveMode(tracked.sub)) {
-            if (tracked) {
-                tracked.sub.style.removeProperty(CLIP_PROP);
-            }
+    function updateClip(pair, px, py) {
+        if (isNaiveMode(pair.sub)) {
+            pair.geom = null;
+            pair.sub.style.removeProperty(CLIP_PROP);
             return;
         }
-        const rect = tracked.sub.getBoundingClientRect();
+        const rect = pair.sub.getBoundingClientRect();
         const isRight = rect.left >= px;
         const cornerX = Math.round(isRight ? rect.left : rect.right);
         const apexX = Math.round(isRight ? px - APEX_OFFSET : px + APEX_OFFSET);
         const apexY = Math.round(py);
         const topY = Math.round(rect.top - ZONE_PAD);
         const bottomY = Math.round(rect.bottom + ZONE_PAD);
-        tracked.geom = { isRight: isRight, originX: px, apexX: apexX, apexY: apexY, cornerX: cornerX, topY: topY, bottomY: bottomY };
+        pair.geom = { isRight: isRight, originX: px, apexX: apexX, apexY: apexY, cornerX: cornerX, topY: topY, bottomY: bottomY };
         const points = [apexX + 'px ' + apexY + 'px', cornerX + 'px ' + topY + 'px', cornerX + 'px ' + bottomY + 'px'];
-        tracked.sub.style.setProperty(CLIP_PROP, 'polygon(' + points.join(', ') + ')');
+        pair.sub.style.setProperty(CLIP_PROP, 'polygon(' + points.join(', ') + ')');
     }
 
-    j0.ui.inSubmenuSafeZone = function (px, py) {
-        if (!tracked || !tracked.geom || isNaiveMode(tracked.sub)) {
+    function inZone(pair, px, py) {
+        const g = pair.geom;
+        if (!g || isNaiveMode(pair.sub)) {
             return false;
         }
-        const g = tracked.geom;
         const advancing = g.isRight ? (px - g.originX >= MIN_ADVANCE) : (g.originX - px >= MIN_ADVANCE);
-        if (!advancing) {
-            return false;
-        }
-        return pointInTriangle(px, py, g.apexX, g.apexY, g.cornerX, g.topY, g.cornerX, g.bottomY);
+        return advancing && pointInTriangle(px, py, g.apexX, g.apexY, g.cornerX, g.topY, g.cornerX, g.bottomY);
+    }
+
+    j0.ui.inSubmenuSafeZone = function (px, py, sub) {
+        return pairs.some(function (pair) {
+            return (!sub || pair.sub === sub) && inZone(pair, px, py);
+        });
     };
 
     j0.bus.on('ui:floater:open', function (payload) {
@@ -66,18 +68,25 @@
         if (!sub || !sub.hasAttribute('data-j0-submenu') || !payload.trigger) {
             return;
         }
-        tracked = { sub: sub, trigger: payload.trigger, geom: null };
+        pairs = pairs.filter(function (pair) {
+            return pair.sub !== sub;
+        });
+        const pair = { sub: sub, trigger: payload.trigger, geom: null };
+        pairs.push(pair);
         if (performance.now() - pointer.t < POINTER_FRESH_MS) {
-            updateClip(pointer.x, pointer.y);
+            updateClip(pair, pointer.x, pointer.y);
         } else {
             sub.style.removeProperty(CLIP_PROP);
         }
     });
 
     j0.bus.on('ui:floater:close', function (payload) {
-        if (tracked && payload && payload.target === tracked.sub) {
-            tracked.sub.style.removeProperty(CLIP_PROP);
-            tracked = null;
+        const sub = payload && payload.target;
+        if (sub && pairs.some(function (pair) { return pair.sub === sub; })) {
+            sub.style.removeProperty(CLIP_PROP);
+            pairs = pairs.filter(function (pair) {
+                return pair.sub !== sub;
+            });
         }
     });
 
@@ -85,9 +94,10 @@
         pointer.x = event.clientX;
         pointer.y = event.clientY;
         pointer.t = performance.now();
-        const overTrigger = tracked && tracked.trigger.contains(event.target);
-        if (overTrigger && tracked.sub.getAttribute('data-j0-hidden') === 'false') {
-            updateClip(pointer.x, pointer.y);
-        }
+        pairs.forEach(function (pair) {
+            if (pair.trigger.contains(event.target) && pair.sub.getAttribute('data-j0-hidden') === 'false') {
+                updateClip(pair, pointer.x, pointer.y);
+            }
+        });
     }, { capture: true, passive: true });
 })();

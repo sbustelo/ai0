@@ -7,7 +7,6 @@
     }
 
     const j0 = root.j0;
-    j0.ui = j0.ui || {};
 
     const ITEM_SEL = '[role^="menuitem"]';
     const OPEN_DELAY_MS = 75;
@@ -15,45 +14,42 @@
     const OUTSIDE_CLOSE_MS = 180;
     const SUBMENU_OVERLAP = 2;
     const SUBMENU_ALIGN = 4;
-    let active = null;
+    let stack = [];
     let openTimer = null;
     let closeTimer = null;
+    let closeDepth = 0;
 
     function clearTimers() {
         clearTimeout(openTimer);
         clearTimeout(closeTimer);
-        openTimer = null;
         closeTimer = null;
     }
 
-    function resetActive() {
-        clearTimers();
-        if (active) {
-            active.trigger.setAttribute('aria-expanded', 'false');
-        }
-        active = null;
+    function isOpen(el) {
+        return el.getAttribute('data-j0-floater') === 'open';
     }
 
-    function closeSubmenu() {
-        if (!active) {
-            return;
+    function truncate(depth, restoreFocus) {
+        const closing = stack.slice(depth);
+        const lostFocus = restoreFocus && closing.some(function (entry) {
+            return entry.submenu.contains(document.activeElement);
+        });
+        stack = stack.slice(0, depth);
+        closing.reverse().forEach(function (entry) {
+            entry.trigger.setAttribute('aria-expanded', 'false');
+            j0.ui.floatClose(entry.submenu);
+        });
+        if (lostFocus) {
+            closing[closing.length - 1].trigger.focus();
         }
-        const parent = active.parent;
-        const sub = active.submenu;
-        resetActive();
-        if (parent.getAttribute('data-j0-floater') === 'open') {
-            j0.bus.emit('ui:dismiss', { source: parent });
-            return;
-        }
-        sub.setAttribute('data-j0-hidden', 'true');
-        sub.setAttribute('data-j0-floater', 'closed');
-        j0.bus.emit('ui:floater:close', { target: sub });
     }
 
     function placeSubmenu(trigger, submenu, parent) {
         const rect = trigger.getBoundingClientRect();
-        const ancestors = parent.getAttribute('data-j0-floater') === 'open' ? [parent] : [];
-        const opts = { trigger: trigger, keepAncestors: ancestors, noFlip: true };
+        const chain = [stack.length > 0 ? stack[0].parent : parent].concat(stack.map(function (entry) {
+            return entry.submenu;
+        }));
+        const opts = { trigger: trigger, keepAncestors: chain.filter(isOpen), noFlip: true };
         j0.ui.floatAt(submenu, rect.right - SUBMENU_OVERLAP, rect.top - SUBMENU_ALIGN, opts);
         const placed = submenu.getBoundingClientRect();
         if (placed.left < rect.right - SUBMENU_OVERLAP - 1) {
@@ -65,57 +61,37 @@
         const key = trigger.getAttribute('data-j0-submenu-trigger') || '';
         const submenu = key ? document.querySelector('[data-j0-submenu="' + key + '"]') : null;
         const parent = trigger.closest('[role="menu"]');
-        if (!submenu || !parent || trigger.closest('[data-j0-submenu]')) {
+        if (!submenu || !parent) {
             return;
         }
-        if (!active || active.submenu !== submenu) {
-            resetActive();
+        const level = stack.findIndex(function (entry) {
+            return entry.submenu === parent;
+        }) + 1;
+        clearTimers();
+        if (!stack[level] || stack[level].submenu !== submenu) {
+            truncate(level, false);
             placeSubmenu(trigger, submenu, parent);
-            active = { trigger: trigger, submenu: submenu, parent: parent };
+            stack.push({ trigger: trigger, submenu: submenu, parent: parent });
             trigger.setAttribute('aria-haspopup', 'menu');
             trigger.setAttribute('aria-expanded', 'true');
         }
-        clearTimers();
         const first = byKeyboard ? submenu.querySelector('[role^="menuitem"]:not([aria-disabled="true"])') : null;
         if (first) {
             first.focus();
         }
     }
 
-    function setChecked(item) {
-        const role = item.getAttribute('role');
-        if (role === 'menuitemcheckbox') {
-            item.setAttribute('aria-checked', item.getAttribute('aria-checked') === 'true' ? 'false' : 'true');
-        } else if (role === 'menuitemradio') {
-            const scope = item.closest('[role="group"]') || item.closest('[role="menu"]');
-            scope.querySelectorAll('[role="menuitemradio"]').forEach(function (el) {
-                el.setAttribute('aria-checked', el === item ? 'true' : 'false');
-            });
-        }
-    }
-
-    function activate(item) {
-        const menu = item.closest('[role="menu"]');
-        if (!menu || item.getAttribute('aria-disabled') === 'true') {
-            return;
-        }
-        setChecked(item);
-        j0.bus.emit('j0:menu:action', {
-            id: menu.getAttribute('data-j0-submenu') || menu.getAttribute('data-j0-float-id') || '',
-            value: item.getAttribute('data-j0-value') || '',
-            checked: item.getAttribute('aria-checked')
-        });
-        j0.ui.floatCloseAll();
+    function withinEntry(entry, event) {
+        const inSafe = typeof j0.ui.inSubmenuSafeZone === 'function'
+            && j0.ui.inSubmenuSafeZone(event.clientX, event.clientY, entry.submenu);
+        return entry.trigger.contains(event.target) || entry.submenu.contains(event.target) || inSafe;
     }
 
     document.addEventListener('click', function (event) {
         const trigger = event.target.closest('[data-j0-submenu-trigger]');
-        const item = event.target.closest(ITEM_SEL);
         if (trigger) {
             event.preventDefault();
             openSubmenu(trigger, event.detail === 0);
-        } else if (item) {
-            activate(item);
         }
     });
 
@@ -125,7 +101,7 @@
             return;
         }
         clearTimers();
-        if (!active || active.trigger !== trigger) {
+        if (!stack.some(function (entry) { return entry.trigger === trigger; })) {
             openTimer = setTimeout(function () {
                 openSubmenu(trigger, false);
             }, OPEN_DELAY_MS);
@@ -133,45 +109,53 @@
     });
 
     document.addEventListener('pointermove', function (event) {
-        if (!active) {
+        if (stack.length === 0) {
             return;
         }
-        const target = event.target;
-        const inSafe = typeof j0.ui.inSubmenuSafeZone === 'function' && j0.ui.inSubmenuSafeZone(event.clientX, event.clientY);
-        if (active.trigger.contains(target) || active.submenu.contains(target) || inSafe) {
+        const keep = stack.reduce(function (acc, entry, index) {
+            return withinEntry(entry, event) ? index + 1 : acc;
+        }, 0);
+        if (keep === stack.length) {
             clearTimeout(closeTimer);
             closeTimer = null;
-        } else if (!closeTimer) {
-            const naive = active.submenu.getAttribute('data-j0-safezone') === 'off';
-            const delay = naive ? 0 : (active.parent.contains(target) ? SIBLING_CLOSE_MS : OUTSIDE_CLOSE_MS);
-            closeTimer = setTimeout(closeSubmenu, delay);
+            return;
+        }
+        closeDepth = keep;
+        if (!closeTimer) {
+            const first = stack[keep];
+            const naive = first.submenu.getAttribute('data-j0-safezone') === 'off';
+            const delay = naive ? 0 : (first.parent.contains(event.target) ? SIBLING_CLOSE_MS : OUTSIDE_CLOSE_MS);
+            closeTimer = setTimeout(function () {
+                closeTimer = null;
+                truncate(closeDepth, true);
+            }, delay);
         }
     }, { capture: true, passive: true });
 
     document.addEventListener('keydown', function (event) {
         const item = event.target.closest ? event.target.closest(ITEM_SEL) : null;
-        const inSub = Boolean(item) && Boolean(item.closest('[data-j0-submenu]'));
-        if (item && !inSub && event.key === 'ArrowRight' && item.hasAttribute('data-j0-submenu-trigger')) {
+        const panel = item ? item.closest('[role="menu"]') : null;
+        const level = panel ? stack.findIndex(function (entry) { return entry.submenu === panel; }) : -1;
+        if (item && event.key === 'ArrowRight' && item.hasAttribute('data-j0-submenu-trigger')) {
             event.preventDefault();
             openSubmenu(item, true);
-        } else if (inSub && active && (event.key === 'ArrowLeft' || event.key === 'Escape')) {
+        } else if (level !== -1 && (event.key === 'ArrowLeft' || event.key === 'Escape')) {
             event.preventDefault();
             event.stopPropagation();
-            const trigger = active.trigger;
-            closeSubmenu();
+            const trigger = stack[level].trigger;
+            truncate(level, false);
             trigger.focus();
         }
     }, true);
 
     j0.bus.on('ui:floater:close', function (payload) {
-        if (active && payload && (payload.target === active.submenu || payload.target === active.parent)) {
-            resetActive();
+        const target = payload && payload.target;
+        const index = stack.findIndex(function (entry) {
+            return entry.submenu === target || entry.parent === target;
+        });
+        if (index !== -1) {
+            clearTimers();
+            truncate(index, false);
         }
     });
-
-    j0.ui.menus = {
-        closeAll: function () {
-            j0.ui.floatCloseAll();
-        }
-    };
 })();

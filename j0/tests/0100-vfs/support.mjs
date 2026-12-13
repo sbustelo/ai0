@@ -1,3 +1,4 @@
+import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { createWorld } from '../harness.mjs';
 
 export const FLAT_FILES = [
@@ -19,6 +20,24 @@ export const webStorageWorld = () => createWorld({ only: WEBSTORAGE_FILES });
 
 export const COOKIE_FILES = [...FLAT_FILES, 'j0024-vfs-cookie-medium.js', 'j0025-vfs-cookie.js'];
 export const cookieWorld = () => createWorld({ only: COOKIE_FILES });
+
+export const IDB_FILES = [
+    'j0005-vfs-errors.js',
+    'j0007-vfs-path.js',
+    'j0008-vfs-codec.js',
+    'j0009-vfs-listing.js',
+    'j0026-vfs-idb-tx.js',
+    'j0027-vfs-idb-nodes.js',
+    'j0028-vfs-idb-channel.js',
+    'j0029-vfs-idb-ops.js',
+    'j0030-vfs-idb.js'
+];
+
+// A factory is one isolated browser profile. Worlds that share a factory model tabs of the same profile.
+export const idbWorld = (factory = new IDBFactory()) => createWorld({
+    only: IDB_FILES,
+    globals: { indexedDB: factory, IDBKeyRange }
+});
 
 export const ROUTER_FILES = [
     ...MEMORY_FILES,
