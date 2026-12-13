@@ -22,7 +22,7 @@ function scripts(dir, only) {
 // `only` limits the 0100-vfs scripts; the kernel always loads in full.
 export function createWorld({ only = null, extra = [], globals = {} } = {}) {
     const world = Object.create(globalThis);
-    const props = Object.assign({ j0: undefined }, globals);
+    const props = Object.assign({ j0: undefined, crypto: globalThis.crypto, navigator: globalThis.navigator }, globals);
     for (const [key, value] of Object.entries(props)) {
         Object.defineProperty(world, key, { value, configurable: true, writable: true, enumerable: true });
     }

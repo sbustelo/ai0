@@ -24,6 +24,10 @@
     bus.schema['j0:vfs:offline'] = { mount: 'string' };
     bus.schema['j0:vfs:online'] = { mount: 'string' };
     bus.schema['j0:vfs:auth-required'] = { mount: 'string' };
+    bus.schema['j0:vfs:sync-state'] = { mount: 'string', path: 'string', state: 'string' };
+    bus.schema['j0:vfs:syncing'] = { mount: 'string', pending: 'number' };
+    bus.schema['j0:vfs:synced'] = { mount: 'string', count: 'number' };
+    bus.schema['j0:vfs:sync-error'] = { mount: 'string', code: 'string', message: 'string' };
 
     function mounted(mount) {
         bus.emit('j0:vfs:mounted', { mount: text(mount) });
@@ -75,5 +79,24 @@
         bus.emit('j0:vfs:auth-required', { mount: text(mount) });
     }
 
-    ns.events = Object.freeze({ mounted, unmounted, changed, storageError, degraded, conflict, offline, online, authRequired });
+    function syncState(mount, path, state) {
+        bus.emit('j0:vfs:sync-state', { mount: text(mount), path: text(path), state: text(state) });
+    }
+
+    function syncing(mount, pending) {
+        bus.emit('j0:vfs:syncing', { mount: text(mount), pending: typeof pending === 'number' ? pending : 0 });
+    }
+
+    function synced(mount, count) {
+        bus.emit('j0:vfs:synced', { mount: text(mount), count: typeof count === 'number' ? count : 0 });
+    }
+
+    function syncError(mount, code, message) {
+        bus.emit('j0:vfs:sync-error', { mount: text(mount), code: text(code), message: text(message) });
+    }
+
+    ns.events = Object.freeze({
+        mounted, unmounted, changed, storageError, degraded, conflict, offline, online, authRequired,
+        syncState, syncing, synced, syncError
+    });
 })();
