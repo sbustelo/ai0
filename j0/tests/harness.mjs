@@ -20,10 +20,14 @@ function scripts(dir, only) {
 
 // One isolated "window": each world owns its own j0, so tests can model several tabs.
 // `only` limits the 0100-vfs scripts; the kernel always loads in full.
-export function createWorld({ only = null, globals = {} } = {}) {
+export function createWorld({ only = null, extra = [], globals = {} } = {}) {
     const world = Object.create(globalThis);
-    Object.assign(world, { j0: undefined }, globals);
-    for (const [dir, filter] of [['0010-kernel', null], ['0100-vfs', only]]) {
+    const props = Object.assign({ j0: undefined }, globals);
+    for (const [key, value] of Object.entries(props)) {
+        Object.defineProperty(world, key, { value, configurable: true, writable: true, enumerable: true });
+    }
+    const dirs = [['0010-kernel', null], ['0100-vfs', only], ...extra.map((dir) => [dir, null])];
+    for (const [dir, filter] of dirs) {
         for (const { name, code } of scripts(dir, filter)) {
             new Function('globalThis', code + '\n//# sourceURL=' + dir + '/' + name)(world);
         }
