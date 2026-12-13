@@ -37,7 +37,7 @@ test('caps describe an async, persistent, binary store with revisions', () => {
     const c = b.caps;
     assert.deepEqual(
         [c.sync, c.binary, c.rev, c.mtime, c.persistent, c.ssr, c.changes, c.transactional, c.watch],
-        [false, true, true, true, true, false, false, false, false]
+        [false, true, true, true, true, false, false, true, false]
     );
     assert.deepEqual([c.maxValueBytes, c.maxTotalBytes], [null, null]);
     ['stat', 'read', 'write', 'remove', 'list', 'probe'].forEach((name) => assert.equal(typeof b[name], 'function', name));
@@ -212,4 +212,30 @@ test('a metadata record without its bytes is corruption, never an empty value', 
     await assert.rejects(b.read('/a', 'text'), (e) => e.code === 'ECORRUPT' && e.path === '/a');
     assert.equal((await b.stat('/a')).size, 1);
     assert.equal(await b.remove('/a'), 1);
+});
+
+test('batch applies writes and removes atomically and rolls back all changes on failure', async () => {
+    const b = open();
+    const init = await b.batch([
+        { op: 'write', path: '/a', data: '1', ifRev: null },
+        { op: 'write', path: '/b', data: '2', ifRev: null }
+    ]);
+    assert.equal(init.length, 2);
+    assert.equal(init[0].rev, '1');
+    assert.equal(init[1].rev, '2');
+
+    await assert.rejects(b.batch([
+        { op: 'write', path: '/a', data: 'updated', ifRev: init[0].rev },
+        { op: 'remove', path: '/b', ifRev: 'wrong-rev' }
+    ]), E('ECONFLICT'));
+    assert.equal((await b.read('/a', 'text')).data, '1');
+    assert.equal((await b.read('/b', 'text')).data, '2');
+
+    const next = await b.batch([
+        { op: 'write', path: '/a', data: 'updated', ifRev: init[0].rev },
+        { op: 'remove', path: '/b', ifRev: init[1].rev }
+    ]);
+    assert.equal(next[0].rev, '3');
+    assert.equal(next[1], 1);
+    assert.equal(await b.stat('/b'), null);
 });

@@ -34,15 +34,35 @@
         return { entry, ctx };
     }
 
-    async function run(target, args) {
+    function emitFailure(entry, ctx, out, expectedRev) {
+        if (out.code === 'ECONFLICT') {
+            const cur = out.current && typeof out.current.rev === 'string' ? out.current.rev : '';
+            ns.events.conflict(ctx.mount, ctx.path, typeof expectedRev === 'string' ? expectedRev : '', cur);
+        }
+        if (out.code === 'EOFFLINE' && !entry.offline) {
+            entry.offline = true;
+            ns.events.offline(ctx.mount);
+        }
+        if (out.code === 'EPERM' && (out.reason === 'auth-required' || out.status === 401)) {
+            ns.events.authRequired(ctx.mount);
+        }
+        if (INFRA.has(out.code)) {
+            ns.events.storageError(out, ctx);
+        }
+    }
+
+    async function run(target, args, expectedRev) {
         const { entry, ctx } = target;
         try {
-            return await entry.backend[ctx.op](...args);
+            const res = await entry.backend[ctx.op](...args);
+            if (entry.offline) {
+                entry.offline = false;
+                ns.events.online(ctx.mount);
+            }
+            return res;
         } catch (err) {
             const out = annotate(err, ctx);
-            if (INFRA.has(out.code)) {
-                ns.events.storageError(out, ctx);
-            }
+            emitFailure(entry, ctx, out, expectedRev);
             throw out;
         }
     }
@@ -71,7 +91,7 @@
         const target = await resolve(spec, 'write');
         guardReserved(target.ctx);
         const o = options || {};
-        const stat = await run(target, [target.ctx.path, data, { ifRev: o.ifRev, mime: o.mime, meta: o.meta }]);
+        const stat = await run(target, [target.ctx.path, data, { ifRev: o.ifRev, mime: o.mime, meta: o.meta, opId: o.opId }], o.ifRev);
         ns.events.changed(target.ctx.mount, target.ctx.path, 'write', 'local');
         return { stat, receipt: null };
     }
@@ -80,7 +100,7 @@
         const target = await resolve(spec, 'remove', { trailing: true });
         guardReserved(target.ctx);
         const o = options || {};
-        const count = await run(target, [target.ctx.path, { ifRev: o.ifRev, recursive: o.recursive }]);
+        const count = await run(target, [target.ctx.path, { ifRev: o.ifRev, recursive: o.recursive, opId: o.opId }], o.ifRev);
         if (count > 0) {
             ns.events.changed(target.ctx.mount, target.ctx.path, 'remove', 'local');
         }

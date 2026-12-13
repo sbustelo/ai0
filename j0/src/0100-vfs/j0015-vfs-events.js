@@ -20,6 +20,10 @@
     bus.schema['j0:vfs:storage-error'] = { mount: 'string', path: 'string', op: 'string', code: 'string', reason: 'string' };
     bus.schema['j0:vfs:quota-exceeded'] = { mount: 'string', path: 'string' };
     bus.schema['j0:vfs:degraded'] = { mount: 'string', layer: 'string', op: 'string', code: 'string', recovered: 'boolean' };
+    bus.schema['j0:vfs:conflict'] = { mount: 'string', path: 'string', expectedRev: 'string', currentRev: 'string' };
+    bus.schema['j0:vfs:offline'] = { mount: 'string' };
+    bus.schema['j0:vfs:online'] = { mount: 'string' };
+    bus.schema['j0:vfs:auth-required'] = { mount: 'string' };
 
     function mounted(mount) {
         bus.emit('j0:vfs:mounted', { mount: text(mount) });
@@ -50,5 +54,26 @@
         }
     }
 
-    ns.events = Object.freeze({ mounted, unmounted, changed, storageError, degraded });
+    function conflict(mount, path, expectedRev, currentRev) {
+        bus.emit('j0:vfs:conflict', {
+            mount: text(mount),
+            path: text(path),
+            expectedRev: text(expectedRev),
+            currentRev: text(currentRev)
+        });
+    }
+
+    function offline(mount) {
+        bus.emit('j0:vfs:offline', { mount: text(mount) });
+    }
+
+    function online(mount) {
+        bus.emit('j0:vfs:online', { mount: text(mount) });
+    }
+
+    function authRequired(mount) {
+        bus.emit('j0:vfs:auth-required', { mount: text(mount) });
+    }
+
+    ns.events = Object.freeze({ mounted, unmounted, changed, storageError, degraded, conflict, offline, online, authRequired });
 })();

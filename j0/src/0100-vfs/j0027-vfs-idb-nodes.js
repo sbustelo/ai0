@@ -120,5 +120,18 @@
         return removeTree(nodes, data, path, opts.recursive === true);
     }
 
-    ns.idbNodes = Object.freeze({ statOf, isDir, checkRevArg, commit, erase });
+    async function commitBatch(tx, prepared) {
+        const results = [];
+        for (let i = 0; i < prepared.length; i++) {
+            const item = prepared[i];
+            if (item.op === 'write') {
+                results.push(await commit(tx, item.path, item.enc, item.meta, item.ifRev));
+            } else {
+                results.push(await erase(tx, item.path, item.opts));
+            }
+        }
+        return results;
+    }
+
+    ns.idbNodes = Object.freeze({ statOf, isDir, checkRevArg, commit, erase, commitBatch });
 })();

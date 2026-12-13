@@ -104,5 +104,50 @@
         return count;
     }
 
-    ns.idbOps = Object.freeze({ stat, read, list, write, remove });
+    async function prepareOp(env, raw, index) {
+        if (!raw || typeof raw !== 'object' || (raw.op !== 'write' && raw.op !== 'remove')) {
+            throw new VfsError('EINVAL', 'Batch op #' + index + ' must be "write" or "remove".', { op: 'batch' });
+        }
+        if (raw.op === 'remove') {
+            const p = norm(raw.path, { trailing: true });
+            const ctx = { op: 'remove', path: p };
+            if (raw.recursive === true && raw.ifRev !== undefined) {
+                throw new VfsError('EINVAL', 'recursive cannot be combined with ifRev.', ctx);
+            }
+            nodes.checkRevArg(raw.ifRev, ctx, false);
+            return { op: 'remove', path: p, opts: { ifRev: raw.ifRev, recursive: raw.recursive } };
+        }
+        const p = norm(raw.path);
+        const ctx = { op: 'write', path: p };
+        nodes.checkRevArg(raw.ifRev, ctx, true);
+        const meta = cleanMeta(raw.meta, ctx);
+        const enc = await toBytesAsync(raw.data, raw.mime, ctx);
+        if (env.maxValueBytes !== null && enc.bytes.length > env.maxValueBytes) {
+            throw new VfsError('EQUOTA', 'Value exceeds the per-value limit.', ctx);
+        }
+        return { op: 'write', path: p, enc, meta, ifRev: raw.ifRev };
+    }
+
+    async function batch(env, ops) {
+        if (!Array.isArray(ops)) {
+            throw new VfsError('EINVAL', 'batch() expects an array of operations.', { op: 'batch' });
+        }
+        if (ops.length === 0) {
+            return [];
+        }
+        const prepared = [];
+        for (let i = 0; i < ops.length; i++) {
+            prepared.push(await prepareOp(env, ops[i], i));
+        }
+        const db = await env.open();
+        const results = await transact(db, ['nodes', 'data', 'sys'], 'readwrite', (tx) => nodes.commitBatch(tx, prepared));
+        for (let i = 0; i < prepared.length; i++) {
+            if (prepared[i].op === 'write' || results[i] > 0) {
+                env.announce(prepared[i].op, prepared[i].path);
+            }
+        }
+        return results;
+    }
+
+    ns.idbOps = Object.freeze({ stat, read, list, write, remove, batch });
 })();

@@ -76,7 +76,7 @@
     function capsOf(maxValueBytes, canWatch) {
         return Object.freeze({
             sync: false, binary: true, rev: true, changes: false, persistent: true, ssr: false, mtime: true,
-            caseSensitive: true, emptyDirs: false, transactional: false, watch: canWatch, move: false,
+            caseSensitive: true, emptyDirs: false, transactional: true, watch: canWatch, move: false,
             maxValueBytes, maxTotalBytes: null
         });
     }
@@ -110,7 +110,8 @@
             read: call('read'),
             write: call('write'),
             remove: call('remove'),
-            list: call('list')
+            list: call('list'),
+            batch: call('batch')
         };
         if (events !== null) {
             backend.watch = events.watch;
