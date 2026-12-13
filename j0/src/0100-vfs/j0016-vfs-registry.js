@@ -13,6 +13,8 @@
     const { VfsError } = ns.errors;
     const OPS = ['stat', 'read', 'write', 'remove', 'list'];
     const mounts = new Map();
+    const connect = (entry) => ns.link && ns.link.connect(entry);
+    const disconnect = (entry) => ns.link && ns.link.disconnect(entry);
 
     function invalid(message, name) {
         return new VfsError('EINVAL', message, { mount: typeof name === 'string' ? name : '', op: 'mount' });
@@ -91,12 +93,13 @@
         }
         const entry = { name, backend, state: 'probing', reason: '', ready: null };
         mounts.set(name, entry);
+        connect(entry);
         startProbe(entry);
         ns.events.mounted(name);
     }
 
     function unmount(name) {
-        get(name, 'unmount');
+        disconnect(get(name, 'unmount'));
         mounts.delete(name);
         ns.events.unmounted(name);
     }

@@ -15,7 +15,7 @@
         EQUOTA: false, EPERM: false, EOFFLINE: true, EUNSUPPORTED: false, EINVAL: false, ECORRUPT: false,
         EIO: false, EINTEGRITY: false, EPROTOCOL: false, ENOMOUNT: false, ESTALE: false, EINTAKE_LOOP: false
     };
-    const EXTRAS = ['cause', 'current', 'unmet', 'status', 'partial', 'reason'];
+    const EXTRAS = ['cause', 'current', 'unmet', 'status', 'partial', 'reason', 'layers'];
 
     class VfsError extends Error {
         constructor(code, message, info = {}) {

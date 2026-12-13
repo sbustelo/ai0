@@ -19,6 +19,7 @@
     bus.schema['j0:vfs:changed'] = { mount: 'string', path: 'string', op: 'string', origin: 'string' };
     bus.schema['j0:vfs:storage-error'] = { mount: 'string', path: 'string', op: 'string', code: 'string', reason: 'string' };
     bus.schema['j0:vfs:quota-exceeded'] = { mount: 'string', path: 'string' };
+    bus.schema['j0:vfs:degraded'] = { mount: 'string', layer: 'string', op: 'string', code: 'string', recovered: 'boolean' };
 
     function mounted(mount) {
         bus.emit('j0:vfs:mounted', { mount: text(mount) });
@@ -32,6 +33,12 @@
         bus.emit('j0:vfs:changed', { mount: text(mount), path: text(path), op: text(op), origin: text(origin) });
     }
 
+    function degraded(mount, info) {
+        const i = info || {};
+        const layer = text(i.layer);
+        bus.emit('j0:vfs:degraded', { mount: text(mount), layer, op: text(i.op), code: text(i.code), recovered: i.recovered === true });
+    }
+
     function storageError(err, context) {
         const ctx = context || {};
         const mount = text(err.mount) || text(ctx.mount);
@@ -43,5 +50,5 @@
         }
     }
 
-    ns.events = Object.freeze({ mounted, unmounted, changed, storageError });
+    ns.events = Object.freeze({ mounted, unmounted, changed, storageError, degraded });
 })();

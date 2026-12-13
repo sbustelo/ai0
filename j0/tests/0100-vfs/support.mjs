@@ -46,7 +46,20 @@ export const ROUTER_FILES = [
     'j0015-vfs-events.js',
     'j0016-vfs-registry.js',
     'j0017-vfs-ops.js',
-    'j0019-vfs-ready.js'
+    'j0018-vfs-link.js',
+    'j0022-vfs-webstorage-medium.js',
+    'j0023-vfs-webstorage.js',
+    'j0024-vfs-cookie-medium.js',
+    'j0025-vfs-cookie.js',
+    'j0031-vfs-tee-config.js',
+    'j0032-vfs-tee-drive.js',
+    'j0033-vfs-tee-state.js',
+    'j0034-vfs-tee-read.js',
+    'j0035-vfs-tee-list.js',
+    'j0036-vfs-tee-write.js',
+    'j0037-vfs-tee.js',
+    'j0040-vfs-kv.js',
+    'j0099-vfs-ready.js'
 ];
 
 // QA is on so the bus validates every payload against its schema, like a dev build.
@@ -56,9 +69,25 @@ export function routerWorld() {
     return world;
 }
 
+export const TEE_FILES = [
+    ...MEMORY_FILES,
+    'j0022-vfs-webstorage-medium.js',
+    'j0023-vfs-webstorage.js',
+    'j0024-vfs-cookie-medium.js',
+    'j0025-vfs-cookie.js',
+    'j0031-vfs-tee-config.js',
+    'j0032-vfs-tee-drive.js',
+    'j0033-vfs-tee-state.js',
+    'j0034-vfs-tee-read.js',
+    'j0035-vfs-tee-list.js',
+    'j0036-vfs-tee-write.js',
+    'j0037-vfs-tee.js'
+];
+export const teeWorld = () => createWorld({ only: TEE_FILES });
+
 export function recordEvents(world) {
     const log = [];
-    ['mounted', 'unmounted', 'changed', 'storage-error', 'quota-exceeded'].forEach((name) => {
+    ['mounted', 'unmounted', 'changed', 'storage-error', 'quota-exceeded', 'degraded'].forEach((name) => {
         world.j0.bus.on('j0:vfs:' + name, (payload) => log.push([name, payload]));
     });
     return { log, take: () => log.splice(0) };
