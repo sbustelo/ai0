@@ -2,7 +2,11 @@
 // PATH: ai0/tools/patcher/patcher-inspect.php
 declare(strict_types=1);
 
-require_once dirname(__DIR__) . '/files/dumper-formatter.php';
+if (!defined('J0_EXEC')) {
+    exit('Direct access forbidden.');
+}
+
+require_once __DIR__ . '/patcher-dump-compact.php';
 require_once __DIR__ . '/patcher-fs-util.php';
 
 final class PatcherInspect
@@ -14,9 +18,27 @@ final class PatcherInspect
      * @param array<int, string> $treeOutputs
      * @return array{ok: bool, message: string}
      */
-    public static function collect(string $projectRoot, string $type, string $relPath, array &$dumpFiles, array &$treeOutputs): array
-    {
-        $trimmed = trim(str_replace(chr(92), '/', $relPath));
+    /**
+     * @param array<string, string> $dumpFiles
+     * @param array<int, string> $treeOutputs
+     * @param array<string, string|bool> $flags
+     * @return array{ok: bool, message: string}
+     */
+    public static function collect(
+        string $projectRoot,
+        string $type,
+        string $relPath,
+        array &$dumpFiles,
+        array &$treeOutputs,
+        bool $optional = false,
+        array $flags = []
+    ): array {
+        $parsed = $type === 'DUMP'
+            ? PatcherDumpCompact::parseTarget($relPath)
+            : ['path' => $relPath, 'range' => null, 'sigs' => false, 'force' => false];
+        $sigs = !empty($flags['sigs']) || $parsed['sigs'];
+        $force = !empty($flags['force']) || $parsed['force'];
+        $trimmed = trim(str_replace(chr(92), '/', $parsed['path']));
         if ($trimmed === '' || $trimmed === '.' || $trimmed === './' || $trimmed === '/') {
             $clean = '';
             $fullPath = $projectRoot;
@@ -26,25 +48,24 @@ final class PatcherInspect
         }
 
         if ($fullPath === null || !file_exists($fullPath)) {
+            if ($type === 'DUMP' && $optional) {
+                return ['ok' => true, 'message' => "DUMP (skipped, not found): {$relPath}"];
+            }
             return ['ok' => false, 'message' => "Target does not exist for {$type}: {$relPath}"];
         }
 
         if ($type === 'TREE') {
-            $label = $clean === '' ? '.' : $clean;
-            $lines = ["// ========== DIRECTORY TREE ({$label}) =========="];
-            if (is_file($fullPath)) {
-                $lines[] = '└── ' . basename($fullPath);
-            } else {
-                $allowUnderscore = $clean !== '' && str_starts_with(basename($fullPath), '_');
-                self::appendAsciiTree($fullPath, '', $lines, 0, $allowUnderscore);
-            }
-            $treeOutputs[] = implode("\n", $lines);
-            return ['ok' => true, 'message' => "TREE: {$label}"];
+            return self::collectTree($fullPath, $clean, $treeOutputs);
         }
 
         if (is_file($fullPath)) {
-            $dumpFiles[$clean] = $clean;
-            return ['ok' => true, 'message' => "DUMP: {$clean}"];
+            $baseSpec = $parsed['range'] !== null
+                ? ($clean . ':' . $parsed['range'][0] . '-' . $parsed['range'][1])
+                : $clean;
+            $spec = $baseSpec . ($sigs ? '#sigs' : '') . ($force ? '#force' : '');
+            $label = $baseSpec . ($sigs ? ' --sigs' : '');
+            $dumpFiles[$spec] = $clean;
+            return ['ok' => true, 'message' => "DUMP: {$label}"];
         }
 
         $countBefore = count($dumpFiles);
@@ -52,6 +73,24 @@ final class PatcherInspect
         $added = count($dumpFiles) - $countBefore;
         $label = $clean === '' ? '.' : $clean;
         return ['ok' => true, 'message' => "DUMP DIR: {$label} ({$added} files)"];
+    }
+
+    /**
+     * @param array<int, string> $treeOutputs
+     * @return array{ok: bool, message: string}
+     */
+    private static function collectTree(string $fullPath, string $clean, array &$treeOutputs): array
+    {
+        $label = $clean === '' ? '.' : $clean;
+        $lines = ["// TREE: {$label}"];
+        if (is_file($fullPath)) {
+            $lines[] = '└── ' . basename($fullPath);
+        } else {
+            $allowUnderscore = $clean !== '' && str_starts_with(basename($fullPath), '_');
+            self::appendAsciiTree($fullPath, '', $lines, 0, $allowUnderscore);
+        }
+        $treeOutputs[] = implode("\n", $lines);
+        return ['ok' => true, 'message' => "TREE: {$label}"];
     }
 
     /** @param array<string, string> $dumpFiles */
@@ -70,6 +109,9 @@ final class PatcherInspect
                 continue;
             }
             if (preg_match('/(?:^|--|-|\.)nodump(?:-|\.|\s|\z)/i', $entry) === 1) {
+                continue;
+            }
+            if (function_exists('j0_has_disabled_tag') && j0_has_disabled_tag($entry)) {
                 continue;
             }
             $full = $dirAbs . '/' . $entry;
@@ -130,18 +172,14 @@ final class PatcherInspect
      * @param array<string, string> $dumpFiles
      * @param array<int, string> $treeOutputs
      */
-    public static function formatOutput(string $projectRoot, array $dumpFiles, array $treeOutputs): string
+    public static function formatOutput(string $projectRoot, array $dumpFiles, array $treeOutputs, string $tempDir = ''): string
     {
         $chunks = [];
         if ($treeOutputs !== []) {
             $chunks[] = implode("\n\n", $treeOutputs);
         }
         if ($dumpFiles !== []) {
-            $binaryExts = [
-                'png', 'jpg', 'jpeg', 'gif', 'webp', 'ico', 'pdf', 'zip', 'gz', 'tar',
-                'woff', 'woff2', 'ttf', 'otf', 'eot', 'mp3', 'mp4', 'mov', 'sqlite', 'db',
-            ];
-            $chunks[] = DumperFormatter::buildDump($projectRoot, array_values($dumpFiles), $binaryExts, false);
+            $chunks[] = PatcherDumpCompact::formatFiles($projectRoot, $dumpFiles, $tempDir);
         }
         return implode("\n\n", $chunks);
     }

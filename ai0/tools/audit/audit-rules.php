@@ -6,169 +6,138 @@ if (!defined('J0_EXEC')) {
     exit('Direct access forbidden.');
 }
 
+require_once __DIR__ . '/audit-config.php';
+require_once __DIR__ . '/audit-rules-layers.php';
+require_once __DIR__ . '/audit-rules-meta.php';
 require_once __DIR__ . '/audit-rules-assets.php';
 require_once __DIR__ . '/audit-rules-complexity.php';
+require_once __DIR__ . '/audit-rules-compat.php';
 require_once __DIR__ . '/audit-rules-hygiene.php';
+require_once __DIR__ . '/audit-rules-project.php';
 
 final class AuditRules
 {
     /**
      * @param array<string, mixed>|null $tiersCfg
-     * @return array{status: string, code_lines: int, waived: int, issues: array<int, array<string, mixed>>}
+     * @param array<string, mixed>|null $auditCfg
+     * @return array<string, mixed>
      */
-    public static function checkFile(string $relPath, string $content, ?array $tiersCfg = null, string $absPath = ''): array
-    {
-        $ext = strtolower((string) pathinfo($relPath, PATHINFO_EXTENSION));
-        if (!in_array($ext, ['php', 'js', 'css', 'html'], true)) {
-            return ['status' => 'ok', 'code_lines' => 0, 'waived' => 0, 'issues' => []];
+    public static function checkFile(
+        string $relPath,
+        string $content,
+        ?array $tiersCfg = null,
+        string $absPath = '',
+        string $profile = 'j0',
+        ?array $auditCfg = null
+    ): array {
+        $cfg = $auditCfg ?? AuditConfig::load();
+        $ext = AuditRulesMeta::extForPath($relPath);
+        $allowedExts = (array) ($cfg['scan']['auditable_extensions'] ?? ['php', 'js', 'css', 'html', 'json', 'env']);
+        if (!in_array($ext, $allowedExts, true)) {
+            return AuditRulesMeta::emptyResult();
         }
         $lines = explode("\n", str_replace(["\r\n", "\r"], "\n", $content));
-        $fileIgnores = [];
-        $lineIgnores = [];
-        self::extractIgnores($lines, $fileIgnores, $lineIgnores);
+        $state = ['issues' => [], 'waived' => 0, 'fileIgnores' => [], 'lineIgnores' => [], 'usedFile' => [], 'usedLine' => []];
+        AuditRulesMeta::extractIgnores($lines, $state['fileIgnores'], $state['lineIgnores']);
+        $add = self::makeCollector($state);
 
-        $issues = [];
-        $waived = 0;
-        $add = static function (string $rule, string $sev, int $line, string $msg) use (&$issues, &$waived, $fileIgnores, $lineIgnores): void {
-            if (isset($fileIgnores[$rule]) || isset($lineIgnores[$line][$rule])) {
-                $waived++;
+        $codeLines = in_array($ext, ['json', 'env'], true) ? 0 : AuditRulesMeta::countCodeLines($lines, $ext);
+        $ctx = [
+            'rel' => $relPath, 'ext' => $ext, 'lines' => $lines, 'content' => $content,
+            'codeLines' => $codeLines, 'tiers' => $tiersCfg, 'abs' => $absPath, 'profile' => $profile, 'cfg' => $cfg,
+        ];
+        self::runChecks($ctx, $add);
+        AuditRulesMeta::reportUnusedIgnores($state);
+        return [
+            'status' => AuditRulesMeta::computeStatus($state['issues'], $state['waived']),
+            'code_lines' => $codeLines,
+            'waived' => $state['waived'],
+            'layer_counts' => AuditRulesLayers::countByLayer($state['issues']),
+            'issues' => $state['issues'],
+        ];
+    }
+
+    /** @param array<string, mixed> $state */
+    private static function makeCollector(array &$state): callable
+    {
+        return static function (string $rule, string $sev, int $line, string $msg, ?string $layer = null) use (&$state): void {
+            if (isset($state['fileIgnores'][$rule])) {
+                $state['usedFile'][$rule] = true;
+                $state['waived']++;
                 return;
             }
-            $issues[] = ['rule' => $rule, 'severity' => $sev, 'line' => $line, 'message' => $msg];
+            if (isset($state['lineIgnores'][$line][$rule])) {
+                $state['usedLine'][$line][$rule] = true;
+                $state['waived']++;
+                return;
+            }
+            $state['issues'][] = [
+                'rule' => $rule,
+                'layer' => AuditRulesLayers::layerForRule($rule, $layer),
+                'severity' => $sev,
+                'line' => $line,
+                'message' => $msg,
+            ];
         };
-
-        $codeLines = self::countCodeLines($lines, $ext);
-        self::runChecks($relPath, $ext, $lines, $content, $codeLines, $tiersCfg, $absPath, $add);
-        return ['status' => self::computeStatus($issues, $waived), 'code_lines' => $codeLines, 'waived' => $waived, 'issues' => $issues];
     }
 
-    /**
-     * @param array<int, string> $lines
-     * @param array<string, mixed>|null $tiersCfg
-     */
-    private static function runChecks(
-        string $relPath,
-        string $ext,
-        array $lines,
-        string $content,
-        int $codeLines,
-        ?array $tiersCfg,
-        string $absPath,
-        callable $add
-    ): void {
-        if (in_array($ext, ['js', 'php', 'css'], true)) {
-            $exemptLines = preg_match('#(?:/|^)(?:i18n|fixtures|data)/|tokens\.css$#i', $relPath) === 1;
-            if (!$exemptLines && $codeLines > 250) {
-                $add('line-ceiling', 'fix_needed', 1, "Code lines ({$codeLines}) exceed 250 ceiling.");
-            } elseif (!$exemptLines && $codeLines > 150) {
-                $add('line-ceiling', 'warning', 1, "Code lines ({$codeLines}) exceed 150 warning threshold.");
-            }
-            AuditRulesHygiene::check($lines, $ext, $add);
-        }
-        if ($ext === 'js') {
-            AuditRulesAssets::checkJs($lines, $content, $add);
-            if ($absPath !== '') {
-                AuditRulesAssets::checkJsSyntax($absPath, $add);
-            }
-        } elseif ($ext === 'css') {
-            AuditRulesAssets::checkCss($relPath, $lines, $add);
-        } elseif ($ext === 'php' || $ext === 'html') {
-            AuditRulesAssets::checkMarkupAndPhp($relPath, $ext, $lines, $content, $add);
-        }
-        AuditRulesComplexity::check($relPath, $ext, $content, $add);
-        if (str_starts_with($relPath, 'j0/')) {
-            AuditRulesAssets::checkJ0DepLeak($lines, $ext, $add);
-        }
-        if (is_array($tiersCfg) && !empty($tiersCfg['order'])) {
-            self::checkTierBoundary($relPath, $content, $tiersCfg, $add);
-        }
-    }
-
-    /** @param array<int, array<string, mixed>> $issues */
-    private static function computeStatus(array $issues, int $waived): string
+    /** @param array<string, mixed> $ctx */
+    private static function runChecks(array $ctx, callable $add): void
     {
-        $status = 'ok';
-        foreach ($issues as $iss) {
-            if ($iss['severity'] === 'fix_needed') {
-                return 'fix_needed';
+        $ext = (string) $ctx['ext'];
+        $cfg = (array) $ctx['cfg'];
+        $profile = (string) $ctx['profile'];
+        $layers = AuditConfig::activeLayers($cfg, $profile);
+        $hasPrinciples = in_array(AuditRulesLayers::PRINCIPLES, $layers, true);
+        $hasProject = in_array(AuditRulesLayers::PROJECT, $layers, true);
+        if (in_array($ext, ['json', 'env'], true)) {
+            AuditRulesSecurity::check($ctx['rel'], $ext, $ctx['lines'], $add);
+            if ($hasProject) {
+                AuditRulesProject::check($ctx['rel'], $ext, $ctx['lines'], $cfg, $profile, $add);
             }
-            if ($iss['severity'] === 'warning') {
-                $status = 'warning';
-            }
-        }
-        return ($status === 'ok' && $waived > 0) ? 'waived' : $status;
-    }
-
-    /**
-     * @param array<int, string> $lines
-     * @param array<string, string> $fileIgnores
-     * @param array<int, array<string, string>> $lineIgnores
-     */
-    private static function extractIgnores(array $lines, array &$fileIgnores, array &$lineIgnores): void
-    {
-        foreach ($lines as $idx => $line) {
-            if (preg_match('/@ai0-audit-ignore:\s*([a-z0-9-]+)\s*\(([^)]+)\)/i', $line, $m) === 1) {
-                $fileIgnores[strtolower($m[1])] = trim($m[2]);
-            }
-            if (preg_match('/@ai0-audit-ignore-next-line:\s*([a-z0-9-]+)\s*\(([^)]+)\)/i', $line, $m) === 1) {
-                $lineIgnores[$idx + 2][strtolower($m[1])] = trim($m[2]);
-            }
-        }
-    }
-
-    /** @param array<int, string> $lines */
-    private static function countCodeLines(array $lines, string $ext): int
-    {
-        $count = 0;
-        $inBlock = false;
-        foreach ($lines as $raw) {
-            $t = trim($raw);
-            if ($t === '') {
-                continue;
-            }
-            if ($inBlock) {
-                if (str_contains($t, '*/')) {
-                    $inBlock = false;
-                }
-                continue;
-            }
-            if (str_starts_with($t, '/*')) {
-                if (!str_contains($t, '*/')) {
-                    $inBlock = true;
-                }
-                continue;
-            }
-            if (str_starts_with($t, '//') || ($ext === 'php' && str_starts_with($t, '#')) || str_starts_with($t, '*')) {
-                continue;
-            }
-            $count++;
-        }
-        return $count;
-    }
-
-
-
-    /** @param array<string, mixed> $tiersCfg */
-    private static function checkTierBoundary(string $relPath, string $content, array $tiersCfg, callable $add): void
-    {
-        $order = is_array($tiersCfg['order'] ?? null) ? $tiersCfg['order'] : [];
-        $acl = is_array($tiersCfg['acl'] ?? null) ? $tiersCfg['acl'] : [];
-        $defaultTier = (string) ($tiersCfg['default'] ?? 'public');
-        if ($order === []) {
             return;
         }
-        $fileTier = $defaultTier;
-        foreach ($order as $tier) {
-            if (preg_match('/--' . preg_quote((string) $tier, '/') . '(?:-|\.|\z|\/)/i', $relPath) === 1) {
-                $fileTier = (string) $tier;
+        if (in_array($ext, ['js', 'php', 'css'], true)) {
+            self::checkLineCeiling((int) $ctx['codeLines'], $add);
+            AuditRulesHygiene::check($ctx['lines'], $ext, $add);
+        }
+        self::dispatchAssetChecks($ctx, $hasPrinciples, $add);
+        $roots = (array) ($cfg['css_root_selectors'] ?? [':root', ':host', '[data-ipax']);
+        AuditRulesComplexity::check($ctx['rel'], $ext, $ctx['content'], $add, $profile, $roots, $hasPrinciples);
+        AuditRulesCompat::check($ctx['rel'], $ext, $ctx['lines'], $add, (array) ($cfg['compat_rules'] ?? []));
+        if ($hasProject) {
+            AuditRulesProject::check($ctx['rel'], $ext, $ctx['lines'], $cfg, $profile, $add);
+            if (is_array($ctx['tiers']) && !empty($ctx['tiers']['order'])) {
+                AuditRulesLayers::checkTierBoundary($ctx['rel'], $ctx['content'], $ctx['tiers'], $add);
             }
         }
-        $allowed = array_merge([$fileTier], is_array($acl[$fileTier] ?? null) ? $acl[$fileTier] : []);
-        foreach ($order as $tier) {
-            $tStr = (string) $tier;
-            if (!in_array($tStr, $allowed, true) && preg_match('/--' . preg_quote($tStr, '/') . '(?:-|\.|\b)/i', $content) === 1) {
-                $add('tier-boundary', 'fix_needed', 1, "Tier '{$fileTier}' references disallowed tier '--{$tStr}'.");
+    }
+
+    private static function checkLineCeiling(int $codeLines, callable $add): void
+    {
+        if ($codeLines > 250) {
+            $add('line-ceiling', 'fix_needed', 1, "Code lines ({$codeLines}) exceed 250 ceiling.");
+        } elseif ($codeLines > 150) {
+            $add('line-ceiling', 'warning', 1, "Code lines ({$codeLines}) exceed 150 warning threshold.");
+        }
+    }
+
+    /** @param array<string, mixed> $ctx */
+    private static function dispatchAssetChecks(array $ctx, bool $hasPrinciples, callable $add): void
+    {
+        $ext = (string) $ctx['ext'];
+        if ($ext === 'js') {
+            AuditRulesAssets::checkJs($ctx['lines'], $ctx['content'], $add, $ctx['profile'], $hasPrinciples);
+            if ($ctx['abs'] !== '') {
+                AuditRulesAssets::checkJsSyntax($ctx['abs'], $add);
             }
+        } elseif ($ext === 'css') {
+            AuditRulesAssets::checkCss($ctx['rel'], $ctx['lines'], $add, $ctx['profile'], $hasPrinciples);
+        } elseif ($ext === 'php' || $ext === 'html') {
+            $guardCfg = is_array($ctx['cfg']['php_guard'] ?? null) ? $ctx['cfg']['php_guard'] : [];
+            AuditRulesAssets::checkMarkupAndPhp(
+                $ctx['rel'], $ext, $ctx['lines'], $ctx['content'], $add, $ctx['profile'], $ctx['abs'], $guardCfg, $hasPrinciples
+            );
         }
     }
 }

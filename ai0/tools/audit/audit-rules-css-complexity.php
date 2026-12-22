@@ -8,56 +8,79 @@ if (!defined('J0_EXEC')) {
 
 final class AuditRulesCssComplexity
 {
-    public static function check(string $relPath, string $content, callable $add): void
-    {
-        $isTokens = str_contains(strtolower(basename($relPath)), 'token');
-        $clean = (string) preg_replace_callback(
-            '~/\*[\s\S]*?\*/~',
-            static fn(array $m): string => (string) preg_replace('/[^\n]/', ' ', $m[0]),
-            $content
-        );
-
-        preg_match_all('/[{}]|\n|[^{}\n]+/', $clean, $matches);
+    /** @param array<int, string> $rootSelectors */
+    public static function check(
+        string $relPath,
+        string $content,
+        callable $add,
+        string $profile = 'j0',
+        array $rootSelectors = [':root', ':host', '[data-ipax'],
+        ?bool $hasPrinciples = null
+    ): void {
+        if (!($hasPrinciples ?? ($profile !== 'universal'))) {
+            return;
+        }
+        $ctx = [
+            'isTokens' => str_contains(strtolower(basename($relPath)), 'token'),
+            'isJ0' => $profile === 'j0',
+            'roots' => $rootSelectors,
+        ];
+        preg_match_all('/[{}]|\n|[^{}\n]+/', self::stripComments($content), $matches);
         $line = 1;
         $hdrBuf = '';
         $hdrLine = 1;
         $stack = [];
-
         foreach ($matches[0] as $tok) {
             if ($tok === "\n") {
                 $line++;
-                continue;
+            } elseif ($tok === '{' || $tok === '}') {
+                self::stepBrace($tok, $hdrBuf, $hdrLine, $stack, $ctx, $add);
+            } else {
+                self::stepText($tok, $line, $hdrBuf, $hdrLine, $stack);
             }
-            if ($tok === '{') {
-                $hdr = trim($hdrBuf);
-                $hdrBuf = '';
-                $isAt = str_starts_with($hdr, '@');
-                $stack[] = ['isAt' => $isAt, 'selector' => $hdr, 'line' => $hdrLine, 'body' => ''];
-                if (!$isAt && $hdr !== '') {
-                    self::checkSelectors($hdr, $hdrLine, $add);
-                }
-                continue;
-            }
-            if ($tok === '}') {
-                $frame = array_pop($stack);
-                if (is_array($frame) && !$frame['isAt']) {
-                    self::checkBody($frame, $isTokens, $add);
-                }
-                continue;
-            }
-            $top = count($stack) - 1;
-            if ($top >= 0 && !$stack[$top]['isAt']) {
-                $stack[$top]['body'] .= $tok;
-                continue;
-            }
-            if ($hdrBuf === '' && trim($tok) !== '') {
-                $hdrLine = $line;
-            }
-            $hdrBuf .= $tok;
         }
     }
 
-    private static function checkSelectors(string $rawList, int $line, callable $add): void
+    /** @param array<int, array<string, mixed>> $stack @param array<string, mixed> $ctx */
+    private static function stepBrace(
+        string $tok,
+        string &$hdrBuf,
+        int $hdrLine,
+        array &$stack,
+        array $ctx,
+        callable $add
+    ): void {
+        if ($tok === '{') {
+            $hdr = trim($hdrBuf);
+            $hdrBuf = '';
+            $isAt = str_starts_with($hdr, '@');
+            $stack[] = ['isAt' => $isAt, 'selector' => $hdr, 'line' => $hdrLine, 'body' => ''];
+            if (!$isAt && $hdr !== '') {
+                self::checkSelectors($hdr, $hdrLine, $add, true);
+            }
+            return;
+        }
+        $frame = array_pop($stack);
+        if (is_array($frame) && !$frame['isAt']) {
+            self::checkBody($frame, (bool) $ctx['isTokens'], $add, (bool) $ctx['isJ0'], (array) $ctx['roots']);
+        }
+    }
+
+    /** @param array<int, array<string, mixed>> $stack */
+    private static function stepText(string $tok, int $line, string &$hdrBuf, int &$hdrLine, array &$stack): void
+    {
+        $top = count($stack) - 1;
+        if ($top >= 0 && !$stack[$top]['isAt']) {
+            $stack[$top]['body'] .= $tok;
+            return;
+        }
+        if ($hdrBuf === '' && trim($tok) !== '') {
+            $hdrLine = $line;
+        }
+        $hdrBuf .= $tok;
+    }
+
+    private static function checkSelectors(string $rawList, int $line, callable $add, bool $strictUi = true): void
     {
         $sanitized = (string) preg_replace('/\[[^\]]*\]/', '[a]', $rawList);
         foreach (explode(',', $sanitized) as $part) {
@@ -65,7 +88,7 @@ final class AuditRulesCssComplexity
             if ($sel === '' || preg_match('/^(?:from|to|\d+%)\z/i', $sel) === 1) {
                 continue;
             }
-            if (preg_match('/#[a-zA-Z_-]/', $sel) === 1) {
+            if ($strictUi && preg_match('/#[a-zA-Z_-]/', $sel) === 1) {
                 $add('css-specificity', 'fix_needed', $line, "ID selector forbidden in CSS: '{$sel}'.");
             }
             $noPseudoEl = (string) preg_replace('/::[a-zA-Z0-9_-]+/', '', $sel);
@@ -88,11 +111,17 @@ final class AuditRulesCssComplexity
     }
 
     /** @param array{isAt: bool, selector: string, line: int, body: string} $frame */
-    private static function checkBody(array $frame, bool $isTokens, callable $add): void
-    {
+    /** @param array<int, string> $rootSelectors */
+    private static function checkBody(
+        array $frame,
+        bool $isTokens,
+        callable $add,
+        bool $isJ0 = true,
+        array $rootSelectors = [':root', ':host', '[data-ipax']
+    ): void {
         $sel = $frame['selector'];
         $line = $frame['line'];
-        $isRoot = str_contains($sel, ':root') || str_contains($sel, 'data-ipax-theme');
+        $isRoot = self::isRootSelector($sel, $rootSelectors);
 
         if (!$isTokens && !$isRoot) {
             $decls = array_filter(array_map('trim', explode(';', $frame['body'])), static fn(string $d): bool => str_contains($d, ':'));
@@ -104,15 +133,36 @@ final class AuditRulesCssComplexity
             }
         }
 
+        $zHint = $isJ0 ? '--ipax-z-* tokens' : 'z-index scale tokens';
         if (!$isTokens && preg_match_all('/\bz-index\s*:\s*(-?\d+)/i', $frame['body'], $zm) > 0) {
             foreach ($zm[1] as $valStr) {
                 $val = abs((int) $valStr);
                 if ($val >= 1000) {
-                    $add('css-z-index', 'fix_needed', $line, "Magic z-index ({$valStr}) forbidden (use --ipax-z-* tokens).");
+                    $add('css-z-index', 'fix_needed', $line, "Magic z-index ({$valStr}) forbidden (use {$zHint}).");
                 } elseif ($val >= 100) {
-                    $add('css-z-index', 'warning', $line, "Literal z-index ({$valStr}) should use --ipax-z-* tokens.");
+                    $add('css-z-index', 'warning', $line, "Literal z-index ({$valStr}) should use {$zHint}.");
                 }
             }
         }
+    }
+
+    private static function stripComments(string $content): string
+    {
+        return (string) preg_replace_callback(
+            '~/\*[\s\S]*?\*/~',
+            static fn(array $m): string => (string) preg_replace('/[^\n]/', ' ', $m[0]),
+            $content
+        );
+    }
+
+    /** @param array<int, string> $rootSelectors */
+    private static function isRootSelector(string $sel, array $rootSelectors): bool
+    {
+        foreach ($rootSelectors as $marker) {
+            if ($marker !== '' && str_contains($sel, $marker)) {
+                return true;
+            }
+        }
+        return false;
     }
 }

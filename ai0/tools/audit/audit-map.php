@@ -6,6 +6,7 @@ if (!defined('J0_EXEC')) {
     exit('Direct access forbidden.');
 }
 
+require_once __DIR__ . '/audit-config.php';
 require_once __DIR__ . '/audit-map-scanners.php';
 require_once __DIR__ . '/audit-map-graph.php';
 
@@ -22,6 +23,7 @@ final class AuditMap
             'template_mounts'   => [],
             'hooks'             => [],
             'php_deps'          => [],
+            'php_symbols'       => [],
             'raw_php_reqs'      => [],
             'raw_j0_props'      => [],
             'css_tokens'        => [],
@@ -29,6 +31,7 @@ final class AuditMap
         self::scanAllFiles($root, $files, $maps);
         $phpGraph = AuditMapGraph::buildPhpGraph($root, $files, $maps['raw_php_reqs']);
         $dead = AuditMapGraph::computeDeadLinks($maps);
+        $dupPhp = self::computeDuplicateSymbols($maps['php_symbols']);
         unset($maps['raw_php_reqs'], $maps['raw_j0_props']);
         $orphans = self::computeOrphans($maps['events']);
 
@@ -38,10 +41,14 @@ final class AuditMap
         unset($bucket);
 
         $payload = array_merge([
-            'updated_at'   => date('c'),
-            'file_count'   => count($files),
-            'orphan_emits' => $orphans['emits'],
-            'orphan_ons'   => $orphans['ons'],
+            'project_root'    => rtrim(str_replace(chr(92), '/', $root), '/'),
+            'scan_hash'       => AuditConfig::hash(AuditConfig::load($root)),
+            'updated_at'      => date('c'),
+            'file_count'      => count($files),
+            'orphan_emits'    => $orphans['emits'],
+            'orphan_ons'      => $orphans['ons'],
+            'dup_php_symbols' => $dupPhp,
+            'dep_cycles'      => AuditMapGraph::findCycles((array) ($phpGraph['depends_on'] ?? [])),
         ], $phpGraph, $dead, $maps);
 
         return self::writeAtomic($tempDir, $payload);
@@ -88,6 +95,22 @@ final class AuditMap
         sort($emits, SORT_NATURAL);
         sort($ons, SORT_NATURAL);
         return ['emits' => $emits, 'ons' => $ons];
+    }
+
+    /**
+     * @param array<string, array<int, string>> $symbols
+     * @return array<int, string>
+     */
+    private static function computeDuplicateSymbols(array $symbols): array
+    {
+        $dups = [];
+        foreach ($symbols as $name => $files) {
+            if (count($files) > 1) {
+                $dups[] = $name . ' (' . implode(', ', $files) . ')';
+            }
+        }
+        sort($dups, SORT_NATURAL);
+        return $dups;
     }
 
     /** @param array<string, mixed> $payload */

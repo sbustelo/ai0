@@ -18,11 +18,17 @@ function ai0_action_roots(array $ctx): array
     $ai0Dir = rtrim(str_replace($bs, '/', (string) ($ctx['ai0_dir'] ?? dirname(__DIR__))), '/');
     $root = rtrim(str_replace($bs, '/', (string) ($ctx['root'] ?? '')), '/');
 
-    $candidates = [
-        $ai0Dir . '/ai0src/actions',
-        $root !== '' ? ($root . '/ai0src/actions') : '',
-        $root !== '' ? ($root . '/_ai0src/actions') : '',
-    ];
+    $candidates = [];
+    $ai0Chain = function_exists('j0_self_chain') ? j0_self_chain($ai0Dir) : [$ai0Dir];
+    foreach ($ai0Chain as $layer) {
+        $candidates[] = $layer . '/ai0src/actions';
+    }
+    if ($root !== '') {
+        foreach (function_exists('j0_self_chain') ? j0_self_chain($root) : [$root] as $rLayer) {
+            $candidates[] = $rLayer . '/ai0src/actions';
+            $candidates[] = $rLayer . '/_ai0src/actions';
+        }
+    }
 
     $dirs = [];
     foreach ($candidates as $dir) {

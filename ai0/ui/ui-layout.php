@@ -11,8 +11,57 @@ require_once __DIR__ . '/ui-layout-head.php';
 
 function ai0_ui_modules_dir(): string
 {
-    $phys = __DIR__ . '/modules';
-    return function_exists('j0_logical_path') ? j0_logical_path($phys) : $phys;
+    return function_exists('j0_logical_path') ? j0_logical_path(__DIR__ . '/modules') : (__DIR__ . '/modules');
+}
+
+/** @return array<int, string> */
+function ai0_base_ui_module_dirs(): array
+{
+    $logical = (string) ($GLOBALS['ai0_logical_dir'] ?? dirname(__DIR__));
+    $layers = function_exists('j0_self_chain') ? j0_self_chain($logical) : [$logical];
+    $out = [];
+    foreach ($layers as $layer) {
+        if (is_dir($layer . '/ui/modules')) {
+            $out[] = function_exists('j0_logical_path') ? j0_logical_path($layer . '/ui/modules') : ($layer . '/ui/modules');
+        }
+    }
+    return $out !== [] ? $out : [ai0_ui_modules_dir()];
+}
+
+/**
+ * Returns ordered UI module directories (Core -> higher tiers), optionally filtered to layers containing .$ext files.
+ *
+ * @return array<int, string>
+ */
+/** @return array<int, string> */
+function ai0_extra_ui_module_dirs(): array
+{
+    if ((defined('J0_SIMULATE_CORE') && J0_SIMULATE_CORE) || !is_array($GLOBALS['ai0_extra_ui_module_dirs'] ?? null)) {
+        return [];
+    }
+    $out = [];
+    foreach ($GLOBALS['ai0_extra_ui_module_dirs'] as $extra) {
+        $mapped = function_exists('j0_logical_path') ? j0_logical_path((string) $extra) : (string) $extra;
+        if ($mapped !== '' && is_dir($mapped)) {
+            $out[] = $mapped;
+        }
+    }
+    return $out;
+}
+
+function ai0_ui_module_dirs(string $ext = ''): array
+{
+    $dirs = array_values(array_unique(array_merge(ai0_base_ui_module_dirs(), ai0_extra_ui_module_dirs())));
+    if ($ext === '') {
+        return $dirs;
+    }
+    $filtered = [];
+    foreach ($dirs as $idx => $dir) {
+        if ($idx === 0 || j0_scan_files($dir, [$ext], ['_', '.']) !== []) {
+            $filtered[] = $dir;
+        }
+    }
+    return $filtered;
 }
 
 /**
@@ -34,10 +83,9 @@ function ai0_ui_require_sources(array $keyed): array
 /** @return array<int, string> */
 function ai0_ui_js_sources(): array
 {
-    return ai0_ui_require_sources([
+    $base = ai0_ui_require_sources([
         'kernel' => j0_asset_dir('kernel'),
-        'vfs-cookie' => j0_asset_path('j0005-vfs-cookie.js'),
-        'vfs-core' => j0_asset_path('j0010-vfs-core.js'),
+        'vfs' => j0_asset_dir('vfs'),
         'i18n' => j0_asset_dir('i18n'),
         'templates' => j0_asset_dir('templates'),
         'emitter' => j0_asset_path('j0501-emitter.js'),
@@ -49,21 +97,21 @@ function ai0_ui_js_sources(): array
         'ui-windows' => j0_asset_dir('ui-windows'),
         'ui-dialogs' => j0_asset_dir('ui-dialogs'),
         'ui-controls' => j0_asset_dir('ui-controls'),
-        'ai0-modules' => ai0_ui_modules_dir(),
     ]);
+    return array_merge($base, ai0_ui_module_dirs('js'));
 }
 
 /** @return array<int, string> */
 function ai0_ui_css_sources(): array
 {
-    return ai0_ui_require_sources([
+    $base = ai0_ui_require_sources([
         'ipax' => j0_asset_dir('ipax'),
         'ui-menus' => j0_asset_dir('ui-menus'),
         'ui-windows' => j0_asset_dir('ui-windows'),
         'ui-dialogs' => j0_asset_dir('ui-dialogs'),
         'ui-controls' => j0_asset_dir('ui-controls'),
-        'ai0-modules' => ai0_ui_modules_dir(),
     ]);
+    return array_merge($base, ai0_ui_module_dirs('css'));
 }
 
 /** Returns a canonical root-anchored web URL inside the mounted ai0 directory (zero ../ traversal). */
@@ -117,23 +165,13 @@ function ai0_ui_build_paths(array $ctx): array
 /** @return array<string, mixed> */
 function ai0_ui_js_build_options(): array
 {
-    return [
-        'isolate' => true,
-        'minify'  => true,
-    ];
+    return ['isolate' => true, 'minify' => true];
 }
 
 function ai0_render_foot(array $ctx, bool $debug = false): void
 {
-    $buildPaths = ai0_ui_build_paths($ctx);
-    $jsTags = j0_asset_tags(
-        ai0_ui_js_sources(),
-        $buildPaths['out_base'],
-        $buildPaths['web_base'],
-        'js',
-        $debug,
-        ai0_ui_js_build_options()
-    );
+    $bp = ai0_ui_build_paths($ctx);
+    $jsTags = j0_asset_tags(ai0_ui_js_sources(), $bp['out_base'], $bp['web_base'], 'js', $debug, ai0_ui_js_build_options());
     ?>
 </main>
 <?= $jsTags . "\n" ?>

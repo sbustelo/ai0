@@ -24,7 +24,7 @@
     overflow-y: auto;
     overflow-x: hidden;
     padding: 4px;
-    border-right: var(--ipax-0-border-width) solid var(--ipax-border-line);
+    border-right: var(--ipax-this-border-width) solid var(--ipax-this-hairline);
     display: flex;
     flex-direction: column;
     gap: 1px;

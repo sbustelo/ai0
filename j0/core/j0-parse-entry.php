@@ -2,6 +2,10 @@
 // PATH: j0/core/j0-parse-entry.php
 declare(strict_types=1);
 
+if (!defined('J0_EXEC')) {
+    exit('Direct access forbidden.');
+}
+
 if (!function_exists('j0_classify_prefix')) {
     require_once __DIR__ . '/j0-prefix.php';
 }

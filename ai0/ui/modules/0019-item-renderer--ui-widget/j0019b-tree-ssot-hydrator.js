@@ -3,15 +3,14 @@
     'use strict';
 
     var root = typeof globalThis !== 'undefined' ? globalThis : {};
-    if (typeof document === 'undefined' || !root.ai0 || !root.ai0._treeSsot) {
+    var helper = (root.j0 && typeof root.j0.ns === 'function') ? root.j0.ns('ai0.treeSsot') : null;
+    if (typeof document === 'undefined' || !helper || typeof helper.nodeToDescriptor !== 'function') {
         return;
     }
-
-    var helper = root.ai0._treeSsot;
     var isConfigured = false;
 
     function getItemRenderer() {
-        return root.j0 && root.j0.services && root.j0.services.itemRenderer;
+        return (root.j0 && typeof root.j0.optional === 'function') ? root.j0.optional('itemRenderer') : null;
     }
 
     function ensureConfigured() {
@@ -173,9 +172,7 @@
         });
     }
 
-    root.j0 = root.j0 || {};
-    root.j0.services = root.j0.services || {};
-    root.j0.services.treeSsotHydrator = {
+    var hydratorApi = {
         ensureReady: function () {
             hydrateAllTrees(false);
         },
@@ -189,6 +186,9 @@
         nodeToDescriptor: helper.nodeToDescriptor,
         renderDescriptorIconHtml: renderDescriptorIconHtml
     };
+    if (root.j0 && typeof root.j0.provide === 'function') {
+        root.j0.provide('treeSsotHydrator', hydratorApi, { tier: 'core' });
+    }
 
     bindHydratorEvents();
     if (document.querySelector('script[data-j0-ssot-boot]')) {

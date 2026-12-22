@@ -25,10 +25,10 @@
     }
 
     function readPref(key) {
-        if (!root.j0 || !root.j0.vfs || typeof root.j0.vfs.get !== 'function') {
+        if (!root.j0 || !root.j0.vfs || typeof root.j0.vfs.kv !== 'function') {
             return null;
         }
-        const raw = root.j0.vfs.get(key, null);
+        const raw = root.j0.vfs.kv().get(key, null);
         if (raw === null || raw === '') {
             return null;
         }
@@ -40,13 +40,14 @@
     }
 
     function writePrefLocal(key, value) {
-        if (!root.j0 || !root.j0.vfs) {
+        if (!root.j0 || !root.j0.vfs || typeof root.j0.vfs.kv !== 'function') {
             return;
         }
+        const kv = root.j0.vfs.kv();
         if (value === null || value === '') {
-            root.j0.vfs.remove(key);
+            kv.remove(key);
         } else {
-            root.j0.vfs.set(key, typeof value === 'object' ? JSON.stringify(value) : String(value));
+            kv.set(key, typeof value === 'object' ? JSON.stringify(value) : String(value));
         }
     }
 
@@ -144,15 +145,13 @@
             .catch(function () { /* offline or unavailable */ });
     }
 
-    root.ai0 = root.ai0 || {};
-    root.ai0._typoStore = {
-        KEYS: KEYS,
-        writePrefLocal: writePrefLocal,
-        pushPrefsToDisk: pushPrefsToDisk,
-        applyFontVar: applyFontVar,
-        applySize: applySize,
-        applyWeight: applyWeight,
-        applyAllFromLocal: applyAllFromLocal,
-        reconcileWithDisk: reconcileWithDisk
-    };
+    const ns = (root.j0 && typeof root.j0.ns === 'function') ? root.j0.ns('ai0.typoStore') : {};
+    ns.KEYS = KEYS;
+    ns.writePrefLocal = writePrefLocal;
+    ns.pushPrefsToDisk = pushPrefsToDisk;
+    ns.applyFontVar = applyFontVar;
+    ns.applySize = applySize;
+    ns.applyWeight = applyWeight;
+    ns.applyAllFromLocal = applyAllFromLocal;
+    ns.reconcileWithDisk = reconcileWithDisk;
 })();

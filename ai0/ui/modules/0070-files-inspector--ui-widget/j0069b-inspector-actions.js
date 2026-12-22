@@ -3,11 +3,8 @@
     'use strict';
 
     var root = typeof globalThis !== 'undefined' ? globalThis : {};
-    if (!root.ai0 || !root.ai0._inspectorView) {
-        return;
-    }
-
-    var view = root.ai0._inspectorView;
+    var view = (root.j0 && typeof root.j0.ns === 'function') ? root.j0.ns('ai0.inspectorView') : null;
+    if (!view || typeof view.renderInspectorData !== 'function') { return; }
 
     function syncNodeAttrs(selector, targetRel, attrsMap) {
         document.querySelectorAll(selector).forEach(function (n) {
@@ -117,12 +114,13 @@
     function initViewToggles() {
         var showU = document.querySelector('[data-j0-view-toggle="underscore"]');
         var showD = document.querySelector('[data-j0-view-toggle="dot"]');
-        if (root.j0 && root.j0.vfs && typeof root.j0.vfs.get === 'function') {
+        if (root.j0 && root.j0.vfs && typeof root.j0.vfs.kv === 'function') {
+            var kv = root.j0.vfs.kv();
             if (showU) {
-                showU.checked = root.j0.vfs.get(view.VFS_SHOW_UNDERSCORE, '1') !== '0';
+                showU.checked = kv.get(view.VFS_SHOW_UNDERSCORE, '1') !== '0';
             }
             if (showD) {
-                showD.checked = root.j0.vfs.get(view.VFS_SHOW_DOT, '1') !== '0';
+                showD.checked = kv.get(view.VFS_SHOW_DOT, '1') !== '0';
             }
         }
         document.addEventListener('change', function (event) {
@@ -134,8 +132,8 @@
             document.querySelectorAll('[data-j0-tree-root] [data-j0-force-visible="true"]').forEach(function (n) {
                 n.removeAttribute('data-j0-force-visible');
             });
-            if (root.j0 && root.j0.vfs && typeof root.j0.vfs.set === 'function') {
-                root.j0.vfs.set(kind === 'dot' ? view.VFS_SHOW_DOT : view.VFS_SHOW_UNDERSCORE, toggle.checked ? '1' : '0');
+            if (root.j0 && root.j0.vfs && typeof root.j0.vfs.kv === 'function') {
+                root.j0.vfs.kv().set(kind === 'dot' ? view.VFS_SHOW_DOT : view.VFS_SHOW_UNDERSCORE, toggle.checked ? '1' : '0');
             }
             view.applyVisibilityFilters();
         });
@@ -159,10 +157,9 @@
         });
     }
 
-    root.ai0._inspectorActions = {
-        handleIconSelected: handleIconSelected,
-        handleRootToggleChange: handleRootToggleChange,
-        initViewToggles: initViewToggles,
-        initWherePathToggle: initWherePathToggle
-    };
+    var ns = (root.j0 && typeof root.j0.ns === 'function') ? root.j0.ns('ai0.inspectorActions') : {};
+    ns.handleIconSelected = handleIconSelected;
+    ns.handleRootToggleChange = handleRootToggleChange;
+    ns.initViewToggles = initViewToggles;
+    ns.initWherePathToggle = initWherePathToggle;
 })();

@@ -6,12 +6,13 @@ if (!defined('J0_EXEC')) {
     exit('Direct access forbidden.');
 }
 
+require_once __DIR__ . '/patcher-cli.php';
 require_once __DIR__ . '/patcher-console.php';
 require_once __DIR__ . '/patcher-parser-blocks.php';
+require_once __DIR__ . '/patcher-phonehome.php';
 
 final class PatcherParser
 {
-    private const SINGLE_ARGS = ['DISABLE', 'DISCARD', 'DUMP', 'TREE', 'AUDIT', 'GREP', 'MAP'];
 
     /**
      * @return array{operations: array<int, array<string, mixed>>, errors: array<int, string>, warnings: array<int, string>, declared_root: ?string}
@@ -68,70 +69,124 @@ final class PatcherParser
             $i++;
             return;
         }
-        if (self::consumeSpecialDirective($line, $lines, $i, $total, $st)) {
+        $dir = PatcherCli::parseDirective($line);
+        if ($dir === null) {
+            $st['errors'][] = 'Unexpected line outside _ai0 block (line ' . ($i + 1) . '): ' . $line;
+            $i++;
             return;
         }
-        if (preg_match('/^===\s*(PATCH|CREATE|DISABLE|DISCARD|DUMP|TREE|AUDIT|GREP|MAP):\s*(.+?)\s*===\z/', $line, $m) === 1) {
-            self::consumeNamedDirective($m[1], trim($m[2]), $lines, $i, $total, $st);
+        if ($dir['error'] !== null) {
+            $st['errors'][] = 'Directive syntax error (line ' . ($i + 1) . '): ' . $dir['error'];
+            $i++;
             return;
         }
-        $st['errors'][] = 'Unexpected line outside _ai0 block (line ' . ($i + 1) . '): ' . $line;
+        self::consumeDirective($dir, $lines, $i, $total, $st);
+    }
+
+    /**
+     * @param array{verb: string, args: array<int, string>, flags: array<string, string|bool>, raw_rest: string, error: ?string} $dir
+     * @param array<int, string> $lines
+     * @param array<string, mixed> $st
+     */
+    private static function consumeDirective(array $dir, array $lines, int &$i, int $total, array &$st): void
+    {
+        $verb = $dir['verb'];
+        $args = $dir['args'];
+        $flags = $dir['flags'];
+
+        if (in_array($verb, PatcherCli::SINGLE_VERBS, true)) {
+            self::consumeSingleVerb($verb, $args, $flags, $i + 1, $st);
+            $i++;
+            return;
+        }
+        if (in_array($verb, PatcherCli::BLOCK_VERBS, true)) {
+            self::consumeBlockVerb($verb, $args, $lines, $i, $total, $st);
+            return;
+        }
+        $st['errors'][] = "Unknown directive verb '{$verb}' (line " . ($i + 1) . ').';
         $i++;
     }
 
     /**
-     * @param array<int, string> $lines
+     * @param array<int, string> $args
+     * @param array<string, string|bool> $flags
      * @param array<string, mixed> $st
      */
-    private static function consumeSpecialDirective(string $line, array $lines, int &$i, int $total, array &$st): bool
+    private static function consumeSingleVerb(string $verb, array $args, array $flags, int $lineNum, array &$st): void
     {
-        if (preg_match('/^===\s*RESOLVE:\s*([A-Za-z0-9._-]+)\s*===\z/', $line, $rm) === 1) {
-            $i++;
-            $op = PatcherParserBlocks::parseResolve($lines, $i, $total, trim($rm[1]), $st['errors']);
-            if ($op !== null) {
-                $st['ops'][] = $op;
+        if ($verb === 'MOVE') {
+            if (count($args) < 2) {
+                $st['errors'][] = "MOVE requires origin and destination (line {$lineNum}).";
+                return;
             }
-            return true;
+            $st['ops'][] = ['type' => 'MOVE', 'path' => $args[0], 'dest' => $args[1], 'flags' => $flags];
+            return;
         }
-        if (preg_match('/^===\s*RETRY_HUNK:\s*([A-Za-z0-9._-]+)\s+(.+?)\s+#(\d+)\s*===\z/', $line, $rh) === 1) {
-            $i++;
-            $op = PatcherParserBlocks::parseRetryHunk($lines, $i, $total, trim($rh[1]), trim($rh[2]), (int) $rh[3], $st['errors']);
-            if ($op !== null) {
-                $st['ops'][] = $op;
+        $path = $verb === 'GREP' ? implode(' ', $args) : (string) ($args[0] ?? '');
+        if ($verb === 'AUDIT' && !empty($flags['full'])) {
+            $path = trim($path . ' --full');
+        }
+        if ($verb === 'FNDIFF') {
+            $parts = $path !== '' ? [$path] : [];
+            if (isset($flags['allow']) && is_string($flags['allow'])) {
+                $parts[] = 'allow=' . $flags['allow'];
             }
-            return true;
+            if (!empty($flags['strict'])) {
+                $parts[] = 'strict';
+            }
+            $path = implode(' ', $parts);
         }
-        if (preg_match('/^===\s*MOVE:\s*(.+?)\s*->\s*(.+?)\s*===\z/', $line, $mm) === 1) {
-            $st['ops'][] = ['type' => 'MOVE', 'path' => trim($mm[1]), 'dest' => trim($mm[2])];
-            $i++;
-            return true;
-        }
-        if (preg_match('/^===\s*(AUDIT|DUMP|TREE|MAP)\s*===\z/', $line, $m0) === 1) {
-            $st['ops'][] = ['type' => $m0[1], 'path' => ''];
-            $i++;
-            return true;
-        }
-        return false;
+        $st['ops'][] = ['type' => $verb, 'path' => $path, 'flags' => $flags];
     }
 
     /**
+     * @param array<int, string> $args
      * @param array<int, string> $lines
      * @param array<string, mixed> $st
      */
-    private static function consumeNamedDirective(string $type, string $path, array $lines, int &$i, int $total, array &$st): void
+    private static function consumeBlockVerb(string $verb, array $args, array $lines, int &$i, int $total, array &$st): void
     {
-        if (in_array($type, self::SINGLE_ARGS, true)) {
-            $st['ops'][] = ['type' => $type, 'path' => $path];
+        $lineNum = $i + 1;
+        if ($verb === 'RESOLVE') {
+            $batchId = (string) ($args[0] ?? '');
+            $i++;
+            $op = PatcherParserBlocks::parseResolve($lines, $i, $total, $batchId, $st['errors']);
+            if ($op !== null) {
+                $st['ops'][] = $op;
+            }
+            return;
+        }
+        if ($verb === 'RETRY_HUNK') {
+            $batchId = (string) ($args[0] ?? '');
+            $target = (string) ($args[1] ?? '');
+            $hunkNum = (int) ltrim((string) ($args[2] ?? '0'), '#');
+            $i++;
+            $op = PatcherParserBlocks::parseRetryHunk($lines, $i, $total, $batchId, $target, $hunkNum, $st['errors']);
+            if ($op !== null) {
+                $st['ops'][] = $op;
+            }
+            return;
+        }
+        $path = (string) ($args[0] ?? '');
+        if ($path === '') {
+            $st['errors'][] = "{$verb} requires a target path (line {$lineNum}).";
             $i++;
             return;
         }
         $i++;
-        $body = self::readFencedBlock($type, $path, $lines, $i, $total, $st['warnings'], $st['errors']);
+        $body = self::readFencedBlock($verb, $path, $lines, $i, $total, $st['errors']);
         if ($body === null) {
             return;
         }
-        if ($type === 'CREATE') {
+        if ($verb === 'CREATE') {
             $st['ops'][] = ['type' => 'CREATE', 'path' => $path, 'content' => implode("\n", $body)];
+            return;
+        }
+        if ($verb === 'PHONEHOME') {
+            $op = PatcherPhonehome::parseOp($path, $body, $st['errors']);
+            if ($op !== null) {
+                $st['ops'][] = $op;
+            }
             return;
         }
         $hunks = PatcherParserBlocks::parseHunks($body, $path, $st['errors']);
@@ -152,37 +207,36 @@ final class PatcherParser
         array $lines,
         int &$i,
         int $total,
-        array &$warnings,
         array &$errors
     ): ?array {
         $blockLines = [];
-        $inFence = false;
         $fenceLen = 0;
-
         while ($i < $total) {
             $trimmed = trim($lines[$i]);
-            if ($type === 'CREATE' && preg_match('/^(`{3,})/', $trimmed, $fm) === 1) {
-                $ticks = strlen($fm[1]);
-                if (!$inFence) {
-                    $inFence = true;
-                    $fenceLen = $ticks;
-                } elseif ($ticks >= $fenceLen && $trimmed === str_repeat('`', $ticks)) {
-                    $inFence = false;
-                    $fenceLen = 0;
-                }
+            if ($type === 'CREATE') {
+                $fenceLen = self::stepFenceState($trimmed, $fenceLen);
             }
-            if (!$inFence && ($trimmed === '=== END ===' || $trimmed === '<<< END ===')) {
-                if ($trimmed === '<<< END ===') {
-                    $warnings[] = "Block {$type} for '{$path}' closed with '<<< END ===' (expected '=== END ===').";
-                }
+            if ($fenceLen === 0 && $trimmed === '=== END') {
                 $i++;
                 return $blockLines;
             }
             $blockLines[] = $lines[$i];
             $i++;
         }
-        $errors[] = "Block {$type} for '{$path}' missing closing '=== END ==='.";
+        $errors[] = "Block {$type} for '{$path}' missing closing '=== END'.";
         return null;
+    }
+
+    private static function stepFenceState(string $trimmed, int $fenceLen): int
+    {
+        if (preg_match('/^(`{3,})/', $trimmed, $fm) !== 1) {
+            return $fenceLen;
+        }
+        $ticks = strlen($fm[1]);
+        if ($fenceLen === 0) {
+            return $ticks;
+        }
+        return ($ticks >= $fenceLen && $trimmed === str_repeat('`', $ticks)) ? 0 : $fenceLen;
     }
 
     /**

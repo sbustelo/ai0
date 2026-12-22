@@ -22,28 +22,28 @@ final class PatcherStagedSim
      * @param array<string, mixed> $op
      * @return array{applied: array<int, string>, errors: array<int, array{path: string, reason: string}>}
      */
-    public static function simulate(string $projectRoot, string $stagingDir, array $op): array
+    public static function simulate(string $projectRoot, string $stagingDir, array $op, ?string $phpCli = null): array
     {
         $type = (string) ($op['type'] ?? '');
         $batchId = (string) ($op['batch_id'] ?? '');
         $batch = PatcherStaging::loadBatch($stagingDir, $batchId);
         if ($batch === null) {
-            return ['applied' => [], 'errors' => [['path' => $batchId, 'reason' => "Staged batch not found or expired: {$batchId}"]]];
+            $err = ['path' => $batchId, 'reason' => "Staged batch not found or expired: {$batchId}"];
+            return ['applied' => [], 'errors' => [$err], 'buffers' => []];
         }
 
         $built = $type === 'RETRY_HUNK'
             ? self::buildRetryTarget($batch, $batchId, $op)
             : self::buildResolveTargets($batch, $batchId, (array) ($op['entries'] ?? []));
         if ($built['error'] !== null) {
-            return ['applied' => [], 'errors' => [$built['error']]];
+            return ['applied' => [], 'errors' => [$built['error']], 'buffers' => []];
         }
 
-        $applied = [];
-        $errors = [];
+        $st = ['applied' => [], 'errors' => [], 'buffers' => [], 'phpCli' => $phpCli];
         foreach ($built['targets'] as $relPath => $hunks) {
-            self::simulateFile($projectRoot, $batchId, $type, $relPath, $hunks, $batch, $applied, $errors);
+            self::simulateFile($projectRoot, $batchId, $type, $relPath, $hunks, $batch, $st);
         }
-        return ['applied' => $applied, 'errors' => $errors];
+        return ['applied' => $st['applied'], 'errors' => $st['errors'], 'buffers' => $st['buffers']];
     }
 
     /**
@@ -106,22 +106,30 @@ final class PatcherStagedSim
         string $relPath,
         array $hunks,
         array $batch,
-        array &$applied,
-        array &$errors
+        array &$st
     ): void {
         $fullPath = PatcherFsUtil::resolveSafePath($projectRoot, $relPath);
         $curHash = $fullPath !== null ? PatcherStaging::hashFile($fullPath) : null;
         $expectedHash = (string) ($batch['files'][$relPath]['sha1'] ?? '');
         if ($fullPath === null || $curHash === null || $curHash !== $expectedHash) {
-            $errors[] = ['path' => $relPath, 'reason' => "File changed on disk since batch {$batchId} (SHA-1 mismatch)."];
+            $st['errors'][] = ['path' => $relPath, 'reason' => "File changed on disk since batch {$batchId} (SHA-1 mismatch)."];
             return;
         }
         $buffer = str_replace(["\r\n", "\r"], "\n", (string) file_get_contents($fullPath));
         $res = PatcherHunk::applyAll($buffer, $hunks);
         if (!$res['ok']) {
-            $errors[] = ['path' => $relPath, 'reason' => $res['message']];
+            $st['errors'][] = ['path' => $relPath, 'reason' => $res['message']];
             return;
         }
-        $applied[] = "DRY-RUN {$type}: {$relPath} (" . strlen($res['content']) . ' bytes)';
+        $phpCli = $st['phpCli'] ?? null;
+        if (is_string($phpCli) && str_ends_with(strtolower($fullPath), '.php')) {
+            $lintErr = PatcherFsUtil::lintPhpContent($phpCli, $res['content']);
+            if ($lintErr !== null) {
+                $st['errors'][] = ['path' => $relPath, 'reason' => $lintErr];
+                return;
+            }
+        }
+        $st['buffers'][$fullPath] = $res['content'];
+        $st['applied'][] = "DRY-RUN {$type}: {$relPath} (" . strlen($res['content']) . ' bytes)';
     }
 }

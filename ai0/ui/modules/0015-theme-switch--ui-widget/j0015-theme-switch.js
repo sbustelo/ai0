@@ -37,23 +37,13 @@
         setDomMode(theme);
         syncSwitchAria(theme);
 
-        if (persist && globalThis.j0 && globalThis.j0.vfs) {
-            globalThis.j0.vfs.set(STORAGE_KEY, theme, { profile: 'ui-sync' });
+        if (persist && globalThis.j0 && globalThis.j0.vfs && typeof globalThis.j0.vfs.kv === 'function') {
+            globalThis.j0.vfs.kv('ui').set(STORAGE_KEY, theme);
         }
     }
 
-    if (globalThis.j0 && globalThis.j0.vfs) {
-        globalThis.j0.vfs.registerUiSync(STORAGE_KEY, {
-            shortKey: 't',
-            encode: function (val) {
-                return val === 'light' ? 'l' : 'd';
-            },
-            decode: function (val) {
-                return val === 'l' ? 'light' : 'dark';
-            }
-        });
-
-        const storedTheme = globalThis.j0.vfs.get(STORAGE_KEY, null);
+    if (globalThis.j0 && globalThis.j0.vfs && typeof globalThis.j0.vfs.kv === 'function') {
+        const storedTheme = globalThis.j0.vfs.kv('ui').get(STORAGE_KEY, null);
         applyTheme(storedTheme !== null ? storedTheme : readDomMode(), false);
     } else {
         applyTheme(readDomMode(), false);
@@ -66,8 +56,8 @@
         });
 
         globalThis.j0.bus.on('j0:vfs:changed', function (payload) {
-            if (payload && payload.scope === 'kv' && payload.key === STORAGE_KEY && globalThis.j0.vfs) {
-                const next = globalThis.j0.vfs.get(STORAGE_KEY, DEFAULT_THEME);
+            if (payload && payload.mount === 'ui' && payload.path === '/' + STORAGE_KEY && globalThis.j0.vfs && typeof globalThis.j0.vfs.kv === 'function') {
+                const next = globalThis.j0.vfs.kv('ui').get(STORAGE_KEY, DEFAULT_THEME);
                 applyTheme(next, false);
             }
         });

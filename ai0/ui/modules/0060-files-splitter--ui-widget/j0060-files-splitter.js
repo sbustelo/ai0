@@ -21,8 +21,8 @@
         }
         const safePx = Math.round(clampCol1(gridEl, px));
         gridEl.style.setProperty('--j0ui-col1-pref', safePx + 'px');
-        if (persist && globalThis.j0 && globalThis.j0.vfs && typeof globalThis.j0.vfs.set === 'function') {
-            globalThis.j0.vfs.set(VFS_COL1_KEY, String(safePx));
+        if (persist && globalThis.j0 && globalThis.j0.vfs && typeof globalThis.j0.vfs.kv === 'function') {
+            globalThis.j0.vfs.kv().set(VFS_COL1_KEY, String(safePx));
         }
         if (persist && globalThis.j0 && globalThis.j0.bus && typeof globalThis.j0.bus.emit === 'function') {
             globalThis.j0.bus.emit('files:splitter:resized', { width: safePx });
@@ -97,8 +97,8 @@
         if (!gridEl) {
             return;
         }
-        if (globalThis.j0 && globalThis.j0.vfs && typeof globalThis.j0.vfs.get === 'function') {
-            const saved = parseInt(String(globalThis.j0.vfs.get(VFS_COL1_KEY, '') || ''), 10);
+        if (globalThis.j0 && globalThis.j0.vfs && typeof globalThis.j0.vfs.kv === 'function') {
+            const saved = parseInt(String(globalThis.j0.vfs.kv().get(VFS_COL1_KEY, '') || ''), 10);
             if (!Number.isNaN(saved) && saved > 0) {
                 applyCol1Width(gridEl, saved, false);
             }

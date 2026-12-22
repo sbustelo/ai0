@@ -2,8 +2,8 @@
 (function () {
     'use strict';
 
-    var basic = globalThis.ai0 && globalThis.ai0._itemBasic;
-    if (!basic) {
+    var basic = (globalThis.j0 && typeof globalThis.j0.ns === 'function') ? globalThis.j0.ns('ai0.itemBasic') : null;
+    if (!basic || !basic.state) {
         return;
     }
     var state = basic.state;
@@ -108,9 +108,7 @@
         });
     }
 
-    globalThis.j0 = globalThis.j0 || {};
-    globalThis.j0.services = globalThis.j0.services || {};
-    globalThis.j0.services.itemRenderer = {
+    var rendererApi = {
         configure: configure,
         loadFrames: function () { return Promise.resolve({}); },
         parse: parse,
@@ -124,4 +122,7 @@
         getFrameBox: function () { return { x: 0, y: 0, width: 16, height: 16 }; },
         getFrameNames: function () { return []; }
     };
+    if (globalThis.j0 && typeof globalThis.j0.provide === 'function') {
+        globalThis.j0.provide('itemRenderer', rendererApi, { tier: 'core' });
+    }
 })();

@@ -71,11 +71,11 @@
         return frameEl;
     }
 
-    globalThis.ai0 = globalThis.ai0 || {};
-    globalThis.ai0._itemBasic = {
+    var ns = (globalThis.j0 && typeof globalThis.j0.ns === 'function') ? globalThis.j0.ns('ai0.itemBasic') : {};
+    Object.assign(ns, {
         state: state,
         detectBasicState: detectBasicState,
         defaultBasicGlyph: defaultBasicGlyph,
         buildBasicIconFrame: buildBasicIconFrame
-    };
+    });
 })();

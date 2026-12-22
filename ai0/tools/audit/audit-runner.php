@@ -6,25 +6,28 @@ if (!defined('J0_EXEC')) {
     exit('Direct access forbidden.');
 }
 
+require_once __DIR__ . '/audit-config.php';
 require_once __DIR__ . '/audit-cache.php';
 require_once __DIR__ . '/audit-rules.php';
+require_once __DIR__ . '/audit-rules-layers.php';
 require_once __DIR__ . '/audit-format.php';
 require_once __DIR__ . '/audit-map.php';
+require_once __DIR__ . '/audit-scan.php';
+require_once __DIR__ . '/audit-test-orphans.php';
 
 final class AuditRunner
 {
     /**
      * @return array{ok: bool, summary: string, report: string}
      */
-    public static function run(string $projectRoot, string $tempDir, string $targetSpec = ''): array
-    {
-        $full = false;
-        $cleanSpec = trim($targetSpec);
-        if (preg_match('/(?:^|\s)--full(?:\s|\z)/i', $cleanSpec) === 1) {
-            $full = true;
-            $cleanSpec = trim((string) preg_replace('/(?:^|\s)--full(?:\s|\z)/i', ' ', $cleanSpec));
-        }
-
+    public static function run(
+        string $projectRoot,
+        string $tempDir,
+        string $targetSpec = '',
+        ?string $profile = null
+    ): array {
+        $full = preg_match('/(?:^|\s)--full(?:\s|\z)/i', $targetSpec) === 1;
+        $cleanSpec = trim((string) preg_replace('/(?:^|\s)--full(?:\s|\z)/i', ' ', $targetSpec));
         $root = rtrim(str_replace(chr(92), '/', $projectRoot), '/');
         $rel = trim(str_replace(chr(92), '/', $cleanSpec), '/');
         if ($rel === '.' || $rel === './') {
@@ -37,22 +40,21 @@ final class AuditRunner
         if (!file_exists($abs)) {
             return ['ok' => false, 'summary' => "AUDIT target not found: {$rel}", 'report' => ''];
         }
-
-        $files = [];
-        if (is_file($abs)) {
-            $files[] = $rel;
-        } else {
-            $allowCommented = $rel !== '' && str_starts_with(basename($abs), '_');
-            self::collectFiles($root, $abs, $files, $rel !== '', $allowCommented);
-        }
+        $auditCfg = AuditConfig::load($root);
+        $files = AuditScan::collectPath($root, $rel, $auditCfg);
         if ($rel === '') {
             AuditMap::buildAndSave($root, $tempDir, $files);
         }
-        return self::auditFileList($root, $tempDir, $files, $full, $rel === '' ? '.' : $rel);
+        return self::auditFileList($root, $tempDir, $files, $full, $rel === '' ? '.' : $rel, $profile, $auditCfg);
     }
 
     /**
      * @param array<int, string> $relPaths
+     * @return array{ok: bool, summary: string, report: string}
+     */
+    /**
+     * @param array<int, string> $relPaths
+     * @param array<string, array{kind: string, content: string}> $preImages
      * @return array{ok: bool, summary: string, report: string}
      */
     public static function auditFiles(
@@ -60,122 +62,139 @@ final class AuditRunner
         string $tempDir,
         array $relPaths,
         bool $forceFull = true,
-        string $label = 'auto-post-patch'
+        string $label = 'auto-post-patch',
+        ?string $profile = null,
+        array $preImages = []
     ): array {
         $root = rtrim(str_replace(chr(92), '/', $projectRoot), '/');
+        $auditCfg = AuditConfig::load($root);
         $unique = array_values(array_unique(array_filter(
             $relPaths,
-            static fn(string $p): bool => $p !== '' && self::isAuditableExt($p)
+            static fn(string $p): bool => $p !== '' && AuditScan::isAuditablePath($p, $auditCfg)
         )));
         if ($unique === []) {
             return ['ok' => true, 'summary' => '', 'report' => ''];
         }
-        return self::auditFileList($root, $tempDir, $unique, $forceFull, $label);
+        return self::auditFileList($root, $tempDir, $unique, $forceFull, $label, $profile, $auditCfg, $preImages);
     }
 
     /**
      * @param array<int, string> $files
+     * @param array<string, mixed> $auditCfg
      * @return array{ok: bool, summary: string, report: string}
      */
-    private static function auditFileList(string $root, string $tempDir, array $files, bool $forceFull, string $label): array
-    {
+    private static function auditFileList(
+        string $root,
+        string $tempDir,
+        array $files,
+        bool $forceFull,
+        string $label,
+        ?string $profile,
+        array $auditCfg,
+        array $preImages = []
+    ): array {
+        $activeProfile = $profile ?? (string) ($auditCfg['default_profile'] ?? 'j0');
         $tiersCfg = self::loadTiersConfig($root);
-        $cache = new AuditCache($tempDir, json_encode($tiersCfg) ?: '');
+        $cache = new AuditCache($tempDir, AuditConfig::hash($auditCfg, $tiersCfg) . '|' . $activeProfile);
         $counts = ['ok' => 0, 'warning' => 0, 'fix_needed' => 0, 'waived' => 0, 'cached' => 0];
-        $details = [];
+        $layerCounts = [AuditRulesLayers::GENERAL => 0, AuditRulesLayers::PRINCIPLES => 0, AuditRulesLayers::PROJECT => 0];
+        $buckets = [AuditRulesLayers::GENERAL => [], AuditRulesLayers::PRINCIPLES => [], AuditRulesLayers::PROJECT => []];
+        $notices = self::collectNotices($root, $label, $tiersCfg);
 
         foreach ($files as $rel) {
             $abs = $root . '/' . $rel;
             if (!is_file($abs) || !is_readable($abs)) {
                 continue;
             }
-            $mtime = (int) (@filemtime($abs) ?: 0);
-            $entry = $forceFull ? null : $cache->getValid($rel, $mtime);
-            if ($entry !== null) {
-                $counts['cached']++;
-            } else {
-                $entry = AuditRules::checkFile($rel, (string) @file_get_contents($abs), $tiersCfg, $abs);
-                $cache->put($rel, $mtime, $entry);
+            $prevEntry = self::resolvePrevEntry($rel, $abs, $label, $preImages, $cache, $tiersCfg, $activeProfile, $auditCfg);
+            $entry = self::evalFile($rel, $abs, $cache, $forceFull, $tiersCfg, $activeProfile, $auditCfg, $counts);
+            foreach (AuditRulesLayers::countByLayer((array) ($entry['issues'] ?? [])) as $k => $n) {
+                $layerCounts[$k] += $n;
             }
-            $st = (string) ($entry['status'] ?? 'ok');
-            $counts[$st] = ($counts[$st] ?? 0) + 1;
-            AuditFormat::appendEntryDetails($rel, $entry, $details);
+            AuditFormat::appendLayeredEntry($rel, $entry, $buckets, $prevEntry);
         }
         $cache->save();
-        return AuditFormat::buildReport($label, count($files), $counts, $details);
+        $details = AuditRulesLayers::flattenBuckets($buckets, $notices);
+        return AuditFormat::buildReport($label, count($files), $counts, $details, $layerCounts);
     }
 
-    /** @param array<int, string> $out */
-    private static function collectFiles(
-        string $root,
-        string $dirAbs,
-        array &$out,
-        bool $explicitTarget = false,
-        bool $allowCommented = false
-    ): void {
-        $entries = @scandir($dirAbs);
-        if (!is_array($entries)) {
-            return;
+    /**
+     * @param array<string, array{kind: string, content: string}> $preImages
+     * @param array<string, mixed>|null $tiersCfg
+     * @param array<string, mixed> $auditCfg
+     * @return array<string, mixed>|null
+     */
+    private static function resolvePrevEntry(
+        string $rel,
+        string $abs,
+        string $label,
+        array $preImages,
+        AuditCache $cache,
+        ?array $tiersCfg,
+        string $profile,
+        array $auditCfg
+    ): ?array {
+        if ($label !== 'auto-post-patch') {
+            return null;
         }
-        natcasesort($entries);
-        $baseLen = strlen($root) + 1;
-
-        foreach ($entries as $entry) {
-            if (self::shouldSkipEntry($entry, $allowCommented)) {
-                continue;
-            }
-            $full = $dirAbs . '/' . $entry;
-            if (is_link($full)) {
-                continue;
-            }
-            if (is_dir($full) && !self::shouldSkipDir($entry, $explicitTarget)) {
-                self::collectFiles($root, $full, $out, false, $allowCommented);
-            } elseif (is_file($full) && self::isAuditableExt($entry)) {
-                $out[] = substr(str_replace(chr(92), '/', $full), $baseLen);
-            }
+        if (!isset($preImages[$rel])) {
+            return $cache->getPrevious($rel);
         }
+        if (($preImages[$rel]['kind'] ?? '') === 'none') {
+            return ['issues' => []];
+        }
+        $raw = (string) ($preImages[$rel]['content'] ?? '');
+        return AuditRules::checkFile($rel, $raw, $tiersCfg, $abs, $profile, $auditCfg);
     }
 
-    private static function shouldSkipEntry(string $entry, bool $allowCommented): bool
+    /**
+     * @param array<string, mixed>|null $tiersCfg
+     * @param array<string, mixed> $auditCfg
+     * @param array<string, int> $counts
+     * @return array<string, mixed>
+     */
+    private static function evalFile(
+        string $rel,
+        string $abs,
+        AuditCache $cache,
+        bool $forceFull,
+        ?array $tiersCfg,
+        string $activeProfile,
+        array $auditCfg,
+        array &$counts
+    ): array {
+        $mtime = (int) (@filemtime($abs) ?: 0);
+        $entry = $forceFull ? null : $cache->getValid($rel, $mtime);
+        if ($entry !== null) {
+            $counts['cached']++;
+        } else {
+            $raw = (string) @file_get_contents($abs);
+            $entry = AuditRules::checkFile($rel, $raw, $tiersCfg, $abs, $activeProfile, $auditCfg);
+            $cache->put($rel, $mtime, $entry);
+        }
+        $st = (string) ($entry['status'] ?? 'ok');
+        $counts[$st] = ($counts[$st] ?? 0) + 1;
+        return $entry;
+    }
+
+    /** @param array<string, mixed>|null $tiersCfg @return array<int, string> */
+    private static function collectNotices(string $root, string $label, ?array $tiersCfg): array
     {
-        if (str_starts_with($entry, '.') || $entry === '_j0-temp') {
-            return true;
+        $notices = ($tiersCfg === null && !is_file($root . '/j0.build.json'))
+            ? ['Notice: j0.build.json missing; tier-boundary enforcement skipped.']
+            : [];
+        if ($label === '.' || str_contains($label, 'tests')) {
+            array_push($notices, ...AuditTestOrphans::scan($root));
         }
-        if (str_starts_with($entry, "_\u{1F4E6}") || str_starts_with($entry, "_\u{1F5D1}")) {
-            return true;
-        }
-        return !$allowCommented && str_starts_with($entry, '_');
-    }
-
-    private static function shouldSkipDir(string $entry, bool $explicitTarget): bool
-    {
-        if (in_array($entry, ['node_modules', 'vendor', 'dist'], true)) {
-            return true;
-        }
-        if ($explicitTarget) {
-            return false;
-        }
-        return $entry === 'examples' || preg_match('/(?:^|--|-|\.)nodump(?:-|\.|\s|\z)/i', $entry) === 1;
-    }
-
-    private static function isAuditableExt(string $path): bool
-    {
-        $ext = strtolower((string) pathinfo($path, PATHINFO_EXTENSION));
-        return in_array($ext, ['php', 'js', 'css', 'html'], true);
+        return $notices;
     }
 
     /** @return array<string, mixed>|null */
     private static function loadTiersConfig(string $root): ?array
     {
         $file = $root . '/j0.build.json';
-        if (!is_file($file) || !is_readable($file)) {
-            return null;
-        }
-        $data = json_decode((string) @file_get_contents($file), true);
-        if (!is_array($data) || !isset($data['tiers']) || !is_array($data['tiers'])) {
-            return null;
-        }
-        $order = $data['tiers']['order'] ?? null;
-        return (is_array($order) && $order !== []) ? $data['tiers'] : null;
+        $data = (is_file($file) && is_readable($file)) ? json_decode((string) @file_get_contents($file), true) : null;
+        $tiers = (is_array($data) && is_array($data['tiers'] ?? null)) ? $data['tiers'] : null;
+        return (is_array($tiers['order'] ?? null) && $tiers['order'] !== []) ? $tiers : null;
     }
 }

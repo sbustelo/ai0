@@ -128,17 +128,17 @@ function dumper_render_inspector_maintenance(int $purgeCount, int $restoreCount)
         return;
     }
     ?>
-    <div class="j0ui-insp-maint" data-j0-tab-group="explorer-workspace">
+    <div class="j0ui-insp-maint">
         <?php if ($purgeCount > 0): ?>
             <div class="j0ui-insp-maint-row">
                 <span><?= dumper_h(L('Trash', 'Papelera')) ?> <span class="j0ui-badge"><?= $purgeCount ?></span></span>
-                <button type="button" class="j0ui-btn j0ui-btn--sm" data-j0-target="purge"><?= dumper_h(L('Review...', 'Revisar...')) ?></button>
+                <button type="button" class="j0ui-btn j0ui-btn--sm" data-j0-sheet-open="ai0-sheet-purge" data-j0-sheet-placement="top"><?= dumper_h(L('Review...', 'Revisar...')) ?></button>
             </div>
         <?php endif; ?>
         <?php if ($restoreCount > 0): ?>
             <div class="j0ui-insp-maint-row">
                 <span><?= dumper_h(L('Restore points', 'Puntos de restauración')) ?> <span class="j0ui-badge"><?= $restoreCount ?></span></span>
-                <button type="button" class="j0ui-btn j0ui-btn--sm" data-j0-target="restore"><?= dumper_h(L('Review...', 'Revisar...')) ?></button>
+                <button type="button" class="j0ui-btn j0ui-btn--sm" data-j0-sheet-open="ai0-sheet-restore" data-j0-sheet-placement="top"><?= dumper_h(L('Review...', 'Revisar...')) ?></button>
             </div>
         <?php endif; ?>
     </div>

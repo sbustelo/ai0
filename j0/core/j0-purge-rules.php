@@ -2,6 +2,10 @@
 // PATH: j0/core/j0-purge-rules.php
 declare(strict_types=1);
 
+if (!defined('J0_EXEC')) {
+    exit('Direct access forbidden.');
+}
+
 if (!function_exists('j0_classify_prefix')) {
     require_once __DIR__ . '/j0-prefix.php';
 }
@@ -47,6 +51,20 @@ if (!function_exists('j0_is_temp_path')) {
     }
 }
 
+if (!function_exists('j0_os_junk_rule_matches')) {
+    function j0_os_junk_rule_matches(string $lowerName, string $pat): bool
+    {
+        if ($pat === '') {
+            return false;
+        }
+        if (str_ends_with($pat, '*')) {
+            $prefix = strtolower(substr($pat, 0, -1));
+            return $prefix !== '' && str_starts_with($lowerName, $prefix);
+        }
+        return $lowerName === strtolower($pat);
+    }
+}
+
 if (!function_exists('j0_match_os_junk')) {
     /**
      * SSOT matcher for OS metadata junk files (.DS_Store, ._* AppleDouble, Thumbs.db, etc.).
@@ -55,32 +73,15 @@ if (!function_exists('j0_match_os_junk')) {
      */
     function j0_match_os_junk(string $name, array $prefixConfig = []): ?string
     {
-        $defaults = j0_default_prefix_config();
         $rules = (isset($prefixConfig['os_junk']) && is_array($prefixConfig['os_junk']))
             ? $prefixConfig['os_junk']
-            : (array) ($defaults['os_junk'] ?? []);
-
+            : (array) (j0_default_prefix_config()['os_junk'] ?? []);
         $lowerName = strtolower($name);
         foreach ($rules as $pattern => $label) {
-            if (!is_string($label) || $label === '') {
-                continue;
-            }
-            $pat = (string) $pattern;
-            if ($pat === '') {
-                continue;
-            }
-            if (str_ends_with($pat, '*')) {
-                $prefix = substr($pat, 0, -1);
-                if ($prefix !== '' && str_starts_with($lowerName, strtolower($prefix))) {
-                    return $label;
-                }
-                continue;
-            }
-            if ($lowerName === strtolower($pat)) {
+            if (is_string($label) && $label !== '' && j0_os_junk_rule_matches($lowerName, (string) $pattern)) {
                 return $label;
             }
         }
-
         return null;
     }
 }

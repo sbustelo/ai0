@@ -7,27 +7,20 @@
         return;
     }
 
-    const COMMAND_HEADER_RE = /(?:^|\n)\s*===\s*(?:AI0(?:\s*:|\s*===)|ROOT:|PATCH:|CREATE:|MOVE:|DISABLE:|DISCARD:|DUMP:|TREE:)/i;
+    const COMMAND_HEADER_RE = /(?:^|\n)\s*===\s*(?:AI0|ROOT|PATCH|CREATE|MOVE|DISABLE|DISCARD|DUMP|TREE|AUDIT|GREP|MAP|FNBASE|FNDIFF|RESOLVE|RETRY_HUNK)(?=$|\s|:|===)/i;
 
     function initLangSwitcher() {
         const langSelect = document.querySelector('[data-j0-lang-select]');
         if (!langSelect) {
             return;
         }
-        if (root.j0 && root.j0.vfs && typeof root.j0.vfs.registerUiSync === 'function') {
-            root.j0.vfs.registerUiSync('lang', {
-                shortKey: 'l',
-                encode: function (v) { return String(v); },
-                decode: function (v) { return String(v); }
-            });
-        }
         langSelect.addEventListener('change', function () {
             const nextLang = langSelect.value;
             if (!nextLang) {
                 return;
             }
-            if (root.j0 && root.j0.vfs && typeof root.j0.vfs.set === 'function') {
-                root.j0.vfs.set('lang', nextLang, { profile: 'ui-sync' });
+            if (root.j0 && root.j0.vfs && typeof root.j0.vfs.kv === 'function') {
+                root.j0.vfs.kv('ui').set('lang', nextLang);
             }
             const nextUrl = new URL(root.location.href);
             nextUrl.searchParams.delete('tab');
@@ -50,11 +43,50 @@
     }
 
     function countCommandBlocks(rawCommands) {
-        const matches = String(rawCommands || '').match(/(?:^|\n)\s*===\s*(?:PATCH|CREATE|MOVE|DISABLE|DISCARD|DUMP|TREE):/gi);
+        const matches = String(rawCommands || '').match(/(?:^|\n)\s*===\s*(?:PATCH|CREATE|MOVE|DISABLE|DISCARD|DUMP|TREE|AUDIT|GREP|MAP|FNBASE|FNDIFF|RESOLVE|RETRY_HUNK)(?=$|\s|:)/gi);
         return matches ? matches.length : 1;
     }
 
+    function openLivePatcherTab() {
+        const tabGroup = document.querySelector('[data-j0-tab-group="explorer-workspace"]');
+        const tabBtn = tabGroup ? tabGroup.querySelector('[data-j0-target="patcher"]') : null;
+        if (tabBtn && root.j0 && root.j0.ui && typeof root.j0.ui.activateItem === 'function' && typeof root.j0.ui.switchPane === 'function') {
+            root.j0.ui.activateItem(tabGroup, tabBtn);
+            root.j0.ui.switchPane('explorer-workspace', 'patcher');
+        }
+        if (root.j0 && root.j0.vfs && typeof root.j0.vfs.kv === 'function') {
+            root.j0.vfs.kv().set('ai0_explorer_active_tab', 'patcher');
+        }
+    }
+
+    function submitViaLivePatcher(rawCommands) {
+        const liveForm = document.querySelector('form[data-j0-patcher-req]');
+        const ta = liveForm ? liveForm.querySelector('textarea[name="commands"]') : null;
+        if (!liveForm || !ta) {
+            return false;
+        }
+        openLivePatcherTab();
+        ta.value = rawCommands;
+        const applyBtn = liveForm.querySelector('button[type="submit"][value="patcher_apply"]');
+        const run = function () {
+            if (typeof liveForm.requestSubmit === 'function') {
+                liveForm.requestSubmit(applyBtn || undefined);
+            } else {
+                liveForm.submit();
+            }
+        };
+        if (typeof root.requestAnimationFrame === 'function') {
+            root.requestAnimationFrame(run);
+        } else {
+            setTimeout(run, 0);
+        }
+        return true;
+    }
+
     function submitCommandsToPatcher(patcherUrl, rawCommands) {
+        if (submitViaLivePatcher(rawCommands)) {
+            return;
+        }
         const form = document.createElement('form');
         form.method = 'post';
         form.action = patcherUrl;
@@ -124,13 +156,13 @@
         }
     }
 
-    root.ai0 = root.ai0 || {};
-    root.ai0._omnibar = {
+    const ns = root.j0 && typeof root.j0.ns === 'function' ? root.j0.ns('ai0.omnibar') : {};
+    Object.assign(ns, {
         COMMAND_HEADER_RE: COMMAND_HEADER_RE,
         initLangSwitcher: initLangSwitcher,
         detectIntent: detectIntent,
         countCommandBlocks: countCommandBlocks,
         emitSearch: emitSearch,
         dispatchIntent: dispatchIntent
-    };
+    });
 })();

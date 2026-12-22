@@ -19,7 +19,7 @@ final class PatcherParserBlocks
         $closed = false;
         while ($i < $total) {
             $trimmed = trim($lines[$i]);
-            if ($trimmed === '=== END ===') {
+            if ($trimmed === '=== END') {
                 $closed = true;
                 $i++;
                 break;
@@ -30,7 +30,7 @@ final class PatcherParserBlocks
             $i++;
         }
         if (!$closed) {
-            $errors[] = "Block RESOLVE for '{$batchId}' missing closing '=== END ==='.";
+            $errors[] = "Block RESOLVE for '{$batchId}' missing closing '=== END'.";
             return null;
         }
         return $entries === [] ? null : ['type' => 'RESOLVE', 'batch_id' => $batchId, 'path' => $batchId, 'entries' => $entries];
@@ -73,7 +73,7 @@ final class PatcherParserBlocks
         $blockLines = [];
         $closed = false;
         while ($i < $total) {
-            if (trim($lines[$i]) === '=== END ===') {
+            if (trim($lines[$i]) === '=== END') {
                 $closed = true;
                 $i++;
                 break;
@@ -82,7 +82,7 @@ final class PatcherParserBlocks
             $i++;
         }
         if (!$closed) {
-            $errors[] = "Block RETRY_HUNK for '{$targetPath} #{$hunkNum}' missing closing '=== END ==='.";
+            $errors[] = "Block RETRY_HUNK for '{$targetPath} #{$hunkNum}' missing closing '=== END'.";
             return null;
         }
         $hunks = self::parseHunks($blockLines, $targetPath, $errors);
@@ -106,10 +106,9 @@ final class PatcherParserBlocks
         $total = count($lines);
 
         for ($idx = 0; $idx < $total; $idx++) {
-            $nextTrim = ($idx + 1 < $total) ? trim($lines[$idx + 1]) : '';
-            self::stepHunkLine($lines[$idx], $nextTrim, $path, $state, $buf, $hunks, $errors);
+            self::stepHunkLine($lines[$idx], $path, $state, $buf, $hunks, $errors);
         }
-        if ($state === 'REPLACE') {
+        if ($state === 'NEW') {
             $hunks[] = self::flushHunk($buf);
         } elseif ($state !== 'IDLE') {
             $errors[] = "Incomplete hunk in PATCH for '{$path}' (final state: {$state}).";
@@ -124,7 +123,6 @@ final class PatcherParserBlocks
      */
     private static function stepHunkLine(
         string $line,
-        string $nextTrim,
         string $path,
         string &$state,
         array &$buf,
@@ -132,36 +130,33 @@ final class PatcherParserBlocks
         array &$errors
     ): void {
         $trimmed = trim($line);
-        if ($trimmed === '<<< START') {
-            if ($state === 'REPLACE') {
+        if ($trimmed === '=OLD') {
+            if ($state === 'NEW') {
                 $hunks[] = self::flushHunk($buf);
             } elseif ($state !== 'IDLE') {
-                $errors[] = "Incomplete hunk before new START in '{$path}' (state: {$state}).";
+                $errors[] = "Incomplete hunk before new =OLD in '{$path}' (state: {$state}).";
             }
             $buf = ['start' => [], 'end' => [], 'replace' => []];
-            $state = 'START';
+            $state = 'OLD';
             return;
         }
-        if ($trimmed === '<<< END') {
-            if ($state === 'REPLACE' && ($nextTrim === '' || $nextTrim === '<<< START')) {
-                return;
+        if ($trimmed === '=TO') {
+            if ($state !== 'OLD') {
+                $errors[] = "Unexpected =TO in '{$path}' outside =OLD state.";
             }
-            if ($state !== 'START') {
-                $errors[] = "Unexpected <<< END in '{$path}' outside START state.";
-            }
-            $state = 'END';
+            $state = 'TO';
             return;
         }
-        if ($trimmed === '<<< REPLACE') {
-            if ($state !== 'START' && $state !== 'END') {
-                $errors[] = "Unexpected <<< REPLACE in '{$path}' (state: {$state}).";
+        if ($trimmed === '=NEW') {
+            if ($state !== 'OLD' && $state !== 'TO') {
+                $errors[] = "Unexpected =NEW in '{$path}' (state: {$state}).";
             }
-            $state = 'REPLACE';
+            $state = 'NEW';
             return;
         }
-        $key = strtolower($state);
-        if (isset($buf[$key])) {
-            $buf[$key][] = $line;
+        $map = ['OLD' => 'start', 'TO' => 'end', 'NEW' => 'replace'];
+        if (isset($map[$state])) {
+            $buf[$map[$state]][] = $line;
         }
     }
 

@@ -2,6 +2,10 @@
 // PATH: ai0-0010/j0/php/j0-concat.php
 declare(strict_types=1);
 
+if (!defined('J0_EXEC')) {
+    exit('Direct access forbidden.');
+}
+
 if (!function_exists('j0_concat_files')) {
     /**
      * Joins a list of source files in memory with normalized LF line endings.

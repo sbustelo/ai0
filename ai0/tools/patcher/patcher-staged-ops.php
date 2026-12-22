@@ -19,72 +19,76 @@ final class PatcherStagedOps
      * @param array<string, mixed> $op
      * @return array{applied: array<int, string>, errors: array<int, array{path: string, reason: string}>}
      */
-    public static function executeResolve(string $projectRoot, string $stagingDir, string $timestamp, ?string $phpCli, array $op): array
-    {
-        $batchId = (string) ($op['batch_id'] ?? '');
-        $entries = is_array($op['entries'] ?? null) ? $op['entries'] : [];
-        $batch = PatcherStaging::loadBatch($stagingDir, $batchId);
-        if ($batch === null) {
-            return ['applied' => [], 'errors' => [['path' => $batchId, 'reason' => "Staged batch not found or expired: {$batchId}"]]];
-        }
-
-        $byFile = [];
-        foreach ($entries as $entry) {
-            $byFile[(string) $entry['path']][] = $entry;
-        }
-
-        $applied = [];
-        $errors = [];
-        foreach ($byFile as $relPath => $fileEntries) {
-            self::resolveSingleFile($projectRoot, $stagingDir, $timestamp, $phpCli, $batchId, $relPath, $fileEntries, $batch, $applied, $errors);
-        }
-        return ['applied' => $applied, 'errors' => $errors];
-    }
-
-    /**
-     * @param array<int, array<string, mixed>> $fileEntries
-     * @param array<string, mixed> $batch
-     * @param array<int, string> $applied
-     * @param array<int, array{path: string, reason: string}> $errors
-     */
-    private static function resolveSingleFile(
+    public static function executeResolve(
         string $projectRoot,
         string $stagingDir,
         string $timestamp,
         ?string $phpCli,
-        string $batchId,
+        array $op
+    ): array {
+        $batchId = (string) ($op['batch_id'] ?? '');
+        $entries = is_array($op['entries'] ?? null) ? $op['entries'] : [];
+        $batch = PatcherStaging::loadBatch($stagingDir, $batchId);
+        if ($batch === null) {
+            $err = ['path' => $batchId, 'reason' => "Staged batch not found or expired: {$batchId}"];
+            return ['applied' => [], 'errors' => [$err], 'touched' => [], 'unstage' => []];
+        }
+        $byFile = [];
+        foreach ($entries as $entry) {
+            $byFile[(string) $entry['path']][] = $entry;
+        }
+        $out = ['applied' => [], 'errors' => [], 'touched' => [], 'unstage' => []];
+        $ctx = [
+            'root' => $projectRoot, 'staging' => $stagingDir,
+            'ts' => $timestamp, 'phpCli' => $phpCli, 'batchId' => $batchId,
+        ];
+        foreach ($byFile as $relPath => $fileEntries) {
+            self::resolveSingleFile($ctx, $relPath, $fileEntries, $batch, $out);
+        }
+        return $out;
+    }
+
+    /**
+     * @param array<string, mixed> $ctx
+     * @param array<int, array<string, mixed>> $fileEntries
+     * @param array<string, mixed> $batch
+     * @param array<string, mixed> $out
+     */
+    private static function resolveSingleFile(
+        array $ctx,
         string $relPath,
         array $fileEntries,
         array &$batch,
-        array &$applied,
-        array &$errors
+        array &$out
     ): void {
+        $batchId = (string) $ctx['batchId'];
         if (!isset($batch['files'][$relPath])) {
-            $errors[] = ['path' => $relPath, 'reason' => "File not found in staged batch {$batchId}."];
+            $out['errors'][] = ['path' => $relPath, 'reason' => "File not found in staged batch {$batchId}."];
             return;
         }
         $expectedHash = (string) ($batch['files'][$relPath]['sha1'] ?? '');
-        if (!self::verifyFileHash($projectRoot, $relPath, $expectedHash)) {
-            $errors[] = ['path' => $relPath, 'reason' => "File changed on disk since batch {$batchId} (SHA-1 mismatch). Re-issue full PATCH."];
+        if (!self::verifyFileHash((string) $ctx['root'], $relPath, $expectedHash)) {
+            $msg = "File changed on disk since batch {$batchId} (SHA-1 mismatch). Re-issue full PATCH.";
+            $out['errors'][] = ['path' => $relPath, 'reason' => $msg];
             return;
         }
-
         $hunks = $batch['files'][$relPath]['hunks'];
         $errMsg = self::applyMatchOverrides($hunks, $fileEntries, $batchId);
         if ($errMsg !== null) {
-            $errors[] = ['path' => $relPath, 'reason' => $errMsg];
+            $out['errors'][] = ['path' => $relPath, 'reason' => $errMsg];
             return;
         }
-
-        $res = PatcherFsOps::executeWriteOp($projectRoot, $timestamp, $phpCli, $relPath, ['type' => 'PATCH', 'path' => $relPath, 'hunks' => $hunks]);
+        $op = ['type' => 'PATCH', 'path' => $relPath, 'hunks' => $hunks];
+        $res = PatcherFsOps::executeWriteOp((string) $ctx['root'], (string) $ctx['ts'], $ctx['phpCli'], $relPath, $op);
         if ($res['ok']) {
-            $applied[] = $res['message'] . " (resolved {$batchId})";
-            PatcherStaging::removeFile($stagingDir, $batchId, $relPath);
+            $out['applied'][] = $res['message'] . " (resolved {$batchId})";
+            $out['touched'][] = $relPath;
+            $out['unstage'][] = ['batch' => $batchId, 'path' => $relPath];
             return;
         }
         $batch['files'][$relPath]['hunks'] = $hunks;
-        PatcherStaging::saveBatch($stagingDir, $batchId, $projectRoot, $batch['files']);
-        $errors[] = ['path' => $relPath, 'reason' => $res['message']];
+        PatcherStaging::saveBatch((string) $ctx['staging'], $batchId, (string) $ctx['root'], $batch['files']);
+        $out['errors'][] = ['path' => $relPath, 'reason' => $res['message']];
     }
 
     private static function verifyFileHash(string $projectRoot, string $relPath, string $expectedHash): bool
@@ -117,45 +121,54 @@ final class PatcherStagedOps
 
     /**
      * @param array<string, mixed> $op
-     * @return array{ok: bool, message: string}
+     * @return array{ok: bool, message: string, touched: array<int, string>, unstage: array<int, array{batch: string, path: string}>}
      */
-    public static function executeRetryHunk(string $projectRoot, string $stagingDir, string $timestamp, ?string $phpCli, array $op): array
-    {
+    public static function executeRetryHunk(
+        string $projectRoot,
+        string $stagingDir,
+        string $timestamp,
+        ?string $phpCli,
+        array $op
+    ): array {
+        $fail = ['ok' => false, 'message' => '', 'touched' => [], 'unstage' => []];
         $batchId = (string) ($op['batch_id'] ?? '');
         $relPath = (string) ($op['path'] ?? '');
         $hunkNum = (int) ($op['hunk'] ?? 0);
         $hunkDef = is_array($op['hunk_def'] ?? null) ? $op['hunk_def'] : null;
-
         $batch = PatcherStaging::loadBatch($stagingDir, $batchId);
-        if ($batch === null) {
-            return ['ok' => false, 'message' => "Staged batch not found or expired: {$batchId}"];
-        }
-        if (!isset($batch['files'][$relPath])) {
-            return ['ok' => false, 'message' => "File not found in staged batch {$batchId}."];
+        if ($batch === null || !isset($batch['files'][$relPath])) {
+            $msg = $batch === null ? "Staged batch not found or expired: {$batchId}" : "File not found in staged batch {$batchId}.";
+            return array_replace($fail, ['message' => $msg]);
         }
         $hIdx = $hunkNum - 1;
         if ($hunkDef === null || !isset($batch['files'][$relPath]['hunks'][$hIdx])) {
-            return ['ok' => false, 'message' => "Hunk #{$hunkNum} does not exist in staged batch {$batchId}."];
+            return array_replace($fail, ['message' => "Hunk #{$hunkNum} does not exist in staged batch {$batchId}."]);
         }
-
-        $fullPath = PatcherFsUtil::resolveSafePath($projectRoot, $relPath);
-        $curHash = $fullPath !== null ? PatcherStaging::hashFile($fullPath) : null;
-        $expectedHash = (string) ($batch['files'][$relPath]['sha1'] ?? '');
-        if ($curHash === null || $curHash !== $expectedHash) {
-            return ['ok' => false, 'message' => "File changed on disk since batch {$batchId} (SHA-1 mismatch). Re-issue full PATCH."];
+        $expected = (string) ($batch['files'][$relPath]['sha1'] ?? '');
+        if (!self::verifyFileHash($projectRoot, $relPath, $expected)) {
+            $msg = "File changed on disk since batch {$batchId} (SHA-1 mismatch). Re-issue full PATCH.";
+            return array_replace($fail, ['message' => $msg]);
         }
-
         $hunks = $batch['files'][$relPath]['hunks'];
         $hunks[$hIdx] = $hunkDef;
-
-        $res = PatcherFsOps::executeWriteOp($projectRoot, $timestamp, $phpCli, $relPath, ['type' => 'PATCH', 'path' => $relPath, 'hunks' => $hunks]);
+        $patchOp = ['type' => 'PATCH', 'path' => $relPath, 'hunks' => $hunks];
+        $res = PatcherFsOps::executeWriteOp($projectRoot, $timestamp, $phpCli, $relPath, $patchOp);
         if ($res['ok']) {
-            PatcherStaging::removeFile($stagingDir, $batchId, $relPath);
-            return ['ok' => true, 'message' => $res['message'] . " (retried {$batchId} #{$hunkNum})"];
+            return [
+                'ok' => true, 'message' => $res['message'] . " (retried {$batchId} #{$hunkNum})",
+                'touched' => [$relPath], 'unstage' => [['batch' => $batchId, 'path' => $relPath]],
+            ];
         }
-
         $batch['files'][$relPath]['hunks'] = $hunks;
         PatcherStaging::saveBatch($stagingDir, $batchId, $projectRoot, $batch['files']);
-        return ['ok' => false, 'message' => $res['message']];
+        return array_replace($fail, ['message' => $res['message']]);
+    }
+
+    /** @param array<int, array{batch: string, path: string}> $items */
+    public static function commitUnstage(string $stagingDir, array $items): void
+    {
+        foreach ($items as $item) {
+            PatcherStaging::removeFile($stagingDir, (string) $item['batch'], (string) $item['path']);
+        }
     }
 }

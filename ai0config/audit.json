@@ -1,0 +1,59 @@
+{
+    "watched_prefixes": [
+        "ai0/tools/audit/",
+        "ai0/tools/patcher/",
+        "ai0/tools/smoke/",
+        "ai0/ai0config/"
+    ],
+    "path_boundaries": [
+        {
+            "id": "j0-dep-leak",
+            "layer": "project",
+            "scope_regex": "(?:^|/)j0/",
+            "ext": ["php", "js", "css", "html"],
+            "forbidden_regex": "(?:\\bai0/|\\bai0_[a-z0-9_]|\\bai0src\\b|\\bAI0_[A-Z0-9_])",
+            "severity": "fix_needed",
+            "message": "Coupling reference to ai0 detected inside j0/."
+        }
+    ],
+    "custom_rules": [
+        {
+            "id": "legacy-j0ui",
+            "layer": "project",
+            "ext": ["css", "js", "html", "php"],
+            "pattern": "(?:\\.j0ui-[a-z0-9_-]+|--j0ui-[a-z0-9_-]+|\\bdata-ipax-theme\\b|\\bdata-j0-hidden\\b)",
+            "severity": "fix_needed",
+            "message": "Retired legacy j0ui/v1 identifier detected (use .j0-*, --ipax-this-*, and data-ipax)."
+        },
+        {
+            "id": "j0-raw-glob",
+            "layer": "project",
+            "profiles": ["j0"],
+            "scope_regex": "(?:^|/)j0/(?:examples|app)/",
+            "ext": ["php"],
+            "pattern": "\\bglob\\s*\\(",
+            "severity": "fix_needed",
+            "message": "Raw glob() bypasses j0 _ prefix exclusion (use j0_scan_files())."
+        },
+        {
+            "id": "j0-custom-action-attr",
+            "layer": "project",
+            "profiles": ["j0"],
+            "scope_regex": "(?:^|/)j0/(?:examples|app)/",
+            "ext": ["html", "php", "js"],
+            "pattern": "\\bdata-(?!j0-action\\b)[a-z0-9-]+-action\\s*=",
+            "severity": "fix_needed",
+            "message": "Custom data-*-action attribute bypasses j0 Emitter (use data-j0-action)."
+        },
+        {
+            "id": "j0-global-module-fallback",
+            "layer": "project",
+            "profiles": ["j0"],
+            "scope_regex": "(?:^|/)j0/(?:examples|app)/",
+            "ext": ["js"],
+            "pattern": "(?:\\b(?:globalThis|window|root)\\.(?!j0\\b)[A-Za-z_][A-Za-z0-9_]*\\s*=(?!=)|\\b(?:globalThis|window|root)\\.App[A-Za-z0-9_]*)",
+            "severity": "fix_needed",
+            "message": "Global module export or App* fallback chain bypasses j0 EventBus/Registry (use globalThis.j0.bus and j0.provide/j0.when)."
+        }
+    ]
+}

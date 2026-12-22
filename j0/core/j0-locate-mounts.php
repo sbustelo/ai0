@@ -2,6 +2,10 @@
 // PATH: j0/core/j0-locate-mounts.php
 declare(strict_types=1);
 
+if (!defined('J0_EXEC')) {
+    exit('Direct access forbidden.');
+}
+
 if (!function_exists('j0_locate_store')) {
     require_once __DIR__ . '/j0-locate-root.php';
 }
@@ -54,101 +58,83 @@ if (!function_exists('j0_register_mount')) {
     }
 }
 
+if (!function_exists('j0_find_matching_core_mount')) {
+    function j0_find_matching_core_mount(string $base, string $j0RealNorm, string $bs): ?string
+    {
+        foreach (['j0', '_j0', 'vendors/j0', 'vendor/j0'] as $cand) {
+            $candAbs = $base . '/' . $cand;
+            $candReal = is_dir($candAbs) ? @realpath($candAbs) : false;
+            if ($candReal !== false && str_replace($bs, '/', $candReal) === $j0RealNorm) {
+                return $candAbs;
+            }
+        }
+        return null;
+    }
+}
+
 if (!function_exists('j0_auto_bind_core_mounts')) {
     function j0_auto_bind_core_mounts(): void
     {
         if (!defined('J0_DIR')) {
             return;
         }
-        $bs = chr(92);
         $store = &j0_locate_store();
-        $existingJ0 = $store['path_mounts']['j0']['logical'] ?? '';
+        $existingJ0 = (string) ($store['path_mounts']['j0']['logical'] ?? '');
         if ($existingJ0 !== '' && is_dir($existingJ0)) {
             return;
         }
+        $bs = chr(92);
         $j0Phys = rtrim(str_replace($bs, '/', (string) J0_DIR), '/');
         $j0Real = @realpath($j0Phys);
+        if ($j0Real === false) {
+            return;
+        }
+        $j0RealNorm = str_replace($bs, '/', $j0Real);
         $docRoot = isset($_SERVER['DOCUMENT_ROOT']) ? rtrim(str_replace($bs, '/', (string) $_SERVER['DOCUMENT_ROOT']), '/') : '';
-        $bases = array_values(array_unique(array_filter([j0_project_root(), $docRoot])));
-
-        foreach ($bases as $base) {
-            foreach (['j0', '_j0', 'vendors/j0', 'vendor/j0'] as $cand) {
-                $candAbs = $base . '/' . $cand;
-                if (is_dir($candAbs)) {
-                    $candReal = @realpath($candAbs);
-                    if ($candReal !== false && $j0Real !== false && str_replace($bs, '/', $candReal) === str_replace($bs, '/', $j0Real)) {
-                        j0_register_mount('j0', $j0Phys, $candAbs);
-                        return;
-                    }
-                }
+        foreach (array_values(array_unique(array_filter([j0_project_root(), $docRoot]))) as $base) {
+            $hit = j0_find_matching_core_mount($base, $j0RealNorm, $bs);
+            if ($hit !== null) {
+                j0_register_mount('j0', $j0Phys, $hit);
+                return;
             }
         }
+    }
+}
+
+if (!function_exists('j0_rewrite_mount_prefix')) {
+    /** @param array{physical: string, declared: string, logical: string} $mount */
+    function j0_rewrite_mount_prefix(string $norm, array $mount): ?string
+    {
+        $logDir = $mount['logical'];
+        if (!is_dir($logDir)) {
+            return null;
+        }
+        foreach ([$mount['physical'], $mount['declared']] as $physDir) {
+            if ($physDir !== '' && ($norm === $physDir || str_starts_with($norm, $physDir . '/'))) {
+                return $logDir . substr($norm, strlen($physDir));
+            }
+        }
+        return null;
     }
 }
 
 if (!function_exists('j0_logical_path')) {
     function j0_logical_path(string $absPath): string
     {
-        $bs = chr(92);
-        $norm = rtrim(str_replace($bs, '/', $absPath), '/');
+        $norm = rtrim(str_replace(chr(92), '/', $absPath), '/');
         if ($norm === '') {
             return $absPath === '/' ? '/' : '';
         }
         j0_auto_bind_core_mounts();
         $store = &j0_locate_store();
         foreach ($store['path_mounts'] as $mount) {
-            $logDir = $mount['logical'];
-            if (!is_dir($logDir)) {
-                continue;
-            }
-            foreach ([$mount['physical'], $mount['declared']] as $physDir) {
-                if ($physDir === '') {
-                    continue;
-                }
-                if ($norm === $physDir) {
-                    return $logDir;
-                }
-                if (str_starts_with($norm, $physDir . '/')) {
-                    return $logDir . substr($norm, strlen($physDir));
-                }
+            $mapped = j0_rewrite_mount_prefix($norm, $mount);
+            if ($mapped !== null) {
+                return $mapped;
             }
         }
         return $norm;
     }
 }
 
-if (!function_exists('j0_path_to_web_url')) {
-    function j0_path_to_web_url(string $absPath): ?string
-    {
-        $bs = chr(92);
-        $docRoot = isset($_SERVER['DOCUMENT_ROOT']) ? rtrim(str_replace($bs, '/', (string) $_SERVER['DOCUMENT_ROOT']), '/') : '';
-        if ($docRoot === '') {
-            return null;
-        }
-        $normFile = j0_logical_path($absPath);
-        if ($normFile === $docRoot) {
-            $relUrl = '/';
-        } elseif (str_starts_with($normFile, $docRoot . '/')) {
-            $relUrl = substr($normFile, strlen($docRoot));
-        } else {
-            $realDoc = @realpath($docRoot);
-            $realNorm = @realpath($normFile);
-            if ($realDoc === false || $realNorm === false) {
-                return null;
-            }
-            $rDoc = rtrim(str_replace($bs, '/', $realDoc), '/');
-            $rNorm = rtrim(str_replace($bs, '/', $realNorm), '/');
-            if ($rNorm === $rDoc) {
-                $relUrl = '/';
-            } elseif (str_starts_with($rNorm, $rDoc . '/')) {
-                $relUrl = substr($rNorm, strlen($rDoc));
-            } else {
-                return null;
-            }
-        }
-        if (defined('J0_BASE_URL') && is_string(J0_BASE_URL) && J0_BASE_URL !== '') {
-            return rtrim(J0_BASE_URL, '/') . '/' . ltrim($relUrl, '/');
-        }
-        return '/' . ltrim($relUrl, '/');
-    }
-}
+require_once __DIR__ . '/j0-locate-web.php';

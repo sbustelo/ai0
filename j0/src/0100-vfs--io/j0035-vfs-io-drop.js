@@ -138,7 +138,13 @@
                 evt.stopPropagation();
             }
             const captured = captureSync(evt.dataTransfer);
-            resolveCaptured(captured).then((items) => handler(items, evt));
+            resolveCaptured(captured)
+                .then((items) => handler(items, evt))
+                .catch((err) => {
+                    if (j0.logger && typeof j0.logger.error === 'function') {
+                        j0.logger.error('[vfs.io.drop] Failed to resolve dropped files.', err);
+                    }
+                });
         };
         el.addEventListener('dragover', onDragOver);
         el.addEventListener('dragleave', onDragLeave);

@@ -18,10 +18,10 @@ final class AuditRulesSecurity
                 $add('sec-unicode-bidi', 'fix_needed', $lineNo, 'Dangerous Unicode bidi override character detected (Trojan Source).');
             }
             $t = trim($raw);
-            if ($t === '' || str_starts_with($t, '//') || str_starts_with($t, '*') || str_starts_with($t, '/*')) {
+            if (self::isComment($t, $ext)) {
                 continue;
             }
-            self::checkSecrets($t, $lineNo, $isPrivateCfg, $add);
+            self::checkSecrets($t, $ext, $lineNo, $isPrivateCfg, $add);
             if ($ext === 'php') {
                 self::checkPhpSinks($t, $lineNo, $add);
             } elseif ($ext === 'js' || $ext === 'html') {
@@ -30,20 +30,40 @@ final class AuditRulesSecurity
         }
     }
 
-    private static function checkSecrets(string $line, int $lineNo, bool $isPrivateCfg, callable $add): void
+    private static function isComment(string $t, string $ext): bool
     {
+        if ($t === '' || str_starts_with($t, '//') || str_starts_with($t, '*') || str_starts_with($t, '/*')) {
+            return true;
+        }
+        return ($ext === 'env' || $ext === 'php') && str_starts_with($t, '#');
+    }
+
+    private static function checkSecrets(
+        string $line,
+        string $ext,
+        int $lineNo,
+        bool $isPrivateCfg,
+        callable $add
+    ): void {
         $pkMarker = 'BEGIN ' . 'PRIVATE KEY';
         $rsaMarker = 'BEGIN RSA ' . 'PRIVATE KEY';
         if (str_contains($line, $pkMarker) || str_contains($line, $rsaMarker)) {
             $add('sec-secret-leak', 'fix_needed', $lineNo, 'Private key material detected in source file.');
             return;
         }
-        $tokenRe = '/\b(?:AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|sk_live_[A-Za-z0-9]{20,}|xox[baprs]-[A-Za-z0-9-]{10,})\b/';
+        $tokenRe = '/\b(?:AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}'
+            . '|sk_live_[A-Za-z0-9]{20,}|xox[baprs]-[A-Za-z0-9-]{10,})\b/';
         if (preg_match($tokenRe, $line) === 1) {
             $add('sec-secret-leak', 'fix_needed', $lineNo, 'Hardcoded provider secret or API token detected.');
             return;
         }
-        if (!$isPrivateCfg && preg_match('/\b(?:api_key|api_secret|db_pass|secret_key)\b\s*[:=]\s*[\'"][^\'"]{8,}[\'"]/i', $line) === 1) {
+        if ($isPrivateCfg) {
+            return;
+        }
+        $keyNames = '(?:api_key|api_secret|db_pass|db_password|secret_key|client_secret|auth_token|access_token)';
+        $quotedRe = '/(?:["\']?' . $keyNames . '["\']?)\s*[:=]\s*[\'"][^\'"]{8,}[\'"]/i';
+        $envRe = '/^[A-Z0-9_]*' . $keyNames . '\s*=\s*["\']?[^\s"\'#]{8,}/i';
+        if (preg_match($quotedRe, $line) === 1 || ($ext === 'env' && preg_match($envRe, $line) === 1)) {
             $add('sec-secret-leak', 'fix_needed', $lineNo, 'Hardcoded credential outside private _*config/ directory.');
         }
     }

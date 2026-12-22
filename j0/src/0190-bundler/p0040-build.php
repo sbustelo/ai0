@@ -2,11 +2,38 @@
 // PATH: j0/src/0190-bundler/p0040-build.php
 declare(strict_types=1);
 
+if (!defined('J0_EXEC')) {
+    exit('Direct access forbidden.');
+}
+
 require_once dirname(__DIR__, 2) . '/core/j0-prefix.php';
 require_once dirname(__DIR__, 2) . '/core/j0-scan.php';
 require_once __DIR__ . '/p0010-concat.php';
 require_once __DIR__ . '/p0020-minify.php';
 require_once dirname(__DIR__) . '/0180-fs-io/p0020-save.php';
+
+if (!function_exists('j0_build_is_bleed_path')) {
+    function j0_build_is_bleed_path(string $path): bool
+    {
+        // @j0:pure
+        return preg_match('/--bleed(?:-|\.|\/|\z)/i', str_replace(chr(92), '/', $path)) === 1;
+    }
+}
+
+if (!function_exists('j0_build_append_dir_sources')) {
+    /**
+     * @param array<int, string> $excludePaths
+     * @param array<int, string> $files
+     */
+    function j0_build_append_dir_sources(string $dir, string $ext, array $excludePaths, bool $allowBleed, array &$files): void
+    {
+        foreach (j0_scan_files($dir, [$ext], ['_', '.'], $excludePaths) as $scanned) {
+            if ($allowBleed || !j0_build_is_bleed_path($scanned)) {
+                $files[] = $scanned;
+            }
+        }
+    }
+}
 
 if (!function_exists('j0_build_collect_sources')) {
     /**
@@ -14,17 +41,20 @@ if (!function_exists('j0_build_collect_sources')) {
      * @param array<int, string> $excludePaths
      * @return array<int, string>
      */
-    function j0_build_collect_sources(array $options, string $ext, array $excludePaths, string $bs): array
+    function j0_build_collect_sources(array $options, string $ext, array $excludePaths, string $bs, bool $allowBleed = false): array
     {
         $excludeLookup = array_flip($excludePaths);
         $sources = $options['sources'] ?? (isset($options['src_dir']) ? [$options['src_dir']] : []);
         $files = [];
         foreach ((array) $sources as $src) {
             $clean = rtrim(str_replace($bs, '/', (string) $src), '/');
+            if (!$allowBleed && j0_build_is_bleed_path($clean)) {
+                continue;
+            }
             if (is_file($clean) && str_ends_with(strtolower($clean), '.' . $ext) && !isset($excludeLookup[$clean])) {
                 $files[] = $clean;
             } elseif (is_dir($clean)) {
-                $files = array_merge($files, j0_scan_files($clean, [$ext], ['_', '.'], $excludePaths));
+                j0_build_append_dir_sources($clean, $ext, $excludePaths, $allowBleed, $files);
             }
         }
         return array_values(array_unique($files));
@@ -51,7 +81,8 @@ if (!function_exists('j0_build_bundle')) {
             $excludePaths[] = str_replace($bs, '/', (string) $ex);
         }
 
-        $files = j0_build_collect_sources($options, $ext, $excludePaths, $bs);
+        $allowBleed = (bool) ($options['allow_bleed'] ?? j0_build_is_bleed_path($outFile));
+        $files = j0_build_collect_sources($options, $ext, $excludePaths, $bs, $allowBleed);
         if ($files === []) {
             return ['ok' => false, 'files_count' => 0, 'bundle_file' => $outFile, 'min_file' => null, 'reason' => 'no_sources'];
         }

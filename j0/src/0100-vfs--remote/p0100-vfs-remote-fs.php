@@ -23,7 +23,22 @@ final class J0VfsFsStore
             'persistent' => true, 'ssr' => false, 'mtime' => true, 'caseSensitive' => true,
             'emptyDirs' => true, 'transactional' => false, 'watch' => false, 'move' => false,
             'maxValueBytes' => $this->maxBytes, 'maxTotalBytes' => null,
+            'persistsMeta' => false, 'persistsMime' => false,
         ];
+    }
+
+    private static function inferMime(string $path): string
+    {
+        // @j0:pure
+        static $map = [
+            'json' => 'application/json', 'txt' => 'text/plain', 'md' => 'text/markdown',
+            'html' => 'text/html', 'css' => 'text/css', 'js' => 'application/javascript',
+            'svg' => 'image/svg+xml', 'png' => 'image/png', 'jpg' => 'image/jpeg',
+            'jpeg' => 'image/jpeg', 'webp' => 'image/webp', 'pdf' => 'application/pdf',
+            'zip' => 'application/zip',
+        ];
+        $ext = strtolower((string) pathinfo($path, PATHINFO_EXTENSION));
+        return $map[$ext] ?? 'application/octet-stream';
     }
 
     private function statFile(string $full, string $path): array
@@ -31,7 +46,7 @@ final class J0VfsFsStore
         $raw = (string) file_get_contents($full);
         return [
             'path' => $path, 'kind' => 'file', 'size' => strlen($raw),
-            'mime' => 'application/octet-stream', 'mtime' => (int) ((filemtime($full) ?: 0) * 1000),
+            'mime' => self::inferMime($path), 'mtime' => (int) ((filemtime($full) ?: 0) * 1000),
             'rev' => sha1($raw), 'meta' => new stdClass(),
         ];
     }

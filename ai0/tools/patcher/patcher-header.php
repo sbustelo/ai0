@@ -13,6 +13,11 @@ final class PatcherHeader
     {
         $flags = is_array($execResult['flags'] ?? null) ? $execResult['flags'] : [];
         $lines = [];
+        $runId = (int) ($execResult['run_id'] ?? 0);
+        if ($runId > 0) {
+            $clock = (string) ($execResult['run_clock'] ?? date('H:i:s'));
+            $lines[] = sprintf('[Run #%04d · %s]', $runId, $clock);
+        }
         if (!empty($execResult['rolled_back'])) {
             $n = count((array) ($execResult['rolled_back_files'] ?? []));
             $lines[] = "ROLLED BACK: batch reverted ({$n} file(s) restored).";

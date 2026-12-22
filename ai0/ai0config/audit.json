@@ -1,0 +1,66 @@
+{
+    "schema_version": 1,
+    "default_profile": "j0",
+    "profiles": {
+        "universal": {
+            "label": "Universal",
+            "layers": ["general"]
+        },
+        "strict-ui": {
+            "label": "Strict UI",
+            "layers": ["general", "principles"]
+        },
+        "j0": {
+            "label": "j0 Ecosystem",
+            "layers": ["general", "principles", "project"]
+        }
+    },
+    "php_guard": {
+        "constants": ["J0_EXEC"],
+        "boot_functions": ["j0_boot", "ai0_boot_j0"]
+    },
+    "scan": {
+        "auditable_extensions": ["php", "js", "css", "html", "json", "env"],
+        "exclude_globs": []
+    },
+    "css_root_selectors": [":root", ":host", "[data-ipax"],
+    "watched_prefixes": [],
+    "token_whitelists": [
+        {
+            "id": "ipax-this-whitelist",
+            "layer": "project",
+            "profiles": ["j0"],
+            "ext": ["css", "html", "php", "js"],
+            "prefix": "--ipax-this-",
+            "severity": "fix_needed",
+            "allowed": [
+                "--ipax-this-paper", "--ipax-this-surface-sunken", "--ipax-this-surface-raised",
+                "--ipax-this-surface-overlay", "--ipax-this-tint", "--ipax-this-accent-tint",
+                "--ipax-this-active-bg", "--ipax-this-field-bg", "--ipax-this-ink",
+                "--ipax-this-muted", "--ipax-this-accent", "--ipax-this-link",
+                "--ipax-this-visited", "--ipax-this-active-ink", "--ipax-this-field-ink",
+                "--ipax-this-field-muted", "--ipax-this-accent-fill", "--ipax-this-on-accent",
+                "--ipax-this-control-border", "--ipax-this-hairline", "--ipax-this-scrim",
+                "--ipax-this-control-height", "--ipax-this-space-1", "--ipax-this-space-2",
+                "--ipax-this-space-3", "--ipax-this-space-4", "--ipax-this-radius-window",
+                "--ipax-this-radius-control", "--ipax-this-radius-pill", "--ipax-this-border-width",
+                "--ipax-this-weight", "--ipax-this-weight-strong", "--ipax-this-focus-width",
+                "--ipax-this-transition"
+            ]
+        }
+    ],
+    "scoped_patterns": [
+        {
+            "id": "ipax-level-leak",
+            "layer": "project",
+            "profiles": ["j0"],
+            "ext": ["css"],
+            "pattern": "var\\(\\s*--ipax-(?:0|1|2)-[a-z0-9-]+",
+            "allow_path_regex": "(?:token|engine|context|layer|relief|plugin)",
+            "severity": "fix_needed",
+            "message": "Direct --ipax-{0,1,2}-* read forbidden in component CSS (consume --ipax-this-*)."
+        }
+    ],
+    "path_boundaries": [],
+    "custom_rules": []
+}

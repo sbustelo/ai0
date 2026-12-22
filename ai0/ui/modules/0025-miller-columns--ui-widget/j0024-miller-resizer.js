@@ -73,9 +73,7 @@
         root.location.href = url.toString();
     }
 
-    root.ai0 = root.ai0 || {};
-    root.ai0._millerResizer = {
-        createColumnResizer: createColumnResizer,
-        drillToRoot: drillToRoot
-    };
+    var ns = (root.j0 && typeof root.j0.ns === 'function') ? root.j0.ns('ai0.millerResizer') : {};
+    ns.createColumnResizer = createColumnResizer;
+    ns.drillToRoot = drillToRoot;
 })();

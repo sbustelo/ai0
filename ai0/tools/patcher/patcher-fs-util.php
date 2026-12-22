@@ -2,8 +2,13 @@
 // PATH: ai0/tools/patcher/patcher-fs-util.php
 declare(strict_types=1);
 
+if (!defined('J0_EXEC')) {
+    exit('Direct access forbidden.');
+}
+
 require_once __DIR__ . '/patcher-proc.php';
 require_once __DIR__ . '/patcher-tmp.php';
+require_once __DIR__ . '/patcher-runtime.php';
 
 final class PatcherFsUtil
 {
@@ -71,17 +76,6 @@ final class PatcherFsUtil
 
     public static function resolvePhpCli(): ?string
     {
-        $candidates = [
-            str_replace('/sbin/php-fpm', '/bin/php', PHP_BINARY),
-            '/opt/homebrew/bin/php',
-            '/usr/local/bin/php',
-            '/usr/bin/php',
-        ];
-        foreach ($candidates as $bin) {
-            if (is_string($bin) && is_executable($bin) && !str_ends_with($bin, 'php-fpm')) {
-                return $bin;
-            }
-        }
-        return null;
+        return Ai0Runtime::activePath('runtime.php');
     }
 }

@@ -2,6 +2,10 @@
 // PATH: j0/src/0110-i18n/p0020-i18n-dict.php
 declare(strict_types=1);
 
+if (!defined('J0_EXEC')) {
+    exit('Direct access forbidden.');
+}
+
 if (!function_exists('j0_i18n_store')) {
     require_once __DIR__ . '/p0010-i18n.php';
 }

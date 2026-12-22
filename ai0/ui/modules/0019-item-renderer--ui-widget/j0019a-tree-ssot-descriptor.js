@@ -69,11 +69,12 @@
     }
 
     function applyStoredVisibilityFilters(treeRoot) {
-        if (!treeRoot || !root.j0 || !root.j0.vfs || typeof root.j0.vfs.get !== 'function') {
+        if (!treeRoot || !root.j0 || !root.j0.vfs || typeof root.j0.vfs.kv !== 'function') {
             return;
         }
-        var showU = root.j0.vfs.get('ai0_view_show_underscore', '1') !== '0';
-        var showD = root.j0.vfs.get('ai0_view_show_dot', '1') !== '0';
+        var kv = root.j0.vfs.kv();
+        var showU = kv.get('ai0_view_show_underscore', '1') !== '0';
+        var showD = kv.get('ai0_view_show_dot', '1') !== '0';
         treeRoot.querySelectorAll('[data-j0-tree-node]').forEach(function (node) {
             var name = attrStr(node, 'data-j0-node-name');
             var isForced = attrStr(node, 'data-j0-force-visible') === 'true';
@@ -100,11 +101,11 @@
         targetEl.replaceChildren(frag);
     }
 
-    root.ai0 = root.ai0 || {};
-    root.ai0._treeSsot = {
+    var ns = (root.j0 && typeof root.j0.ns === 'function') ? root.j0.ns('ai0.treeSsot') : {};
+    Object.assign(ns, {
         readBootPayload: readBootPayload,
         nodeToDescriptor: nodeToDescriptor,
         applyStoredVisibilityFilters: applyStoredVisibilityFilters,
         mountRenderedContent: mountRenderedContent
-    };
+    });
 })();

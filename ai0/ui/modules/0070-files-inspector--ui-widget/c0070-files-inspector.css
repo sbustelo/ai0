@@ -59,10 +59,19 @@
     line-height: 1;
 }
 
-.j0ui-inspector-big-icon img {
+.j0ui-inspector-big-icon > img {
     width: 32px;
     height: 32px;
     object-fit: contain;
+}
+
+.j0ui-inspector-big-icon .ai0i__frame {
+    transform: scale(2);
+    transform-origin: center;
+}
+
+.j0ui-inspector-name {
+    cursor: pointer;
 }
 
 .j0ui-big-icon-overlay {

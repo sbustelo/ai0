@@ -2,9 +2,14 @@
 // PATH: ai0/j0/src/0190-bundler/p0020-minify.php
 declare(strict_types=1);
 
+if (!defined('J0_EXEC')) {
+    exit('Direct access forbidden.');
+}
+
 if (!function_exists('j0_minify_extract_banner')) {
     function j0_minify_extract_banner(string $code): string
     {
+        // @j0:pure
         $trimmed = ltrim($code);
         if (strncmp($trimmed, '/*!', 3) !== 0) {
             return '';

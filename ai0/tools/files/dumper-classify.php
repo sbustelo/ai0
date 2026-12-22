@@ -68,7 +68,7 @@ final class DumperClassify
         array $prefixCfg,
         array $j0Pragmas
     ): ?string {
-        if (str_starts_with($name, '_')) {
+        if (str_starts_with($name, '_') || (function_exists('j0_has_disabled_tag') && j0_has_disabled_tag($name))) {
             return self::classifyByPrefix($name, $categories, $prefixCfg);
         }
         $artifactKind = self::detectJ0Artifact($name, $dir, $siblingItems, $j0Pragmas);
@@ -94,6 +94,9 @@ final class DumperClassify
      */
     private static function classifyByPrefix(string $name, array $categories, array $prefixCfg): ?string
     {
+        if (!str_starts_with($name, '_')) {
+            return isset($categories['disabled']) ? 'disabled' : null;
+        }
         if (function_exists('j0_classify_prefix')) {
             $prefixInfo = j0_classify_prefix($name, $prefixCfg);
             $state = (string) ($prefixInfo['state'] ?? 'disabled');

@@ -2,8 +2,33 @@
 // PATH: j0/src/0130-cache/p0010-static-html.php
 declare(strict_types=1);
 
+if (!defined('J0_EXEC')) {
+    exit('Direct access forbidden.');
+}
+
 require_once dirname(__DIR__, 2) . '/core/j0-scan.php';
 require_once dirname(__DIR__) . '/0180-fs-io/p0020-save.php';
+
+if (!function_exists('j0_static_html_io_sig')) {
+    /** @param array<int, string> $allDeps */
+    function j0_static_html_io_sig(array $allDeps): string
+    {
+        // @j0:io
+        $bs = chr(92);
+        $sigParts = [];
+        foreach ($allDeps as $dep) {
+            $depNorm = str_replace($bs, '/', (string) $dep);
+            if (is_file($depNorm)) {
+                $sigParts[] = $depNorm . '|' . (int) @filemtime($depNorm) . '|' . (int) @filesize($depNorm);
+            } elseif (is_dir($depNorm)) {
+                foreach (j0_scan_files($depNorm) as $inner) {
+                    $sigParts[] = $inner . '|' . (int) @filemtime($inner) . '|' . (int) @filesize($inner);
+                }
+            }
+        }
+        return sha1(implode("\n", $sigParts));
+    }
+}
 
 if (!function_exists('j0_static_html')) {
     /**
@@ -32,18 +57,7 @@ if (!function_exists('j0_static_html')) {
         $allDeps = array_values(array_unique(array_merge([$phpNorm], $dependencies, $autoDeps)));
         sort($allDeps, SORT_NATURAL);
 
-        $sigParts = [];
-        foreach ($allDeps as $dep) {
-            $depNorm = str_replace($bs, '/', (string) $dep);
-            if (is_file($depNorm)) {
-                $sigParts[] = $depNorm . '|' . (int) @filemtime($depNorm) . '|' . (int) @filesize($depNorm);
-            } elseif (is_dir($depNorm)) {
-                foreach (j0_scan_files($depNorm) as $inner) {
-                    $sigParts[] = $inner . '|' . (int) @filemtime($inner) . '|' . (int) @filesize($inner);
-                }
-            }
-        }
-        $currentSig = sha1(implode("\n", $sigParts));
+        $currentSig = j0_static_html_io_sig($allDeps);
         $cachedSig = is_file($sigFile) ? trim((string) @file_get_contents($sigFile)) : '';
 
         if (is_file($htmlFile) && $cachedSig !== '' && $cachedSig === $currentSig) {

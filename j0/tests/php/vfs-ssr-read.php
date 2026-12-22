@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 // Test runner for the first-byte SSR path. Reads {"raw": "<cookie value as sent by the browser>", "map": {...}|null}
 // from stdin and prints what the server renders.
+define('J0_EXEC', true);
 require __DIR__ . '/../../src/0100-vfs/p0010-vfs-ssr.php';
 
 $input = json_decode((string) stream_get_contents(STDIN), true);

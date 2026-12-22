@@ -8,17 +8,14 @@ if (!defined('J0_EXEC')) {
 
 require_once __DIR__ . '/patcher-proc.php';
 require_once __DIR__ . '/patcher-fs-util.php';
+require_once __DIR__ . '/patcher-runtime.php';
+require_once dirname(__DIR__) . '/audit/audit-map-diff.php';
 
 final class PatcherGate
 {
     public static function resolveNodeCli(): ?string
     {
-        foreach (['/opt/homebrew/bin/node', '/usr/local/bin/node', '/usr/bin/node'] as $bin) {
-            if (is_executable($bin)) {
-                return $bin;
-            }
-        }
-        return null;
+        return Ai0Runtime::activePath('runtime.node');
     }
 
     public static function lintJsFile(string $fullPath): ?string
@@ -26,11 +23,14 @@ final class PatcherGate
         if (!str_ends_with(strtolower($fullPath), '.js') || !is_file($fullPath)) {
             return null;
         }
-        $node = self::resolveNodeCli();
-        if ($node === null) {
-            return 'node --check SKIPPED: Node binary not found.';
+        $cap = Ai0Runtime::probe('runtime.node');
+        if (!$cap['enabled'] || $cap['status'] === 'missing') {
+            return null;
         }
-        $r = PatcherProc::run([$node, '--check', $fullPath], 15);
+        if ($cap['status'] !== 'active') {
+            return 'runtime.node broken (' . $cap['status'] . '): ' . $cap['reason'];
+        }
+        $r = PatcherProc::run([$cap['path'], '--check', $fullPath], 15);
         return $r['rc'] === 0 ? null : 'JS syntax error: ' . trim($r['err'] . ' ' . $r['out']);
     }
 
@@ -52,5 +52,25 @@ final class PatcherGate
             }
         }
         return $errors;
+    }
+
+    /**
+     * @param array<string, mixed>|null $beforeMap
+     * @param array<string, mixed> $st
+     */
+    public static function verifyPostWrite(string $projectRoot, string $tempDir, ?array $beforeMap, array &$st): void
+    {
+        $st['errors'] = array_merge($st['errors'], self::lintTouched($projectRoot, $st['touched']));
+        if ($st['errors'] !== [] || $st['touched'] === []) {
+            return;
+        }
+        AuditMapDiff::rebuild($projectRoot, $tempDir);
+        foreach (AuditMapDiff::newBroken($beforeMap, AuditMapDiff::snapshot($tempDir)) as $brokenItem) {
+            if (str_starts_with($brokenItem, 'broken_php_deps:')) {
+                $st['errors'][] = ['path' => 'MAP', 'reason' => 'MAP gate blocked: ' . $brokenItem];
+            } else {
+                $st['warnings'][] = 'MAP regression: ' . $brokenItem;
+            }
+        }
     }
 }

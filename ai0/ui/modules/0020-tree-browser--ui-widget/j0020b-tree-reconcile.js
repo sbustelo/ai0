@@ -22,7 +22,10 @@
         }
         nodes.forEach(function (node) {
             var hasExcl = node.getAttribute('data-j0-excluded') === 'true' || node.querySelector('[data-j0-excluded="true"]') !== null;
-            if (!hasExcl) { node.setAttribute('data-j0-hidden', 'true'); return; }
+            if (!hasExcl) {
+                node.setAttribute('data-j0-hidden', 'true');
+                return;
+            }
             node.removeAttribute('data-j0-hidden');
             if (node.querySelector('[data-j0-excluded="true"]') !== null) {
                 node.setAttribute('data-j0-collapsed', 'false');
@@ -38,7 +41,10 @@
         var allC = hitBoxes.length > 0 && hitBoxes.every(function (c) { return c.checked && !c.indeterminate; });
         var noneC = hitBoxes.length === 0 || hitBoxes.every(function (c) { return !c.checked && !c.indeterminate; });
         [host.querySelector('[data-j0-search-check-all]'), document.querySelector('[data-j0-search-dd-check]'), host.querySelector('[data-j0-tree-check-all]')].forEach(function (cb) {
-            if (cb) { cb.checked = allC; cb.indeterminate = !allC && !noneC; }
+            if (cb) {
+                cb.checked = allC;
+                cb.indeterminate = !allC && !noneC;
+            }
         });
     }
 
@@ -104,7 +110,11 @@
             var cb = node.querySelector(':scope > .j0ui-tree-row [data-j0-tree-check]');
             if (!cb) { return; }
             var branch = node.querySelector(':scope > .j0ui-tree-branch');
-            if (!branch) { cb.indeterminate = false; node.setAttribute('data-j0-excluded', cb.checked ? 'false' : 'true'); return; }
+            if (!branch) {
+                cb.indeterminate = false;
+                node.setAttribute('data-j0-excluded', cb.checked ? 'false' : 'true');
+                return;
+            }
             syncNodeFromChildren(node, cb, branch);
         });
         syncMasterAndStats(host, treeRoot);
@@ -113,7 +123,10 @@
 
     function reconcileAncestors(host, startNode) {
         var treeRoot = host.querySelector('[data-j0-tree-root]');
-        if (!treeRoot || !startNode) { reconcileTree(host); return; }
+        if (!treeRoot || !startNode) {
+            reconcileTree(host);
+            return;
+        }
         var pUl = startNode.parentElement;
         var anc = pUl ? pUl.closest('[data-j0-tree-node]') : null;
         while (anc && treeRoot.contains(anc)) {
@@ -126,10 +139,10 @@
         syncMasterAndStats(host, treeRoot);
     }
 
-    root.ai0 = root.ai0 || {};
-    root.ai0._treeReconcile = {
+    var ns = (root.j0 && typeof root.j0.ns === 'function') ? root.j0.ns('ai0.treeReconcile') : {};
+    Object.assign(ns, {
         fileBoxesCache: fileBoxesCache, updateExcludedFilter: updateExcludedFilter,
         syncSearchCheckboxes: syncSearchCheckboxes, syncCollapseButton: syncCollapseButton,
         reconcileTree: reconcileTree, reconcileAncestors: reconcileAncestors
-    };
+    });
 })();

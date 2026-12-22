@@ -3,11 +3,10 @@
     'use strict';
 
     const root = typeof globalThis !== 'undefined' ? globalThis : {};
-    if (typeof document === 'undefined' || !root.ai0 || !root.ai0._omnibar) {
+    const helper = (root.j0 && typeof root.j0.ns === 'function') ? root.j0.ns('ai0.omnibar') : null;
+    if (typeof document === 'undefined' || !helper || typeof helper.detectIntent !== 'function') {
         return;
     }
-
-    const helper = root.ai0._omnibar;
 
     function setOmnibarBadge(formEl, badgeEl, mode, text) {
         if (mode) {

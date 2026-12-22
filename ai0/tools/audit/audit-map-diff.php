@@ -6,13 +6,13 @@ if (!defined('J0_EXEC')) {
     exit('Direct access forbidden.');
 }
 
+require_once __DIR__ . '/audit-config.php';
 require_once __DIR__ . '/audit-map.php';
 require_once __DIR__ . '/audit-format.php';
+require_once __DIR__ . '/audit-scan.php';
 
 final class AuditMapDiff
 {
-    private const AUDITED_EXTS = ['php', 'js', 'css', 'html'];
-    private const SKIP_DIRS = ['node_modules', 'vendor', 'dist', '_j0-temp'];
 
     /** @return array<string, mixed>|null */
     public static function snapshot(string $tempDir): ?array
@@ -25,30 +25,63 @@ final class AuditMapDiff
         return is_array($data) ? $data : null;
     }
 
+    /**
+     * @param array<string, mixed>|null $before
+     * @param array<string, mixed>|null $after
+     * @return array<int, string>
+     */
+    public static function newBroken(?array $before, ?array $after): array
+    {
+        if ($after === null) {
+            return ['map: _audit-map.json unavailable'];
+        }
+        if (!self::isCompatibleBaseline($before, $after)) {
+            return [];
+        }
+        $out = [];
+        foreach (['broken_php_deps', 'broken_templates'] as $key) {
+            $prev = array_map('strval', (array) ($before[$key] ?? []));
+            $curr = array_map('strval', (array) ($after[$key] ?? []));
+            foreach (array_diff($curr, $prev) as $item) {
+                $out[] = $key . ': ' . $item;
+            }
+        }
+        foreach (self::newDupSymbols($before, $after) as $dup) {
+            $out[] = 'dup_php_symbols: ' . $dup;
+        }
+        $prevSvc = array_keys((array) ($before['services'] ?? []));
+        $currSvc = array_keys((array) ($after['services'] ?? []));
+        foreach (array_diff($prevSvc, $currSvc) as $removedSvc) {
+            $out[] = 'removed_service: ' . $removedSvc;
+        }
+        return $out;
+    }
+
     public static function rebuild(string $projectRoot, string $tempDir): void
     {
         $root = rtrim(str_replace(chr(92), '/', $projectRoot), '/');
-        $files = [];
-        self::collectAuditableFiles($root, $root, $files);
+        $files = AuditScan::collectPath($root, '', AuditConfig::load($root));
         AuditMap::buildAndSave($root, $tempDir, $files);
     }
 
     /** @param array<string, mixed>|null $before */
     public static function checkRegressions(string $projectRoot, string $tempDir, ?array $before): string
     {
+        $normRoot = rtrim(str_replace(chr(92), '/', $projectRoot), '/');
         self::rebuild($projectRoot, $tempDir);
         $after = self::snapshot($tempDir);
 
         if ($after === null) {
             return '';
         }
-        if ($before === null) {
+        if (!self::isCompatibleBaseline($before, $after)) {
             return '// ========== MAP CHECK (post-patch): initialized _audit-map.json ==========';
         }
 
         $issues = array_merge(
             self::diffList($before, $after, 'broken_php_deps', 'New broken PHP dependency (require target missing)'),
             self::diffList($before, $after, 'broken_templates', 'New broken mountTemplate (HTML template missing)'),
+            self::formatDiffItems(self::newDupSymbols($before, $after), 'New duplicate PHP function/class symbol'),
             self::diffList($before, $after, 'orphan_emits', 'New orphan event emit (no listener)'),
             self::diffList($before, $after, 'orphan_ons', 'New orphan event listener (no emitter)'),
             self::diffRemovedKeys($before, $after, 'services', 'Removed j0.register service')
@@ -62,7 +95,12 @@ final class AuditMapDiff
                 . ($bPhp + $bTpl) . " | existing_orphans:{$zCnt}) ==========";
         }
         $ico = AuditFormat::issueIcon('map-regression', 'fix_needed');
-        return "// ========== {$ico} REGRESSION DETECTED (PRE vs POST PATCH) ==========\n" . implode("\n", $issues);
+        $total = count($issues);
+        $shown = array_slice($issues, 0, 8);
+        if ($total > 8) {
+            $shown[] = '... (+' . ($total - 8) . ' more; see _j0-temp/_audit-map.json)';
+        }
+        return "// ========== {$ico} REGRESSION DETECTED ({$total}) ==========\n" . implode("\n", $shown);
     }
 
     /**
@@ -70,17 +108,70 @@ final class AuditMapDiff
      * @param array<string, mixed> $after
      * @return array<int, string>
      */
+    /**
+     * @param array<string, mixed>|null $before
+     * @param array<string, mixed> $after
+     */
+    private static function isCompatibleBaseline(?array $before, array $after): bool
+    {
+        if ($before === null || (string) ($before['project_root'] ?? '') !== (string) ($after['project_root'] ?? '')) {
+            return false;
+        }
+        return (string) ($before['scan_hash'] ?? '') === (string) ($after['scan_hash'] ?? '');
+    }
+
+    /**
+     * @param array<string, mixed> $before
+     * @param array<string, mixed> $after
+     * @return array<int, string>
+     */
+    private static function newDupSymbols(array $before, array $after): array
+    {
+        $prevMap = self::parseDupMap((array) ($before['dup_php_symbols'] ?? []));
+        $out = [];
+        foreach ((array) ($after['dup_php_symbols'] ?? []) as $raw) {
+            [$sym, $files] = self::parseDupEntry((string) $raw);
+            if ($sym === '') {
+                continue;
+            }
+            $prevFiles = $prevMap[$sym] ?? [];
+            if ($prevFiles === [] || array_diff($files, $prevFiles) !== []) {
+                $out[] = (string) $raw;
+            }
+        }
+        return $out;
+    }
+
+    /**
+     * @param array<int, mixed> $entries
+     * @return array<string, array<int, string>>
+     */
+    private static function parseDupMap(array $entries): array
+    {
+        $map = [];
+        foreach ($entries as $raw) {
+            [$sym, $files] = self::parseDupEntry((string) $raw);
+            if ($sym !== '') {
+                $map[$sym] = $files;
+            }
+        }
+        return $map;
+    }
+
+    /** @return array{0: string, 1: array<int, string>} */
+    private static function parseDupEntry(string $entry): array
+    {
+        if (preg_match('/^([A-Za-z0-9_\\\\]+)\s*\((.+)\)\z/', trim($entry), $m) !== 1) {
+            return [trim($entry), []];
+        }
+        return [$m[1], array_values(array_filter(array_map('trim', explode(',', $m[2]))))];
+    }
+
     private static function diffList(array $before, array $after, string $key, string $label): array
     {
         $prev = array_map('strval', (array) ($before[$key] ?? []));
         $curr = array_map('strval', (array) ($after[$key] ?? []));
-        $added = array_values(array_diff($curr, $prev));
-        $ico = AuditFormat::issueIcon('map-regression', 'fix_needed');
-        $out = [];
-        foreach ($added as $item) {
-            $out[] = "{$ico} {$label}: {$item}";
-        }
-        return $out;
+        return self::formatDiffItems(array_values(array_diff($curr, $prev)), $label);
     }
 
     /**
@@ -92,52 +183,25 @@ final class AuditMapDiff
     {
         $prev = array_keys((array) ($before[$key] ?? []));
         $curr = array_keys((array) ($after[$key] ?? []));
-        $removed = array_values(array_diff($prev, $curr));
-        $ico = AuditFormat::issueIcon('map-regression', 'fix_needed');
-        $out = [];
-        foreach ($removed as $item) {
-            $out[] = "{$ico} {$label}: {$item}";
-        }
-        return $out;
+        return self::formatDiffItems(array_values(array_diff($prev, $curr)), $label);
     }
 
     /**
-     * @param array<string, mixed> $before
-     * @param array<string, mixed> $after
+     * @param array<int, string> $items
      * @return array<int, string>
      */
-
-
-    /** @param array<int, string> $out */
-    private static function collectAuditableFiles(string $root, string $dirAbs, array &$out): void
+    private static function formatDiffItems(array $items, string $label): array
     {
-        $entries = @scandir($dirAbs);
-        if (!is_array($entries)) {
-            return;
-        }
-        natcasesort($entries);
-        $baseLen = strlen($root) + 1;
-        foreach ($entries as $entry) {
-            if (self::shouldSkip($entry)) {
-                continue;
-            }
-            $full = $dirAbs . '/' . $entry;
-            if (is_link($full)) {
-                continue;
-            }
-            if (is_dir($full)) {
-                self::collectAuditableFiles($root, $full, $out);
-            } elseif (is_file($full) && in_array(strtolower((string) pathinfo($entry, PATHINFO_EXTENSION)), self::AUDITED_EXTS, true)) {
-                $out[] = substr(str_replace(chr(92), '/', $full), $baseLen);
-            }
-        }
+        $ico = AuditFormat::issueIcon('map-regression', 'fix_needed');
+        return array_map(static fn (string $item): string => "{$ico} {$label}: {$item}", $items);
     }
 
-    private static function shouldSkip(string $entry): bool
+    /**
+     * @param array<int, string> $out
+     * @param array<string, bool> $visited
+     */
+    public static function isSelfSymlink(string $entry, string $full): bool
     {
-        if (str_starts_with($entry, '.') || str_starts_with($entry, '_') || in_array($entry, self::SKIP_DIRS, true)) {
-            return true;
-        }
-        return $entry === 'examples' || preg_match('/(?:^|--|-|\.)nodump(?:-|\.|\s|\z)/i', $entry) === 1;
+        return AuditScan::isSelfSymlink($entry, $full);
     }
 }

@@ -40,7 +40,7 @@
     --ai0i-note-font: "Playpen Sans", cursive;
     --ai0i-note-size: 0.78125rem;
     --ai0i-note-style: normal;
-    --ai0i-note-color: var(--ai0i-accent);
+    --ai0i-note-color: var(--ipax-this-link, var(--ipax-this-accent));
     --ai0i-note-opacity: 0.92;
 
     --ai0i-weight-regular: 400;
@@ -52,7 +52,7 @@
     --ai0i-postit-bg: color-mix(in srgb, var(--fslabel-yellow-p, var(--ai0i-warning)) 55%, var(--ai0i-surface));
     --ai0i-postit-alpha: 88%;
     --ai0i-postit-bar: color-mix(in srgb, var(--fslabel-yellow, var(--ai0i-warning)) 62%, var(--ai0i-surface));
-    --ai0i-postit-ink: var(--ipax-0-ink-x, var(--ai0i-ink));
+    --ai0i-postit-ink: var(--ipax-this-ink);
 }
 
 .ai0i {

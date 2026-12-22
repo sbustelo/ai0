@@ -2,6 +2,10 @@
 // PATH: j0/core/j0-prefix.php
 declare(strict_types=1);
 
+if (!defined('J0_EXEC')) {
+    exit('Direct access forbidden.');
+}
+
 if (!function_exists('j0_has_disabled_tag')) {
     /**
      * Checks whether a filename or directory carries the standard --disabled tag.
@@ -30,44 +34,32 @@ if (!function_exists('j0_normalize_prefix_text')) {
     }
 }
 
+if (!function_exists('j0_prefix_rule')) {
+    /** @return array{state: string, actor: string, excluded_by_default: bool, purge_preselected: bool, label: string} */
+    function j0_prefix_rule(string $state, string $actor, bool $purge, string $label): array
+    {
+        return [
+            'state'               => $state,
+            'actor'               => $actor,
+            'excluded_by_default' => true,
+            'purge_preselected'   => $purge,
+            'label'               => $label,
+        ];
+    }
+}
+
 if (!function_exists('j0_default_prefix_config')) {
-    /**
-     * @return array<string, mixed>
-     */
+    /** @return array<string, mixed> */
     function j0_default_prefix_config(): array
     {
         return [
             'system_markers' => [
-                "_\u{1F5D1}" => [
-                    'state'               => 'discard',
-                    'actor'               => 'system',
-                    'excluded_by_default' => true,
-                    'purge_preselected'   => true,
-                    'label'               => "Discarded (_\u{1F5D1})",
-                ],
-                "_\u{1F4E6}" => [
-                    'state'               => 'backup',
-                    'actor'               => 'system',
-                    'excluded_by_default' => true,
-                    'purge_preselected'   => true,
-                    'label'               => "Backups & Archives (_\u{1F4E6})",
-                ],
+                "_\u{1F5D1}" => j0_prefix_rule('discard', 'system', true, "Discarded (_\u{1F5D1})"),
+                "_\u{1F4E6}" => j0_prefix_rule('backup', 'system', true, "Backups & Archives (_\u{1F4E6})"),
             ],
             'human_markers' => [
-                '__' => [
-                    'state'               => 'discard',
-                    'actor'               => 'human',
-                    'excluded_by_default' => true,
-                    'purge_preselected'   => true,
-                    'label'               => 'Quick-Discarded (__)',
-                ],
-                '_' => [
-                    'state'               => 'disabled',
-                    'actor'               => 'human',
-                    'excluded_by_default' => true,
-                    'purge_preselected'   => false,
-                    'label'               => 'Disabled / Private (_)',
-                ],
+                '__' => j0_prefix_rule('discard', 'human', true, 'Quick-Discarded (__)'),
+                '_'  => j0_prefix_rule('disabled', 'human', false, 'Disabled / Private (_)'),
             ],
             'os_junk' => [
                 '.DS_Store'         => 'macOS',
@@ -84,6 +76,30 @@ if (!function_exists('j0_default_prefix_config')) {
     }
 }
 
+if (!function_exists('j0_match_prefix_group')) {
+    /**
+     * @param array<string, mixed> $markers
+     * @return array{state: string, actor: string, excluded_by_default: bool, purge_preselected: bool, marker: string}|null
+     */
+    function j0_match_prefix_group(string $normName, array $markers): ?array
+    {
+        uksort($markers, static fn(string $a, string $b): int => strlen($b) <=> strlen($a));
+        foreach ($markers as $rawMarker => $meta) {
+            $normMarker = j0_normalize_prefix_text((string) $rawMarker);
+            if ($normMarker !== '' && is_array($meta) && str_starts_with($normName, $normMarker)) {
+                return [
+                    'state'               => (string) ($meta['state'] ?? 'disabled'),
+                    'actor'               => (string) ($meta['actor'] ?? 'human'),
+                    'excluded_by_default' => (bool) ($meta['excluded_by_default'] ?? true),
+                    'purge_preselected'   => (bool) ($meta['purge_preselected'] ?? false),
+                    'marker'              => $normMarker,
+                ];
+            }
+        }
+        return null;
+    }
+}
+
 if (!function_exists('j0_classify_prefix')) {
     /**
      * Classifies a file or directory basename according to the leading underscore semantic taxonomy.
@@ -94,42 +110,16 @@ if (!function_exists('j0_classify_prefix')) {
     function j0_classify_prefix(string $name, array $prefixConfig = []): array
     {
         if (!str_starts_with($name, '_')) {
-            return [
-                'state'               => 'active',
-                'actor'               => 'none',
-                'excluded_by_default' => false,
-                'purge_preselected'   => false,
-                'marker'              => '',
-            ];
+            return ['state' => 'active', 'actor' => 'none', 'excluded_by_default' => false, 'purge_preselected' => false, 'marker' => ''];
         }
-
         $cfg = $prefixConfig !== [] ? $prefixConfig : j0_default_prefix_config();
         $normName = j0_normalize_prefix_text($name);
-
-        $groups = [
-            $cfg['system_markers'] ?? [],
-            $cfg['human_markers'] ?? [],
-        ];
-
-        foreach ($groups as $markers) {
-            if (!is_array($markers)) {
-                continue;
-            }
-            uksort($markers, static fn(string $a, string $b): int => strlen($b) <=> strlen($a));
-            foreach ($markers as $rawMarker => $meta) {
-                $normMarker = j0_normalize_prefix_text((string) $rawMarker);
-                if ($normMarker !== '' && str_starts_with($normName, $normMarker)) {
-                    return [
-                        'state'               => (string) ($meta['state'] ?? 'disabled'),
-                        'actor'               => (string) ($meta['actor'] ?? 'human'),
-                        'excluded_by_default' => (bool) ($meta['excluded_by_default'] ?? true),
-                        'purge_preselected'   => (bool) ($meta['purge_preselected'] ?? false),
-                        'marker'              => $normMarker,
-                    ];
-                }
+        foreach ([$cfg['system_markers'] ?? null, $cfg['human_markers'] ?? null] as $markers) {
+            $hit = is_array($markers) ? j0_match_prefix_group($normName, $markers) : null;
+            if ($hit !== null) {
+                return $hit;
             }
         }
-
         return [
             'state'               => 'disabled',
             'actor'               => 'human',

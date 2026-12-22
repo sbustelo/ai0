@@ -2,6 +2,10 @@
 // PATH: ai0/j0/src/0180-fs-io/p0020-save.php
 declare(strict_types=1);
 
+if (!defined('J0_EXEC')) {
+    exit('Direct access forbidden.');
+}
+
 require_once __DIR__ . '/p0010-backup.php';
 
 if (!function_exists('j0_smart_save')) {

@@ -7,12 +7,14 @@
     root.j0.helpers = root.j0.helpers || {};
 
     function deriveTemplateId(pathOrName) {
+        // @j0:pure
         var file = String(pathOrName || '').split('/').pop() || '';
         var base = file.replace(/\.html$/i, '').replace(/^[a-z]?(?:\d+[a-z]?|zz\d{0,2})-/i, '');
         return base.split('--')[0].toLowerCase();
     }
 
     function stripServerBlocks(rawHtml) {
+        // @j0:pure
         var html = String(rawHtml || '');
         html = html.replace(/<j0-ifphp>[\s\S]*?<\/j0-ifphp>/gi, '');
         html = html.replace(/<\/?j0-ifjs>/gi, '');
@@ -119,7 +121,11 @@
                     var id = override ? override[1] : deriveTemplateId(url);
                     registerTemplate(id, html);
                 })
-                .catch(function () {});
+                .catch(function (err) {
+                    if (root.j0.logger && typeof root.j0.logger.warn === 'function') {
+                        root.j0.logger.warn('[j0:templates] Failed to load template: ' + url, err);
+                    }
+                });
         }));
     }
 

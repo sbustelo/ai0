@@ -2,6 +2,10 @@
 // PATH: ai0-0010/j0/php/j0-backup.php
 declare(strict_types=1);
 
+if (!defined('J0_EXEC')) {
+    exit('Direct access forbidden.');
+}
+
 if (!function_exists('j0_backup_rotate')) {
     /**
      * Creates a timestamped mechanical backup using the _📦 prefix:

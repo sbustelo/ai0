@@ -16,12 +16,13 @@ final class PatcherMapView
     {
         $brokenPhp = (array) ($data['broken_php_deps'] ?? []);
         $brokenTpl = (array) ($data['broken_templates'] ?? []);
+        $dupPhp = (array) ($data['dup_php_symbols'] ?? []);
         $orphanEmits = (array) ($data['orphan_emits'] ?? []);
         $orphanOns = (array) ($data['orphan_ons'] ?? []);
         $zombieTpl = (array) ($data['zombie_templates'] ?? []);
         $zombieSvc = (array) ($data['zombie_services'] ?? []);
 
-        $fixCount = count($brokenPhp) + count($brokenTpl);
+        $fixCount = count($brokenPhp) + count($brokenTpl) + count($dupPhp);
         $warnCount = count($orphanEmits) + count($orphanOns) + count($zombieTpl) + count($zombieSvc);
         $status = $fixCount > 0 ? 'FIX_NEEDED' : ($warnCount > 0 ? 'WARNING' : 'OK');
 
@@ -35,6 +36,7 @@ final class PatcherMapView
                 . ' | templates=' . count((array) ($data['templates'] ?? [])),
             self::formatBucketLine('BROKEN php_deps', $brokenPhp),
             self::formatBucketLine('BROKEN mountTemplate', $brokenTpl),
+            self::formatBucketLine('BROKEN dup_php_symbols', $dupPhp),
             self::formatBucketLine('ZOMBIE orphan_emits (no listener)', $orphanEmits),
             self::formatBucketLine('ZOMBIE orphan_ons (no emitter)', $orphanOns),
             self::formatBucketLine('ZOMBIE unused_templates', $zombieTpl),
@@ -65,7 +67,12 @@ final class PatcherMapView
     private static function formatBucketLine(string $label, array $items): string
     {
         $cnt = count($items);
-        return "{$label} ({$cnt}): " . ($cnt === 0 ? 'none (OK)' : implode(', ', array_map('strval', $items)));
+        if ($cnt === 0) {
+            return "{$label} (0): none (OK)";
+        }
+        $shown = array_map('strval', array_slice($items, 0, 8));
+        $tail = $cnt > 8 ? (' ... (+' . ($cnt - 8) . ' more)') : '';
+        return "{$label} ({$cnt}): " . implode(', ', $shown) . $tail;
     }
 
     /**
@@ -112,7 +119,7 @@ final class PatcherMapView
      */
     private static function appendSectionMatches(array $data, string $q, array &$lines): void
     {
-        $sections = ['services', 'service_consumers', 'templates', 'template_mounts', 'php_deps', 'hooks', 'css_tokens'];
+        $sections = ['services', 'service_consumers', 'templates', 'template_mounts', 'php_deps', 'php_symbols', 'hooks', 'css_tokens'];
         foreach ($sections as $sec) {
             foreach ((array) ($data[$sec] ?? []) as $key => $files) {
                 $list = array_map('strval', (array) $files);

@@ -72,15 +72,30 @@ app_render_page(__FILE__, static function () use ($scriptTags, $bundleBytes, $mo
             font-size: 14px;
             line-height: 1.55;
         }
-        .wrap { max-width: 780px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+        .wrap {
+            max-width: 780px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
         .card {
             background: var(--card);
             border: 1px solid var(--line);
             border-radius: 10px;
             padding: 18px 20px;
         }
-        h1 { margin: 0 0 8px; font-size: 20px; }
-        h2 { margin: 0 0 10px; font-size: 14px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+        h1 {
+            margin: 0 0 8px;
+            font-size: 20px;
+        }
+        h2 {
+            margin: 0 0 10px;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--muted);
+        }
         p { margin: 0 0 10px; }
         p:last-child { margin-bottom: 0; }
         .badge {
@@ -93,7 +108,10 @@ app_render_page(__FILE__, static function () use ($scriptTags, $bundleBytes, $mo
             border: 1px solid var(--ok);
             margin-bottom: 10px;
         }
-        code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; }
+        code {
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 12.5px;
+        }
         button {
             padding: 7px 12px;
             border-radius: 7px;
@@ -105,7 +123,12 @@ app_render_page(__FILE__, static function () use ($scriptTags, $bundleBytes, $mo
             cursor: pointer;
         }
         button:hover { border-color: var(--accent); }
-        .status { margin-left: 10px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; color: var(--accent); }
+        .status {
+            margin-left: 10px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 12.5px;
+            color: var(--accent);
+        }
         footer {
             margin-top: 8px;
             padding-top: 14px;
@@ -153,6 +176,10 @@ app_render_page(__FILE__, static function () use ($scriptTags, $bundleBytes, $mo
         return;
     }
 
+    if (typeof j0.vfs.mount === 'function' && !j0.vfs.mounts().some((m) => m.name === 'prefs')) {
+        j0.vfs.mount('prefs', j0.vfs.backends.webStorage('local', { prefix: 'j0v:ex02:' }));
+    }
+
     let count = 0;
     statusEl.textContent = 'Ready: j0.bus + j0.vfs active';
 
@@ -164,7 +191,7 @@ app_render_page(__FILE__, static function () use ($scriptTags, $bundleBytes, $mo
     if (pingBtn) {
         pingBtn.addEventListener('click', () => {
             const nextVal = 'ok-' + (count + 1);
-            j0.vfs.set('example02_ping', nextVal);
+            j0.vfs.kv().set('example02_ping', nextVal);
             j0.bus.emit('example02:ping', { ping: nextVal });
         });
     }

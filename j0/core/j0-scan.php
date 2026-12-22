@@ -86,6 +86,25 @@ if (!function_exists('j0_scan_match_leaf')) {
     }
 }
 
+if (!function_exists('j0_scan_normalize_excludes')) {
+    /**
+     * @param array<int, string> $excludePaths
+     * @return array<string, bool>
+     */
+    function j0_scan_normalize_excludes(array $excludePaths): array
+    {
+        $bs = chr(92);
+        $lookup = [];
+        foreach ($excludePaths as $ex) {
+            $normEx = rtrim(str_replace($bs, '/', (string) $ex), '/');
+            if ($normEx !== '') {
+                $lookup[$normEx] = true;
+            }
+        }
+        return $lookup;
+    }
+}
+
 if (!function_exists('j0_scan_files')) {
     /**
      * @param array<int, string> $extensions
@@ -103,15 +122,8 @@ if (!function_exists('j0_scan_files')) {
         if (!is_dir($dir)) {
             return [];
         }
-        $bs = chr(92);
-        $normRoot = rtrim(str_replace($bs, '/', $dir), '/');
-        $excludedLookup = [];
-        foreach ($excludePaths as $ex) {
-            $normEx = rtrim(str_replace($bs, '/', (string) $ex), '/');
-            if ($normEx !== '') {
-                $excludedLookup[$normEx] = true;
-            }
-        }
+        $normRoot = rtrim(str_replace(chr(92), '/', $dir), '/');
+        $excludedLookup = j0_scan_normalize_excludes($excludePaths);
         $rootReal = realpath($normRoot);
         $visitedReal = $rootReal !== false ? [$rootReal => true] : [];
         $extFilter = array_map(static fn(string $e): string => strtolower(ltrim($e, '.')), $extensions);

@@ -4,17 +4,18 @@ defined('J0_EXEC') or exit;
 require_once __DIR__ . '/p0100-vfs-remote-path.php';
 require_once __DIR__ . '/p0100-vfs-remote-fs.php';
 require_once __DIR__ . '/p0100-vfs-remote-json.php';
+require_once __DIR__ . '/p0100-vfs-remote-opcache.php';
 
 final class J0VfsRemoteDispatcher
 {
     /** @var array<string, array> */
     private array $channels;
-    /** @var array<string, mixed> */
-    private array $opCache = [];
+    private J0VfsRemoteOpCache $opCache;
 
-    public function __construct(array $channels)
+    public function __construct(array $channels, ?string $opCacheFile = null, int $opCacheTtl = 600, int $opCacheMax = 500)
     {
         $this->channels = $channels;
+        $this->opCache = new J0VfsRemoteOpCache($opCacheFile, $opCacheTtl, $opCacheMax);
     }
 
     private function checkAcl(array $ch, string $path, bool $writeOp): void
@@ -43,8 +44,11 @@ final class J0VfsRemoteDispatcher
         $isWrite = in_array($op, ['write', 'remove'], true);
         $this->checkAcl($ch, $path, $isWrite);
         $opId = (string) ($args['opId'] ?? '');
-        if ($opId !== '' && array_key_exists($opId, $this->opCache)) {
-            return $this->opCache[$opId];
+        if ($opId !== '') {
+            $cached = $this->opCache->get($opId);
+            if ($cached !== null) {
+                return $cached;
+            }
         }
         $result = match ($op) {
             'stat' => ['data' => $store->stat($path)],
@@ -55,7 +59,7 @@ final class J0VfsRemoteDispatcher
             default => throw new J0VfsRemoteException('EINVAL', 'Unknown op: ' . $op, $path),
         };
         if ($opId !== '') {
-            $this->opCache[$opId] = $result;
+            $this->opCache->set($opId, $result);
         }
         return $result;
     }

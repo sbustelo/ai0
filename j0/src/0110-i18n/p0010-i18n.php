@@ -2,6 +2,65 @@
 // PATH: j0/src/0110-i18n/p0010-i18n.php
 declare(strict_types=1);
 
+if (!defined('J0_EXEC')) {
+    exit('Direct access forbidden.');
+}
+
+if (!function_exists('j0_i18n_pure_normalize_langs')) {
+    /**
+     * @param array<int, mixed> $langs
+     * @return array<int, string>
+     */
+    function j0_i18n_pure_normalize_langs(array $langs): array
+    {
+        // @j0:pure
+        $out = [];
+        foreach ($langs as $lang) {
+            $clean = strtolower(trim((string) $lang));
+            if ($clean !== '') {
+                $out[] = $clean;
+            }
+        }
+        return $out;
+    }
+}
+
+if (!function_exists('j0_i18n_pure_match_accept_lang')) {
+    /** @param array<int, string> $supported */
+    function j0_i18n_pure_match_accept_lang(string $header, array $supported): ?string
+    {
+        // @j0:pure
+        if ($header === '') {
+            return null;
+        }
+        foreach (explode(',', strtolower($header)) as $part) {
+            $code = trim(explode(';', $part, 2)[0]);
+            if (in_array($code, $supported, true)) {
+                return $code;
+            }
+            $short = explode('-', $code, 2)[0];
+            if (in_array($short, $supported, true)) {
+                return $short;
+            }
+        }
+        return null;
+    }
+}
+
+if (!function_exists('j0_i18n_io_cookie_lang')) {
+    /** @param array<int, string> $supported */
+    function j0_i18n_io_cookie_lang(array $supported): ?string
+    {
+        // @j0:io
+        if (!function_exists('j0_vfs_read_ui_cookie')) {
+            return null;
+        }
+        $ui = j0_vfs_read_ui_cookie(['l' => ['key' => 'lang']]);
+        $cookieLang = strtolower(trim((string) ($ui['lang'] ?? '')));
+        return ($cookieLang !== '' && in_array($cookieLang, $supported, true)) ? $cookieLang : null;
+    }
+}
+
 if (!function_exists('j0_i18n_store')) {
     /**
      * @return array<string, mixed>
@@ -29,26 +88,35 @@ if (!function_exists('j0_i18n_config')) {
      *
      * @param array<string, mixed> $options
      */
+    function j0_i18n_add_unit_dirs(array &$store, array $dirs): void
+    {
+        // @j0:io
+        foreach ($dirs as $dir) {
+            $clean = rtrim(str_replace(chr(92), '/', (string) $dir), '/');
+            if ($clean !== '' && !in_array($clean, $store['unit_dirs'], true)) {
+                $store['unit_dirs'][] = $clean;
+                $store['dicts'] = [];
+            }
+        }
+    }
+
     function j0_i18n_config(array $options): void
     {
+        // @j0:io
         $store = &j0_i18n_store();
-        if (isset($options['langs']) && is_array($options['langs']) && $options['langs'] !== []) {
-            $store['langs'] = array_values(array_map(static fn(mixed $l): string => strtolower(trim((string) $l)), $options['langs']));
+        $langs = (isset($options['langs']) && is_array($options['langs'])) ? j0_i18n_pure_normalize_langs($options['langs']) : [];
+        if ($langs !== []) {
+            $store['langs'] = $langs;
         }
         if (array_key_exists('provider', $options)) {
             $store['provider'] = is_callable($options['provider']) ? $options['provider'] : null;
         }
         if (array_key_exists('override', $options)) {
-            $store['override'] = is_string($options['override']) && $options['override'] !== '' ? strtolower(trim($options['override'])) : null;
+            $ov = is_string($options['override']) ? strtolower(trim($options['override'])) : '';
+            $store['override'] = $ov !== '' ? $ov : null;
         }
         if (isset($options['unit_dirs']) && is_array($options['unit_dirs'])) {
-            foreach ($options['unit_dirs'] as $dir) {
-                $clean = rtrim(str_replace(chr(92), '/', (string) $dir), '/');
-                if ($clean !== '' && !in_array($clean, $store['unit_dirs'], true)) {
-                    $store['unit_dirs'][] = $clean;
-                    $store['dicts'] = [];
-                }
-            }
+            j0_i18n_add_unit_dirs($store, $options['unit_dirs']);
         }
         if (array_key_exists('collect_enabled', $options)) {
             $store['collect_enabled'] = (bool) $options['collect_enabled'];
@@ -65,6 +133,7 @@ if (!function_exists('j0_get_userlang')) {
      */
     function j0_get_userlang(): string
     {
+        // @j0:io
         $store = &j0_i18n_store();
         $supported = $store['langs'];
         $primary = $supported[0] ?? 'en';
@@ -75,34 +144,15 @@ if (!function_exists('j0_get_userlang')) {
                 return $cand;
             }
         }
-
         if (is_string($store['override']) && in_array($store['override'], $supported, true)) {
             return $store['override'];
         }
-
-        if (function_exists('j0_vfs_read_ui_cookie')) {
-            $ui = j0_vfs_read_ui_cookie(['l' => ['key' => 'lang']]);
-            $cookieLang = strtolower(trim((string) ($ui['lang'] ?? '')));
-            if ($cookieLang !== '' && in_array($cookieLang, $supported, true)) {
-                return $cookieLang;
-            }
+        $cookieLang = j0_i18n_io_cookie_lang($supported);
+        if ($cookieLang !== null) {
+            return $cookieLang;
         }
-
-        $header = strtolower((string) ($_SERVER['HTTP_ACCEPT_LANGUAGE'] ?? ''));
-        if ($header !== '') {
-            foreach (explode(',', $header) as $part) {
-                $code = trim(explode(';', $part, 2)[0]);
-                $short = explode('-', $code, 2)[0];
-                if (in_array($code, $supported, true)) {
-                    return $code;
-                }
-                if (in_array($short, $supported, true)) {
-                    return $short;
-                }
-            }
-        }
-
-        return $primary;
+        $header = (string) ($_SERVER['HTTP_ACCEPT_LANGUAGE'] ?? '');
+        return j0_i18n_pure_match_accept_lang($header, $supported) ?? $primary;
     }
 }
 
@@ -115,6 +165,7 @@ if (!function_exists('j0_i18n_interpolate')) {
      */
     function j0_i18n_interpolate(string $text, array $vars = []): string
     {
+        // @j0:pure
         if ($vars === [] || !str_contains($text, '{')) {
             return $text;
         }

@@ -5,7 +5,8 @@
     const root = typeof globalThis !== 'undefined' ? globalThis : {};
 
     function getTf() {
-        return root.ai0 && root.ai0._iconTf;
+        const ns = (root.j0 && typeof root.j0.ns === 'function') ? root.j0.ns('ai0.iconTf') : null;
+        return (ns && typeof ns.getRenderer === 'function') ? ns : null;
     }
 
     function renderCollectionStrip(modalEl, allCollections, selectedCollection) {
@@ -116,10 +117,8 @@
         });
     }
 
-    root.ai0 = root.ai0 || {};
-    root.ai0._iconPickerRender = {
-        renderCollectionStrip: renderCollectionStrip,
-        renderFrameStrip: renderFrameStrip,
-        renderGridItems: renderGridItems
-    };
+    const ns = (root.j0 && typeof root.j0.ns === 'function') ? root.j0.ns('ai0.iconPickerRender') : {};
+    ns.renderCollectionStrip = renderCollectionStrip;
+    ns.renderFrameStrip = renderFrameStrip;
+    ns.renderGridItems = renderGridItems;
 })();

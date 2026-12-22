@@ -84,3 +84,32 @@
 .j0ui-row-splitter[data-j0-dragging="true"] {
     background: var(--ipax-this-accent);
 }
+
+[data-j0-patcher-running="true"] .j0ui-patcher-out .j0ui-patcher-body {
+    opacity: 0.45;
+    pointer-events: none;
+    transition: opacity 0.12s ease;
+}
+
+.j0ui-patcher-running-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--ipax-this-accent);
+}
+
+.j0ui-patcher-running-pill[hidden] {
+    display: none;
+}
+
+.j0ui-patcher-spin-icon {
+    animation: j0ui-patcher-spin 0.75s linear infinite;
+}
+
+@keyframes j0ui-patcher-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}

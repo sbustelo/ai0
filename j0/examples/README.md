@@ -11,13 +11,6 @@ Each directory in `j0/examples/` is portable and demonstrates one progressive st
 5. **[`005-tognazzini-menu/`](005-tognazzini-menu/index.php)** - **Bruce Tognazzini Safe-Triangle Submenu:** Combines IPAX tokens, `0510-ui-menus` diagonal safe-zone polygons, self-contained `dist/demo-menu.min.{css,js}` bundles, and automatic `index.html` generation.
 6. **[`006-tree-selection/`](006-tree-selection/index.php)** - **Declarative Tree & Multi-Selection Model:** Demonstrates `0550-ui-tree` keyboard navigation and selection state on top of IPAX tokens.
 
-## 200 Series: Complete Standalone Applications
-
-- **[`200-shlemiel-painter/`](200-shlemiel-painter/)** - **The Shlemiel Painter (Arcade Game):** Retro 80s pixel-art arcade game illustrating $O(n^2)$ vs. $O(n)$ work using sprites built in `201-sprite-editor/`.
-- **[`201-sprite-editor/`](201-sprite-editor/)** - **Pixel-Art Sprite & Animation Editor:** Full `j0` + IPAX interactive application for authoring, mirroring, rotating, and exporting playable sprite sheets.
-
-Each `200`-series app includes an empty `j0/` directory with a `README.md`: inside this repo `j0_boot()` resolves `j0/api.php` upward, and when copied elsewhere you drop `api.php`, `core/`, and `src/` into that `j0/` slot.
-
 ## 500 Series: Framework Architecture
 
 - **[`550-self/`](550-self/index.php)** - **Vendorized Overlay Cascade (`self` & `--disabled`):** Shows how a `j0` distribution or full application mounts upstream base layers inside `self` (`0010-self`, `0020-self`) with bottom-up `SORT_NATURAL` precedence while keeping `self--disabled` tracked in Git at zero runtime scan cost.

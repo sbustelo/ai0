@@ -12,14 +12,22 @@ require_once __DIR__ . '/audit-rules-css-complexity.php';
 
 final class AuditRulesComplexity
 {
-    public static function check(string $relPath, string $ext, string $content, callable $add): void
-    {
+    /** @param array<int, string> $rootSelectors */
+    public static function check(
+        string $relPath,
+        string $ext,
+        string $content,
+        callable $add,
+        string $profile = 'j0',
+        array $rootSelectors = [':root', ':host', '[data-ipax'],
+        ?bool $hasPrinciples = null
+    ): void {
         if ($ext === 'php') {
             AuditRulesPhpComplexity::check($content, $add);
         } elseif ($ext === 'js') {
             AuditRulesJsComplexity::check($content, $add);
         } elseif ($ext === 'css') {
-            AuditRulesCssComplexity::check($relPath, $content, $add);
+            AuditRulesCssComplexity::check($relPath, $content, $add, $profile, $rootSelectors, $hasPrinciples);
         }
     }
 

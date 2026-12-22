@@ -3,11 +3,10 @@
     'use strict';
 
     const root = typeof globalThis !== 'undefined' ? globalThis : {};
-    if (typeof document === 'undefined' || !root.ai0 || !root.ai0._typoStore) {
+    const store = (root.j0 && typeof root.j0.ns === 'function') ? root.j0.ns('ai0.typoStore') : null;
+    if (typeof document === 'undefined' || !store || typeof store.writePrefLocal !== 'function') {
         return;
     }
-
-    const store = root.ai0._typoStore;
     const KEYS = store.KEYS;
     const isEs = /^es\b/i.test(String(document.documentElement.lang || ''));
     function L(en, es) {
@@ -79,8 +78,7 @@
         if (statusEl) { statusEl.textContent = L('Applied (' + sourceLabel + ').', 'Aplicada (' + sourceLabel + ').'); }
     }
 
-    root.ai0._typoMenu = {
-        renderFontMenu: renderFontMenu,
-        pickFont: pickFont
-    };
+    const ns = (root.j0 && typeof root.j0.ns === 'function') ? root.j0.ns('ai0.typoMenu') : {};
+    ns.renderFontMenu = renderFontMenu;
+    ns.pickFont = pickFont;
 })();

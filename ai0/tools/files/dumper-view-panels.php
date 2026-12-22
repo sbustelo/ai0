@@ -142,19 +142,25 @@ function dumper_preload_frames(array $framesCfg, string $iconsDirAbs): array
     if (defined('J0_SIMULATE_CORE') && J0_SIMULATE_CORE === true) {
         return [];
     }
-    $altFrames = glob($iconsDirAbs . '/frames--*', GLOB_ONLYDIR);
-    $altDir = (is_array($altFrames) && isset($altFrames[0])) ? $altFrames[0] : '';
+    $logical = (string) ($GLOBALS['ai0_logical_dir'] ?? dirname(__DIR__, 2));
+    $layers = function_exists('j0_self_chain') ? j0_self_chain($logical) : [$logical];
+    $dirs = [$iconsDirAbs];
+    foreach ($layers as $layer) {
+        $layerIcons = rtrim($layer, '/') . '/ai0src/assets/icons';
+        if (is_dir($layerIcons)) {
+            $dirs[] = $layerIcons;
+            $dirs = array_merge($dirs, glob($layerIcons . '/frames--*', GLOB_ONLYDIR) ?: []);
+        }
+    }
+    $dirs = array_values(array_unique($dirs));
     $out = [];
     foreach ($framesCfg as $fKey => $fDef) {
-        $srcRel = is_string($fDef) ? $fDef : (is_array($fDef) ? (string) ($fDef['src'] ?? '') : '');
-        if ($srcRel === '') {
-            continue;
+        $srcRel = is_string($fDef) ? $fDef : (string) ($fDef['src'] ?? '');
+        $base = basename($srcRel);
+        $hit = array_values(array_filter(array_map(static fn(string $d): string => $d . '/' . $base, $dirs), 'is_file'));
+        if ($srcRel !== '') {
+            $out[(string) $fKey] = ['svg' => isset($hit[0]) ? (string) @file_get_contents($hit[0]) : ''];
         }
-        $sFile = $iconsDirAbs . '/' . ltrim($srcRel, '/');
-        if (!is_file($sFile) && $altDir !== '') {
-            $sFile = $altDir . '/' . basename($srcRel);
-        }
-        $out[(string) $fKey] = ['svg' => is_file($sFile) ? (string) @file_get_contents($sFile) : ''];
     }
     return $out;
 }

@@ -3,11 +3,10 @@
     'use strict';
 
     var root = typeof globalThis !== 'undefined' ? globalThis : {};
-    if (typeof document === 'undefined' || !root.ai0 || !root.ai0._millerResizer) {
-        return;
-    }
+    var resizer = (root.j0 && typeof root.j0.ns === 'function') ? root.j0.ns('ai0.millerResizer') : null;
+    if (typeof document === 'undefined' || !resizer || typeof resizer.drillToRoot !== 'function') { return; }
 
-    var drillToRoot = root.ai0._millerResizer.drillToRoot;
+    var drillToRoot = resizer.drillToRoot;
 
     function getDirectTreeChildren(ulEl) {
         if (!ulEl) { return []; }
@@ -164,13 +163,14 @@
             colEl.appendChild(emptyEl);
             return colEl;
         }
-        var renderer = root.j0 && root.j0.services && root.j0.services.itemRenderer;
-        var hydrator = root.j0 && root.j0.services && root.j0.services.treeSsotHydrator;
+        var renderer = (root.j0 && typeof root.j0.optional === 'function') ? root.j0.optional('itemRenderer') : null;
+        var hydrator = (root.j0 && typeof root.j0.optional === 'function') ? root.j0.optional('treeSsotHydrator') : null;
         var ssotList = (renderer && hydrator) ? renderer.renderList(items.map(hydrator.nodeToDescriptor), { showTargets: false, hideSyncCol: true }) : null;
         var rowCtx = Object.assign({}, ctx, { colEl: colEl, selectedInCol: ctx.activePath[colIdx] || '', isLeafCol: colIdx === ctx.activePath.length - 1 });
         items.forEach(function (nodeEl, itemIdx) { colEl.appendChild(buildMillerRow(colIdx, nodeEl, itemIdx, ssotList, rowCtx)); });
         return colEl;
     }
 
-    root.ai0._millerColumnBuild = { buildColumn: buildColumn };
+    var ns = (root.j0 && typeof root.j0.ns === 'function') ? root.j0.ns('ai0.millerColumnBuild') : {};
+    ns.buildColumn = buildColumn;
 })();

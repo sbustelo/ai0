@@ -2,6 +2,10 @@
 // PATH: ai0/tools/patcher/patcher-katex-guard.php
 declare(strict_types=1);
 
+if (!defined('J0_EXEC')) {
+    exit('Direct access forbidden.');
+}
+
 require_once __DIR__ . '/patcher-katex-php.php';
 
 final class PatcherKatexGuard

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -9,9 +9,18 @@ import { createWorld } from '../harness.mjs';
 import { ROUTER_FILES } from './support.mjs';
 
 const CLI = fileURLToPath(new URL('../php/vfs-remote-cli.php', import.meta.url));
+const PHP_BIN = [process.env.PHP_BIN, '/opt/homebrew/bin/php', '/usr/local/bin/php', '/usr/bin/php']
+    .find((bin) => typeof bin === 'string' && bin !== '' && existsSync(bin)) || 'php';
 
 function runPhpBatch(root, requests) {
-    const out = execFileSync('php', [CLI], { input: JSON.stringify({ root, requests }), encoding: 'utf8' });
+    let out;
+    try {
+        out = execFileSync(PHP_BIN, [CLI], { input: JSON.stringify({ root, requests }), encoding: 'utf8' });
+    } catch (err) {
+        const detail = String((err && (err.stderr || err.stdout || err.message)) || err).trim();
+        console.error('[vfs-remote-cli] ' + detail);
+        throw new Error('PHP bridge failed: ' + detail);
+    }
     return JSON.parse(out).results;
 }
 

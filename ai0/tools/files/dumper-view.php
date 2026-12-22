@@ -11,6 +11,7 @@ require_once __DIR__ . '/dumper-view-toolbar.php';
 require_once __DIR__ . '/dumper-view-inspector.php';
 require_once __DIR__ . '/dumper-view-panels.php';
 require_once __DIR__ . '/dumper-view-extra-tabs.php';
+require_once __DIR__ . '/dumper-view-sheets.php';
 
 /**
  * Renders the dumper UI view, root navigation controls, VFS category persistence, and context menu.
@@ -106,7 +107,7 @@ function dumper_render_view(array $vm): void
     <div class="j0ui-grid-explorer" data-j0-tree-host data-j0-files-workspace data-j0-api-url="<?= $apiUrl ?>" data-j0-tree-root-key="<?= dumper_h($currentRoot) ?>">
         <?php dumper_render_left_form($vm, $m, $ctxForIcon); ?>
         <div class="j0ui-col-splitter" role="separator" aria-orientation="vertical" aria-label="<?= $splitAria ?>" data-j0-files-splitter></div>
-        <j0-pane class="j0ui-pane j0ui-files-right-pane">
+        <j0-pane class="j0ui-pane j0ui-files-right-pane" data-j0-sheet-host>
             <?php if ($isShallow): ?>
                 <?php dumper_render_shallow_right_pane($vm, $currentRoot, $ctxForIcon); ?>
             <?php else: ?>
@@ -168,12 +169,17 @@ function dumper_render_workspace_tabs(
         dumper_render_i18n_pane($activeTab, $i18nVm);
         dumper_render_config_pane($activeTab, $configVm);
         ?>
-        <j0-pane class="<?= $activeTab === 'purge' ? 'j0ui-active' : '' ?>" data-j0-panel="purge">
-            <?php purge_render_view(['scan' => $purgeScan, 'flash' => null, 'scopeRel' => $scopeRel, 'restoreUrl' => '', 'activeRoot' => $currentRoot, 'embedded' => true, 'explicitScan' => $explicitScan]); ?>
-        </j0-pane>
-        <j0-pane class="<?= $activeTab === 'restore' ? 'j0ui-active' : '' ?>" data-j0-panel="restore">
-            <?php restore_render_view(['scan' => $restoreScan, 'flash' => null, 'scopeRel' => $scopeRel, 'purgeUrl' => '', 'activeRoot' => $currentRoot, 'embedded' => true, 'explicitScan' => $explicitScan]); ?>
-        </j0-pane>
+        <?php
+        dumper_render_maintenance_sheets(
+            $purgeScan,
+            $restoreScan,
+            $purgeCount,
+            $restoreCount,
+            $scopeRel,
+            $currentRoot,
+            $explicitScan
+        );
+        ?>
     </j0-region>
     <?php
 }

@@ -53,21 +53,7 @@
         bigIconEl.setAttribute('data-j0-project-root', (isDirEditable && data.is_project_root) ? 'true' : 'false');
     }
 
-    function renderBigIcon(bigIconEl, data, isDirEditable) {
-        if (!bigIconEl) { return; }
-        syncBigIconColorAndRoot(bigIconEl, data, isDirEditable);
-        var hydrator = root.j0 && root.j0.services && root.j0.services.treeSsotHydrator;
-        if (hydrator && typeof hydrator.ensureReady === 'function') { hydrator.ensureReady(); }
-        while (bigIconEl.firstChild) { bigIconEl.removeChild(bigIconEl.firstChild); }
-        if (isDirEditable && data.root_icon_url) {
-            var img = document.createElement('img');
-            img.src = data.root_icon_url;
-            img.alt = '';
-            bigIconEl.appendChild(img);
-            return;
-        }
-        bigIconEl.textContent = isDirEditable ? (data.root_icon || '') : '';
-    }
+
 
     function renderWherePath(pathEl, data) {
         if (!pathEl) {
@@ -112,7 +98,6 @@
     }
 
     function applyInspectorMetaRows(dom, data, isDir) {
-        if (dom.nameText) { dom.nameText.textContent = data.name || '/'; }
         if (dom.kind) { dom.kind.textContent = data.is_symlink ? 'Symlink' : (isDir ? 'Folder' : 'File'); }
         renderWherePath(dom.path, data);
         if (dom.size) { dom.size.textContent = isDir ? '\u2014' : formatBytes(data.size); }
@@ -134,7 +119,10 @@
         setToggleHidden(dom.editNameBtn, Boolean(data.is_root_dir));
         setToggleHidden(dom.backRootBtn, Boolean(data.is_root_dir));
         if (dom.bigIconBtn) { dom.bigIconBtn.setAttribute('data-j0-editable', isDir ? 'true' : 'false'); }
-        renderBigIcon(dom.bigIcon, data, isDir);
+        var hdr = (root.j0 && typeof root.j0.ns === 'function') ? root.j0.ns('ai0.inspectorHeader') : null;
+        if (hdr && typeof hdr.renderSsotHeader === 'function') {
+            hdr.renderSsotHeader(dom, data, isDir, syncBigIconColorAndRoot);
+        }
         applyInspectorMetaRows(dom, data, isDir);
         if (data.permissions && dom.permOwner && dom.permGroup && dom.permEveryone) {
             dom.permOwner.value = data.permissions.owner || 'rw';
@@ -148,11 +136,9 @@
         }
     }
 
-    root.ai0 = root.ai0 || {};
-    root.ai0._inspectorView = {
-        VFS_SHOW_UNDERSCORE: VFS_SHOW_UNDERSCORE,
-        VFS_SHOW_DOT: VFS_SHOW_DOT,
-        applyVisibilityFilters: applyVisibilityFilters,
-        renderInspectorData: renderInspectorData
-    };
+    var ns = (root.j0 && typeof root.j0.ns === 'function') ? root.j0.ns('ai0.inspectorView') : {};
+    ns.VFS_SHOW_UNDERSCORE = VFS_SHOW_UNDERSCORE;
+    ns.VFS_SHOW_DOT = VFS_SHOW_DOT;
+    ns.applyVisibilityFilters = applyVisibilityFilters;
+    ns.renderInspectorData = renderInspectorData;
 })();

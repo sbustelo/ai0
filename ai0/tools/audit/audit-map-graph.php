@@ -48,6 +48,49 @@ final class AuditMapGraph
     }
 
     /**
+     * @param array<string, array<int, string>> $dependsOn
+     * @return array<int, string>
+     */
+    public static function findCycles(array $dependsOn): array
+    {
+        $cycles = [];
+        $visit = [];
+        foreach (array_keys($dependsOn) as $node) {
+            self::dfsCycle((string) $node, $dependsOn, $visit, [], $cycles);
+        }
+        $cycles = array_values(array_unique($cycles));
+        sort($cycles, SORT_NATURAL);
+        return $cycles;
+    }
+
+    /**
+     * @param array<string, array<int, string>> $dependsOn
+     * @param array<string, int> $visit
+     * @param array<int, string> $stack
+     * @param array<int, string> $cycles
+     */
+    private static function dfsCycle(string $node, array &$dependsOn, array &$visit, array $stack, array &$cycles): void
+    {
+        $state = $visit[$node] ?? 0;
+        if ($state === 2) {
+            return;
+        }
+        if ($state === 1) {
+            $pos = array_search($node, $stack, true);
+            $slice = is_int($pos) ? array_slice($stack, $pos) : [$node];
+            $slice[] = $node;
+            $cycles[] = implode(' -> ', $slice);
+            return;
+        }
+        $visit[$node] = 1;
+        $stack[] = $node;
+        foreach ((array) ($dependsOn[$node] ?? []) as $next) {
+            self::dfsCycle((string) $next, $dependsOn, $visit, $stack, $cycles);
+        }
+        $visit[$node] = 2;
+    }
+
+    /**
      * @param array<string, mixed> $maps
      * @return array{
      *   broken_templates: array<int, string>,
@@ -92,10 +135,8 @@ final class AuditMapGraph
     private static function resolveTargetPath(string $root, string $caller, array $spec): string
     {
         $base = $spec['base'];
-        if ($base === 'J0_DIR') {
-            $baseDir = 'j0';
-        } elseif ($base === 'AI0_DIR') {
-            $baseDir = 'ai0';
+        if ($base === 'J0_DIR' || $base === 'AI0_DIR') {
+            $baseDir = self::resolveConstBase($root, $caller, $base);
         } else {
             $baseDir = dirname($caller);
             for ($i = 0; $i < $spec['levels']; $i++) {
@@ -106,6 +147,25 @@ final class AuditMapGraph
         $combined = $prefix . ltrim($spec['rel'], '/');
         $norm = self::normalizeRel($combined);
         return str_starts_with($norm, '../') ? '' : $norm;
+    }
+
+    private static function resolveConstBase(string $root, string $caller, string $base): string
+    {
+        $pkg = $base === 'J0_DIR' ? 'j0' : 'ai0';
+        $marker = $base === 'J0_DIR' ? 'core/j0-use.php' : 'core/ai0-boot.php';
+        if (str_starts_with($caller, "{$pkg}/self/")) {
+            return "{$pkg}/self";
+        }
+        if (str_starts_with($caller, 'self/') && is_file("{$root}/self/{$marker}")) {
+            return 'self';
+        }
+        foreach ([$pkg, "{$pkg}/self", '', 'self'] as $cand) {
+            $rel = $cand === '' ? $marker : "{$cand}/{$marker}";
+            if (is_file("{$root}/{$rel}")) {
+                return $cand;
+            }
+        }
+        return is_dir("{$root}/{$pkg}/self") ? "{$pkg}/self" : $pkg;
     }
 
     private static function normalizeRel(string $path): string

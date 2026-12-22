@@ -69,7 +69,10 @@ final class J0VfsJsonFileStore
         if (strlen($bytes) > $this->maxBytes) {
             throw new J0VfsRemoteException('EUNSUPPORTED', 'Payload exceeds maxBytes.', $path);
         }
-        json_decode($bytes, false, 512, JSON_THROW_ON_ERROR);
+        json_decode($bytes);
+        if (json_last_error() !== JSON_ERROR_NONE) {
+            throw new J0VfsRemoteException('EINVAL', 'Invalid JSON payload.', $path);
+        }
         $raw = $this->currentBytes();
         $curRev = $raw !== null ? sha1($raw) : null;
         J0VfsRemotePath::assertIfRev($curRev, $opts, $path, fn(): array => $this->makeStat((string) $raw));

@@ -141,7 +141,7 @@ if (!function_exists('j0_route_cache_read')) {
         $routes = [];
         if (is_file($routeFile)) {
             $loaded = @include $routeFile;
-            if (is_array($loaded) && (($loaded['__j0_origin__'] ?? '') === '' || ($loaded['__j0_origin__'] ?? '') === $routeDir)) {
+            if (is_array($loaded) && ($loaded['__j0_origin__'] ?? null) === $routeDir) {
                 $routes = $loaded;
             }
         }

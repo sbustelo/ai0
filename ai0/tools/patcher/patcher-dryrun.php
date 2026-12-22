@@ -7,11 +7,13 @@ if (!defined('J0_EXEC')) {
 }
 
 require_once __DIR__ . '/patcher-katex-guard.php';
-require_once __DIR__ . '/patcher-fs-util.php';
-require_once __DIR__ . '/patcher-hunk.php';
+require_once __DIR__ . '/patcher-preflight.php';
 require_once __DIR__ . '/patcher-inspect.php';
-require_once __DIR__ . '/patcher-staged-sim.php';
+require_once __DIR__ . '/patcher-search.php';
+require_once __DIR__ . '/patcher-phonehome.php';
+require_once __DIR__ . '/patcher-test-runner.php';
 require_once dirname(__DIR__) . '/audit/audit-runner.php';
+require_once dirname(__DIR__) . '/audit/audit-fn-diff.php';
 
 final class PatcherDryRun
 {
@@ -28,17 +30,9 @@ final class PatcherDryRun
         array $operations
     ): array {
         $st = [
-            'root'     => $projectRoot,
-            'staging'  => $stagingDir,
-            'temp'     => $tempDir,
-            'phpCli'   => $phpCli,
-            'planned'  => [],
-            'warnings' => [],
-            'errors'   => [],
-            'dumps'    => [],
-            'trees'    => [],
-            'buffers'  => [],
-            'moves'    => [],
+            'root' => $projectRoot, 'staging' => $stagingDir, 'temp' => $tempDir, 'timestamp' => $timestamp,
+            'phpCli' => $phpCli, 'ops' => $operations, 'planned' => [], 'warnings' => [], 'errors' => [],
+            'dumps' => [], 'trees' => [], 'buffers' => [], 'renames' => [], 'staged' => [],
         ];
         foreach ($operations as $op) {
             $opWarn = PatcherKatexGuard::scanOperation($op);
@@ -64,52 +58,24 @@ final class PatcherDryRun
     private static function simulateOp(array $op, array &$st): void
     {
         $type = (string) ($op['type'] ?? '');
-        $relPath = (string) ($op['path'] ?? '');
-        if ($type === 'RESOLVE' || $type === 'RETRY_HUNK') {
-            $sim = PatcherStagedSim::simulate((string) $st['root'], (string) $st['staging'], $op);
-            $st['planned'] = array_merge($st['planned'], $sim['applied']);
-            $st['errors'] = array_merge($st['errors'], $sim['errors']);
+        if (PatcherPreflight::isWriteOp($type)) {
+            PatcherPreflight::stepWrite($op, $st);
             return;
         }
-        if ($type === 'MOVE') {
-            self::simulateMove($relPath, (string) ($op['dest'] ?? ''), $st);
+        if ($type === 'PHONEHOME') {
+            PatcherPhonehome::applyDryRun($op, $st);
             return;
         }
-        if (in_array($type, ['AUDIT', 'DUMP', 'TREE', 'DISABLE', 'DISCARD'], true)) {
-            self::simulateAuxOp($type, $relPath, $st);
-            return;
-        }
-        if ($type === 'CREATE' || $type === 'PATCH') {
-            self::simulateWrite($type, $relPath, $op, $st);
+        if (in_array($type, ['AUDIT', 'TEST', 'DUMP', 'TREE', 'GREP', 'MAP', 'FNBASE', 'FNDIFF'], true)) {
+            self::simulateAuxOp($type, (string) ($op['path'] ?? ''), $op, $st);
         }
     }
 
-    /** @param array<string, mixed> $st */
-    private static function simulateMove(string $relPath, string $dstRel, array &$st): void
-    {
-        $srcFull = PatcherFsUtil::resolveSafePath((string) $st['root'], $relPath);
-        $dstFull = PatcherFsUtil::resolveSafePath((string) $st['root'], $dstRel);
-        if ($srcFull === null || $dstFull === null) {
-            $st['errors'][] = ['path' => $relPath, 'reason' => 'Invalid or blocked path in MOVE.'];
-            return;
-        }
-        if (!file_exists($srcFull) && !isset($st['buffers'][$srcFull])) {
-            $st['errors'][] = ['path' => $relPath, 'reason' => 'Source path does not exist for MOVE.'];
-            return;
-        }
-        if (file_exists($dstFull) && !isset($st['moves'][$dstFull])) {
-            $st['errors'][] = ['path' => $relPath, 'reason' => "Destination already exists: {$dstRel}"];
-            return;
-        }
-        $st['moves'][$dstFull] = $srcFull;
-        if (isset($st['buffers'][$srcFull])) {
-            $st['buffers'][$dstFull] = $st['buffers'][$srcFull];
-        }
-        $st['planned'][] = "DRY-RUN MOVE: {$relPath} -> {$dstRel}";
-    }
-
-    /** @param array<string, mixed> $st */
-    private static function simulateAuxOp(string $type, string $relPath, array &$st): void
+    /**
+     * @param array<string, mixed> $op
+     * @param array<string, mixed> $st
+     */
+    private static function simulateAuxOp(string $type, string $relPath, array $op, array &$st): void
     {
         $root = (string) $st['root'];
         if ($type === 'AUDIT') {
@@ -122,66 +88,19 @@ final class PatcherDryRun
             }
             return;
         }
-        if ($type === 'DUMP' || $type === 'TREE') {
-            $res = PatcherInspect::collect($root, $type, $relPath, $st['dumps'], $st['trees']);
-            if ($res['ok']) {
-                $st['planned'][] = $res['message'];
-            } else {
-                $st['errors'][] = ['path' => $relPath, 'reason' => $res['message']];
-            }
-            return;
-        }
-        $full = PatcherFsUtil::resolveSafePath($root, $relPath);
-        if ($full === null) {
-            $st['errors'][] = ['path' => $relPath, 'reason' => "Invalid or blocked path for {$type}."];
-        } elseif (!file_exists($full) && !isset($st['buffers'][$full])) {
-            $st['errors'][] = ['path' => $relPath, 'reason' => "Target does not exist for {$type}."];
+        $optional = !empty($op['flags']['optional']);
+        $res = match ($type) {
+            'TEST'   => PatcherTestRunner::simulate($root, $relPath, $op, $st['trees']),
+            'GREP'   => PatcherSearch::grep($root, $relPath, $st['trees']),
+            'MAP'    => PatcherSearch::map((string) $st['temp'], $relPath, $st['trees']),
+            'FNBASE' => AuditFnDiff::captureBase($root, $relPath, $st['trees']),
+            'FNDIFF' => AuditFnDiff::compare($root, $relPath, $st['trees']),
+            default  => PatcherInspect::collect($root, $type, $relPath, $st['dumps'], $st['trees'], $optional),
+        };
+        if ($res['ok']) {
+            $st['planned'][] = $res['message'];
         } else {
-            $st['planned'][] = "DRY-RUN {$type}: {$relPath}";
+            $st['errors'][] = ['path' => $relPath, 'reason' => $res['message']];
         }
-    }
-
-    /**
-     * @param array<string, mixed> $op
-     * @param array<string, mixed> $st
-     */
-    private static function simulateWrite(string $type, string $relPath, array $op, array &$st): void
-    {
-        $full = PatcherFsUtil::resolveSafePath((string) $st['root'], $relPath);
-        if ($full === null) {
-            $st['errors'][] = ['path' => $relPath, 'reason' => 'Invalid or blocked path.'];
-            return;
-        }
-        $sourcePath = (string) ($st['moves'][$full] ?? $full);
-        $hasVirtual = array_key_exists($full, $st['buffers']);
-        $existed = $hasVirtual || is_file($sourcePath);
-
-        if ($type === 'CREATE') {
-            $buffer = str_replace(["\r\n", "\r"], "\n", (string) ($op['content'] ?? ''));
-        } else {
-            if (!$existed) {
-                $st['errors'][] = ['path' => $relPath, 'reason' => 'Target file does not exist for PATCH.'];
-                return;
-            }
-            $base = $hasVirtual ? (string) $st['buffers'][$full] : str_replace(["\r\n", "\r"], "\n", (string) file_get_contents($sourcePath));
-            $patchRes = PatcherHunk::applyAll($base, (array) $op['hunks']);
-            if (!$patchRes['ok']) {
-                $st['errors'][] = ['path' => $relPath, 'reason' => $patchRes['message']];
-                return;
-            }
-            $buffer = $patchRes['content'];
-        }
-
-        $phpCli = $st['phpCli'];
-        if (is_string($phpCli) && str_ends_with(strtolower($full), '.php')) {
-            $lintErr = PatcherFsUtil::lintPhpContent($phpCli, $buffer);
-            if ($lintErr !== null) {
-                $st['errors'][] = ['path' => $relPath, 'reason' => $lintErr];
-                return;
-            }
-        }
-        $st['buffers'][$full] = $buffer;
-        $tag = $existed ? 'DRY-RUN UPDATE' : 'DRY-RUN CREATE';
-        $st['planned'][] = "{$tag}: {$relPath} (" . strlen($buffer) . ' bytes)';
     }
 }

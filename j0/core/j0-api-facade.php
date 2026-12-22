@@ -64,8 +64,8 @@ final class J0ApiFacade
     /**
      * @param array{deep?: bool, cache?: bool} $options
      */
-    public function path(string $id, string $legacyFilename = '', array $options = []): string
+    public function path(string $id, array $options = []): string
     {
-        return j0_path($id, $legacyFilename, $options);
+        return j0_path($id, $options);
     }
 }

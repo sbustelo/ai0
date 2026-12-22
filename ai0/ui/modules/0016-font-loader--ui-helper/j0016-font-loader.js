@@ -3,11 +3,10 @@
     'use strict';
 
     const root = typeof globalThis !== 'undefined' ? globalThis : {};
-    if (typeof document === 'undefined' || !root.ai0 || !root.ai0._fontsCatalog) {
+    const catMod = (root.j0 && typeof root.j0.ns === 'function') ? root.j0.ns('ai0.fontsCatalog') : null;
+    if (typeof document === 'undefined' || !catMod || !catMod.GENERICS) {
         return;
     }
-
-    const catMod = root.ai0._fontsCatalog;
     const loadedUrls = new Set();
 
     function isInstalled(family) {
@@ -138,6 +137,7 @@
         return { ok: false, name: '', family: '', source: 'none', url: null };
     }
 
+    root.ai0 = root.ai0 || {};
     root.ai0.fonts = {
         CATALOG: catMod.CATALOG,
         load: load,

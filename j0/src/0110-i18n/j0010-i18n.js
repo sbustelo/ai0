@@ -36,6 +36,7 @@
     }
 
     function interpolate(text, vars) {
+        // @j0:pure
         const str = String(text ?? '');
         if (!vars || typeof vars !== 'object' || str.indexOf('{') === -1) {
             return str;
@@ -142,6 +143,9 @@
     j0.M = M;
     j0.getUserLang = getUserLang;
 
+    if (j0.bus && j0.bus.schema) {
+        j0.bus.schema['j0:i18n:loaded'] = { lang: 'string' };
+    }
     if (typeof j0.register === 'function') {
         j0.register('i18n', api);
     }

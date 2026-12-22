@@ -13,8 +13,8 @@
     }
 
     function readClipboard() {
-        if (!root.j0 || !root.j0.vfs || typeof root.j0.vfs.get !== 'function') { return null; }
-        var raw = root.j0.vfs.get(CLIP_KEY, null);
+        if (!root.j0 || !root.j0.vfs || typeof root.j0.vfs.kv !== 'function') { return null; }
+        var raw = root.j0.vfs.kv().get(CLIP_KEY, null);
         if (!raw) { return null; }
         try {
             var p = JSON.parse(raw);
@@ -23,9 +23,10 @@
     }
 
     function writeClipboard(clip) {
-        if (!root.j0 || !root.j0.vfs) { return; }
-        if (!clip) { root.j0.vfs.remove(CLIP_KEY); }
-        else { root.j0.vfs.set(CLIP_KEY, JSON.stringify(clip)); }
+        if (!root.j0 || !root.j0.vfs || typeof root.j0.vfs.kv !== 'function') { return; }
+        var kv = root.j0.vfs.kv();
+        if (!clip) { kv.remove(CLIP_KEY); }
+        else { kv.set(CLIP_KEY, JSON.stringify(clip)); }
     }
 
     function clearDynamicSubmenus() {
@@ -135,11 +136,9 @@
         });
     }
 
-    root.ai0 = root.ai0 || {};
-    root.ai0._diskMenuRender = {
-        readClipboard: readClipboard,
-        writeClipboard: writeClipboard,
-        clearDynamicSubmenus: clearDynamicSubmenus,
-        renderDynamicActions: renderDynamicActions
-    };
+    var ns = (root.j0 && typeof root.j0.ns === 'function') ? root.j0.ns('ai0.diskMenuRender') : {};
+    ns.readClipboard = readClipboard;
+    ns.writeClipboard = writeClipboard;
+    ns.clearDynamicSubmenus = clearDynamicSubmenus;
+    ns.renderDynamicActions = renderDynamicActions;
 })();

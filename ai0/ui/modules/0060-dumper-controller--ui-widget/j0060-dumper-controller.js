@@ -3,7 +3,8 @@
     'use strict';
 
     const root = typeof globalThis !== 'undefined' ? globalThis : {};
-    if (typeof document === 'undefined' || !root.ai0 || !root.ai0._dumperPrefs) {
+    const prefs = (root.j0 && typeof root.j0.ns === 'function') ? root.j0.ns('ai0.dumperPrefs') : null;
+    if (typeof document === 'undefined' || !prefs || typeof prefs.savePrefs !== 'function') {
         return;
     }
 
@@ -11,8 +12,6 @@
     if (!dumperForm) {
         return;
     }
-
-    const prefs = root.ai0._dumperPrefs;
 
     function drillIntoDir(event, shallowDir, row) {
         const node = shallowDir || row.closest('[data-j0-tree-node]');
@@ -53,14 +52,14 @@
     }
 
     function handleTabClick(tabBtn) {
-        if (!root.j0 || !root.j0.vfs || typeof root.j0.vfs.set !== 'function') {
+        if (!root.j0 || !root.j0.vfs || typeof root.j0.vfs.kv !== 'function') {
             return;
         }
         const nextTab = tabBtn.getAttribute('data-j0-target');
         if (!nextTab) {
             return;
         }
-        root.j0.vfs.set('ai0_explorer_active_tab', nextTab);
+        root.j0.vfs.kv().set('ai0_explorer_active_tab', nextTab);
         const url = new URL(root.location.href);
         if (url.searchParams.has('tab')) {
             url.searchParams.delete('tab');

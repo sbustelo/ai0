@@ -2,6 +2,24 @@
 // PATH: j0/core/j0-closest.php
 declare(strict_types=1);
 
+if (!defined('J0_EXEC')) {
+    exit('Direct access forbidden.');
+}
+
+if (!function_exists('j0_closest_match_in_dir')) {
+    /** @param array<int, string> $targets */
+    function j0_closest_match_in_dir(string $cursor, array $targets, string $bs): ?string
+    {
+        foreach ($targets as $relTarget) {
+            $cleanTarget = ltrim(str_replace($bs, '/', (string) $relTarget), '/');
+            if ($cleanTarget !== '' && file_exists($cursor . '/' . $cleanTarget)) {
+                return $cleanTarget;
+            }
+        }
+        return null;
+    }
+}
+
 if (!function_exists('j0_closest')) {
     /**
      * Traverses upward from $startDir until any relative path in $targets exists.
@@ -18,24 +36,17 @@ if (!function_exists('j0_closest')) {
         $downSegments = [];
 
         for ($level = 0; $level <= $maxLevels; $level++) {
-            foreach ($targets as $relTarget) {
-                $cleanTarget = ltrim(str_replace($bs, '/', $relTarget), '/');
-                $candidate = $cursor . '/' . $cleanTarget;
-                if (file_exists($candidate)) {
-                    $upRel = $level === 0 ? '' : str_repeat('../', $level);
-                    $downRel = $downSegments === [] ? '' : implode('/', array_reverse($downSegments));
-                    $baseDir = explode('/', $cleanTarget)[0];
-
-                    return [
-                        'root'       => $cursor,
-                        'match'      => $cleanTarget,
-                        'base_dir'   => $baseDir,
-                        'target_abs' => $candidate,
-                        'origin_abs' => $origin,
-                        'up_rel'     => $upRel,
-                        'down_rel'   => $downRel,
-                    ];
-                }
+            $hit = j0_closest_match_in_dir($cursor, $targets, $bs);
+            if ($hit !== null) {
+                return [
+                    'root'       => $cursor,
+                    'match'      => $hit,
+                    'base_dir'   => explode('/', $hit)[0],
+                    'target_abs' => $cursor . '/' . $hit,
+                    'origin_abs' => $origin,
+                    'up_rel'     => $level === 0 ? '' : str_repeat('../', $level),
+                    'down_rel'   => $downSegments === [] ? '' : implode('/', array_reverse($downSegments)),
+                ];
             }
 
             $parent = dirname($cursor);

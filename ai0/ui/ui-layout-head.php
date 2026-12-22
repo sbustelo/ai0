@@ -156,7 +156,7 @@ function ai0_render_head(string $title, array $ctx, string $activeTool = '', boo
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20,400,0,0&family=Playpen+Sans:wght@400;500&display=swap">
     <title><?= ai0_ui_h($title) ?></title>
     <?= $cssTags . "\n" ?>
-    <?= function_exists('j0_render_client_templates') ? (j0_render_client_templates(ai0_ui_modules_dir()) . "\n") : '' ?>
+    <?= function_exists('j0_render_client_templates') ? (j0_render_client_templates(array_reverse(ai0_ui_module_dirs('html'))) . "\n") : '' ?>
 </head>
 <body>
 <main class="j0ui-shell">

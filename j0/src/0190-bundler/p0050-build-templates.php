@@ -2,6 +2,10 @@
 // PATH: j0/src/0190-bundler/p0050-build-templates.php
 declare(strict_types=1);
 
+if (!defined('J0_EXEC')) {
+    exit('Direct access forbidden.');
+}
+
 require_once dirname(__DIR__, 2) . '/core/j0-scan.php';
 require_once dirname(__DIR__) . '/0140-templates/p0010-templates.php';
 require_once dirname(__DIR__) . '/0180-fs-io/p0020-save.php';

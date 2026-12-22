@@ -3,12 +3,11 @@
     'use strict';
 
     const root = typeof globalThis !== 'undefined' ? globalThis : {};
-    if (typeof document === 'undefined' || !root.ai0 || !root.ai0._typoStore || !root.ai0._typoMenu) {
+    const store = (root.j0 && typeof root.j0.ns === 'function') ? root.j0.ns('ai0.typoStore') : null;
+    const menuMod = (root.j0 && typeof root.j0.ns === 'function') ? root.j0.ns('ai0.typoMenu') : null;
+    if (typeof document === 'undefined' || !store || !menuMod || typeof store.applyAllFromLocal !== 'function' || typeof menuMod.pickFont !== 'function') {
         return;
     }
-
-    const store = root.ai0._typoStore;
-    const menuMod = root.ai0._typoMenu;
     const KEYS = store.KEYS;
 
     function handleComboClick(combo, target) {

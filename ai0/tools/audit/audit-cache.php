@@ -74,6 +74,14 @@ final class AuditCache
     /**
      * @param array<string, mixed> $result
      */
+    /** @return array<string, mixed>|null */
+    public function getPrevious(string $relPath): ?array
+    {
+        return (isset($this->entries[$relPath]) && is_array($this->entries[$relPath]))
+            ? $this->entries[$relPath]
+            : null;
+    }
+
     public function put(string $relPath, int $mtime, array $result): void
     {
         $this->entries[$relPath] = [

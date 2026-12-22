@@ -3,11 +3,8 @@
     'use strict';
 
     var root = typeof globalThis !== 'undefined' ? globalThis : {};
-    if (!root.ai0 || !root.ai0._diskMenuRender) {
-        return;
-    }
-
-    var mRender = root.ai0._diskMenuRender;
+    var mRender = (root.j0 && typeof root.j0.ns === 'function') ? root.j0.ns('ai0.diskMenuRender') : null;
+    if (!mRender || typeof mRender.readClipboard !== 'function') { return; }
 
     function resolveBrowseRoot() {
         var sel = document.querySelector('[data-j0-root-select]');
@@ -39,6 +36,76 @@
         }
     }
 
+    function postSubmenuAction(dynamicApiUrl, body, colorCtx) {
+        fetch(dynamicApiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'same-origin',
+            body: body
+        })
+            .then(function (r) {
+                return r.json();
+            })
+            .then(function (res) {
+                if (res && !res.ok) {
+                    if (colorCtx.isColor) {
+                        syncColorHost(colorCtx.host, colorCtx.relPath, colorCtx.prevColor);
+                    }
+                    if (res.message) {
+                        root.alert(res.message);
+                    }
+                    return;
+                }
+                if (colorCtx.isColor && root.j0 && root.j0.bus) {
+                    root.j0.bus.emit('ai0:node:color-changed', { rel: colorCtx.relPath, color: colorCtx.paramVal });
+                }
+                if (res && res.ok && res.reload) {
+                    root.location.reload();
+                }
+            })
+            .catch(function (err) {
+                if (colorCtx.isColor) {
+                    syncColorHost(colorCtx.host, colorCtx.relPath, colorCtx.prevColor);
+                }
+                root.alert('Action error: ' + String(err));
+            });
+    }
+
+    function postSubmenuAction(dynamicApiUrl, body, colorCtx) {
+        fetch(dynamicApiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'same-origin',
+            body: body
+        })
+            .then(function (r) {
+                return r.json();
+            })
+            .then(function (res) {
+                if (res && !res.ok) {
+                    if (colorCtx.isColor) {
+                        syncColorHost(colorCtx.host, colorCtx.relPath, colorCtx.prevColor);
+                    }
+                    if (res.message) {
+                        root.alert(res.message);
+                    }
+                    return;
+                }
+                if (colorCtx.isColor && root.j0 && root.j0.bus) {
+                    root.j0.bus.emit('ai0:node:color-changed', { rel: colorCtx.relPath, color: colorCtx.paramVal });
+                }
+                if (res && res.ok && res.reload) {
+                    root.location.reload();
+                }
+            })
+            .catch(function (err) {
+                if (colorCtx.isColor) {
+                    syncColorHost(colorCtx.host, colorCtx.relPath, colorCtx.prevColor);
+                }
+                root.alert('Action error: ' + String(err));
+            });
+    }
+
     function handleSubmenuClick(ev, getActiveItem, dynamicApiUrl, hideMenu) {
         var chosenBtn = ev.target.closest('[data-j0-dyn-action]');
         var activeItem = getActiveItem();
@@ -66,38 +133,13 @@
             action_id: actionId,
             params: reqParams
         });
-        fetch(dynamicApiUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            credentials: 'same-origin',
-            body: body
-        })
-            .then(function (r) {
-                return r.json();
-            })
-            .then(function (res) {
-                if (res && !res.ok) {
-                    if (paramKey === 'color') {
-                        syncColorHost(colorHost, relPath, prevColor);
-                    }
-                    if (res.message) {
-                        root.alert(res.message);
-                    }
-                    return;
-                }
-                if (paramKey === 'color' && root.j0 && root.j0.bus) {
-                    root.j0.bus.emit('ai0:node:color-changed', { rel: relPath, color: paramVal });
-                }
-                if (res && res.ok && res.reload) {
-                    root.location.reload();
-                }
-            })
-            .catch(function (err) {
-                if (paramKey === 'color') {
-                    syncColorHost(colorHost, relPath, prevColor);
-                }
-                root.alert('Action error: ' + String(err));
-            });
+        postSubmenuAction(dynamicApiUrl, body, {
+            isColor: paramKey === 'color',
+            host: colorHost,
+            relPath: relPath,
+            prevColor: prevColor,
+            paramVal: paramVal
+        });
     }
 
     function promptForActionName(actionId, promptMsg, curName, params) {
@@ -177,9 +219,8 @@
         }
     }
 
-    root.ai0._diskMenuExec = {
-        resolveBrowseRoot: resolveBrowseRoot,
-        handleSubmenuClick: handleSubmenuClick,
-        runDynamicAction: runDynamicAction
-    };
+    var ns = (root.j0 && typeof root.j0.ns === 'function') ? root.j0.ns('ai0.diskMenuExec') : {};
+    ns.resolveBrowseRoot = resolveBrowseRoot;
+    ns.handleSubmenuClick = handleSubmenuClick;
+    ns.runDynamicAction = runDynamicAction;
 })();

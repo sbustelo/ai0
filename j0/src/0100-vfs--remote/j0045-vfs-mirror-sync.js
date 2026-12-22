@@ -106,11 +106,7 @@
         return applied;
     }
 
-    async function handlePushError(env, item, err, pushed) {
-        if (err && err.code === 'ECONFLICT') {
-            await resolveConflict(env, item, err);
-            return null;
-        }
+    function handleTransportError(env, err, pushed, path) {
         if (err && err.code === 'EPERM' && (err.status === 401 || err.reason === 'auth-required')) {
             env.suspended = true;
             env.hooks.authRequired();
@@ -119,16 +115,31 @@
         if (err && err.code === 'EOFFLINE') {
             return { pushed, pulled: 0, offline: true };
         }
-        env.setState(item.entry.path, 'error');
+        if (path) {
+            env.setState(path, 'error');
+        }
         env.hooks.syncError((err && err.code) || 'EIO', String((err && err.message) || err));
         throw err;
     }
 
+    async function handlePushError(env, item, err, pushed) {
+        if (err && err.code === 'ECONFLICT') {
+            await resolveConflict(env, item, err);
+            return null;
+        }
+        return handleTransportError(env, err, pushed, item.entry.path);
+    }
+
     async function drainOnce(env) {
+        // @j0:flow
         if (env.suspended) {
             return { pushed: 0, pulled: 0, suspended: true };
         }
-        await runSeed(env);
+        try {
+            await runSeed(env);
+        } catch (err) {
+            return handleTransportError(env, err, 0, null);
+        }
         const items = await J.listOutbox(env.near);
         env.hooks.syncing(items.length);
         let pushed = 0;
@@ -144,9 +155,13 @@
                 pushed += 1;
             }
         }
-        const pulled = await pull(env);
-        env.hooks.synced(pushed + pulled);
-        return { pushed, pulled };
+        try {
+            const pulled = await pull(env);
+            env.hooks.synced(pushed + pulled);
+            return { pushed, pulled };
+        } catch (err) {
+            return handleTransportError(env, err, pushed, null);
+        }
     }
 
     async function withLeader(env, fn) {

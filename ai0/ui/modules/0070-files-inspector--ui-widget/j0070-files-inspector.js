@@ -3,12 +3,9 @@
     'use strict';
 
     var root = typeof globalThis !== 'undefined' ? globalThis : {};
-    if (!root.ai0 || !root.ai0._inspectorView || !root.ai0._inspectorActions) {
-        return;
-    }
-
-    var view = root.ai0._inspectorView;
-    var act = root.ai0._inspectorActions;
+    var view = (root.j0 && typeof root.j0.ns === 'function') ? root.j0.ns('ai0.inspectorView') : null;
+    var act = (root.j0 && typeof root.j0.ns === 'function') ? root.j0.ns('ai0.inspectorActions') : null;
+    if (!view || !act || typeof view.renderInspectorData !== 'function' || typeof act.initViewToggles !== 'function') { return; }
 
     function queryInspectorDom(hostEl) {
         var q = function (sel) { return hostEl.querySelector(sel); };
@@ -60,7 +57,11 @@
             var res = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: body });
             return res.json();
         };
-        var renderData = function (data) { st.currentData = data; view.renderInspectorData(dom, data); applyPermsLockUi(dom, true); };
+        var renderData = function (data) {
+            st.currentData = data;
+            view.renderInspectorData(dom, data);
+            applyPermsLockUi(dom, true);
+        };
         var loadItem = async function (relPath) {
             var seq = ++st.inspectSeq;
             st.currentRel = relPath || '';
@@ -170,10 +171,9 @@
     }
 
     function registerIconProvider() {
-        root.j0 = root.j0 || {};
-        root.j0.services = root.j0.services || {};
-        if (root.j0.services.iconProvider) { return; }
-        root.j0.services.iconProvider = {
+        if (!root.j0 || typeof root.j0.provide !== 'function') { return; }
+        if (typeof root.j0.optional === 'function' && root.j0.optional('iconProvider')) { return; }
+        var provider = {
             listCollections: async function (ctx) {
                 if (!ctx || !ctx.apiUrl) { return { collections: [], items: [] }; }
                 var res = await fetch(ctx.apiUrl, {
@@ -199,6 +199,7 @@
                 return (json && json.ok && json.item) ? json.item : null;
             }
         };
+        root.j0.provide('iconProvider', provider, { tier: 'core' });
     }
 
     function boot() {

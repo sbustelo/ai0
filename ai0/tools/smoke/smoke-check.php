@@ -26,6 +26,9 @@ $failures = [];
 smoke_assert(function_exists('j0_strip_order_prefix'), 'j0_strip_order_prefix loaded', $failures);
 smoke_assert(j0_strip_order_prefix('h0019z-item-row') === 'item-row', 'order prefix strips 0019z-', $failures);
 smoke_assert(j0_parse_entry_head('zz05-test')['order'] === 10005, 'order prefix parses zz05- as 10005', $failures);
+smoke_assert(function_exists('j0_has_disabled_tag') && j0_has_disabled_tag('self--disabled'), '--disabled tag detected on self--disabled', $failures);
+smoke_assert(j0_parse_entry('0010-self--disabled')['state'] === 'disabled', 'j0_parse_entry marks --disabled as disabled state', $failures);
+smoke_assert(function_exists('j0_self_chain') && count(j0_self_chain(J0_DIR)) >= 1, 'j0_self_chain resolves active j0 layer stack', $failures);
 
 $jsSources = ai0_ui_js_sources();
 $cssSources = ai0_ui_css_sources();

@@ -29,8 +29,6 @@
         list: via('ops', 'list'),
         kv: via('kv', 'view'),
         tee: via('tee', 'create'),
-        kv: via('kv', 'view'),
-        tee: via('tee', 'create'),
         backends: ns.backends,
         path: ns.path,
         hash: Object.freeze({ crc32: ns.hash.crc32, crc32Hex: ns.hash.crc32Hex, crc32Blob: ns.hash.crc32Blob }),

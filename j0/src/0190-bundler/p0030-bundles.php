@@ -2,6 +2,10 @@
 // PATH: j0/src/0190-bundler/p0030-bundles.php
 declare(strict_types=1);
 
+if (!defined('J0_EXEC')) {
+    exit('Direct access forbidden.');
+}
+
 require_once dirname(__DIR__, 2) . '/core/j0-scan.php';
 require_once dirname(__DIR__, 2) . '/core/j0-prefix.php';
 require_once dirname(__DIR__, 2) . '/core/j0-locate.php';
@@ -35,14 +39,18 @@ if (!function_exists('j0_bundle_record')) {
 
 if (!function_exists('j0_bundle_scan_dir_sources')) {
     /** @return array<int, string> */
-    function j0_bundle_scan_dir_sources(string $abs, string $extClean, string $sortMode): array
+    function j0_bundle_scan_dir_sources(string $abs, string $extClean, string $sortMode, bool $allowBleed = false): array
     {
         $sources = [];
         $minSuffix = '.min.' . $extClean;
         foreach (j0_scan_files($abs, [$extClean], ['_', '.'], [], $sortMode) as $srcFile) {
-            if (!str_ends_with(strtolower($srcFile), $minSuffix)) {
-                $sources[] = $srcFile;
+            if (str_ends_with(strtolower($srcFile), $minSuffix)) {
+                continue;
             }
+            if (!$allowBleed && j0_build_is_bleed_path($srcFile)) {
+                continue;
+            }
+            $sources[] = $srcFile;
         }
         return $sources;
     }
@@ -58,7 +66,8 @@ if (!function_exists('j0_bundle_from_entry')) {
         $abs = $rootClean . '/' . $entry;
         $isBrokenLink = is_link($abs) && !file_exists($abs);
         if ($isBrokenLink || is_dir($abs)) {
-            $sources = $isBrokenLink ? [] : j0_bundle_scan_dir_sources($abs, $extClean, $sortMode);
+            $allowBleed = j0_build_is_bleed_path($abs);
+            $sources = $isBrokenLink ? [] : j0_bundle_scan_dir_sources($abs, $extClean, $sortMode, $allowBleed);
             return j0_bundle_record($rootClean, $entry, $abs, $extClean, $sources, $isBrokenLink, !$isBrokenLink && $sources === []);
         }
         if (!is_file($abs)) {

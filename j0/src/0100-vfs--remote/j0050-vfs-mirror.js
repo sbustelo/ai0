@@ -35,14 +35,23 @@
     }
 
     function bindReconnect(env) {
+        // @j0:io
+        const onErr = (err) => {
+            if (err && err.code === 'EOFFLINE') {
+                return;
+            }
+            if (j0.logger && typeof j0.logger.warn === 'function') {
+                j0.logger.warn('[vfs.mirror] Reconnect flush failed.', err);
+            }
+        };
         const onOnline = () => {
             env.suspended = false;
-            ns.mirrorSync.flush(env).catch(noop);
+            ns.mirrorSync.flush(env).catch(onErr);
         };
         const onVis = () => {
             const doc = globalThis.document;
             if (!doc || doc.visibilityState === 'visible') {
-                ns.mirrorSync.flush(env).catch(noop);
+                ns.mirrorSync.flush(env).catch(onErr);
             }
         };
         const hasWin = typeof globalThis.addEventListener === 'function';

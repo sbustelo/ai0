@@ -6,11 +6,13 @@ if (!defined('J0_EXEC')) {
     exit('Direct access forbidden.');
 }
 
+require_once __DIR__ . '/patcher-cli.php';
+
 final class PatcherConsole
 {
     /**
-     * Converts bare human console commands (AUDIT, TREE, DUMP) into === CMD === lines
-     * ONLY when the input contains no === block markers and every non-empty line is a valid console command.
+     * Converts bare human console commands into `=== VERB ...` lines
+     * ONLY when the input contains no `===` markers and every non-empty line is a valid single-line command.
      */
     public static function normalize(string $input): string
     {
@@ -26,12 +28,11 @@ final class PatcherConsole
             if ($t === '') {
                 continue;
             }
-            if (preg_match('/^(AUDIT|TREE|DUMP|GREP|MAP)(?::|\s+)?(.*)\z/i', $t, $m) !== 1) {
+            $probe = PatcherCli::parseDirective('=== ' . $t);
+            if ($probe === null || $probe['error'] !== null || !in_array($probe['verb'], PatcherCli::SINGLE_VERBS, true)) {
                 return $input;
             }
-            $cmd = strtoupper($m[1]);
-            $arg = trim((string) ($m[2] ?? ''));
-            $out[] = $arg === '' ? "=== {$cmd} ===" : "=== {$cmd}: {$arg} ===";
+            $out[] = '=== ' . $t;
             $hasCmd = true;
         }
 
@@ -40,32 +41,27 @@ final class PatcherConsole
 
     public static function isAi0Pragma(string $line): bool
     {
-        return preg_match('/^===\s*AI0\s*===\z/i', $line) === 1;
+        $d = PatcherCli::parseDirective($line);
+        return $d !== null && $d['error'] === null && $d['verb'] === 'AI0';
     }
 
     public static function matchRootPragma(string $line): ?string
     {
-        if (preg_match('/^===\s*(?:AI0:\s*)?ROOT:\s*(.+?)\s*===\z/i', $line, $rm) === 1) {
-            $val = trim($rm[1]);
-            return $val !== '' ? $val : null;
+        $d = PatcherCli::parseDirective($line);
+        if ($d === null || $d['error'] !== null || $d['verb'] !== 'ROOT') {
+            return null;
         }
-        return null;
+        $val = count($d['args']) === 1 ? $d['args'][0] : trim($d['raw_rest'], " \t\"");
+        return $val !== '' ? $val : null;
     }
 
     public static function isOperationHeader(string $line): bool
     {
-        if (preg_match('/^===\s*MOVE:\s*(.+?)\s*->\s*(.+?)\s*===\z/', $line) === 1) {
-            return true;
+        $d = PatcherCli::parseDirective($line);
+        if ($d === null || $d['error'] !== null) {
+            return false;
         }
-        if (preg_match('/^===\s*RESOLVE:\s*([A-Za-z0-9._-]+)\s*===\z/', $line) === 1) {
-            return true;
-        }
-        if (preg_match('/^===\s*RETRY_HUNK:\s*([A-Za-z0-9._-]+)\s+(.+?)\s+#(\d+)\s*===\z/', $line) === 1) {
-            return true;
-        }
-        if (preg_match('/^===\s*(AUDIT|DUMP|TREE|MAP)\s*===\z/', $line) === 1) {
-            return true;
-        }
-        return preg_match('/^===\s*(PATCH|CREATE|DISABLE|DISCARD|DUMP|TREE|AUDIT|GREP|MAP):\s*(.+?)\s*===\z/', $line) === 1;
+        return in_array($d['verb'], PatcherCli::SINGLE_VERBS, true)
+            || in_array($d['verb'], PatcherCli::BLOCK_VERBS, true);
     }
 }

@@ -21,8 +21,14 @@ final class PatcherSearch
         if ($needle === '') {
             return ['ok' => false, 'message' => 'GREP: empty pattern.'];
         }
+        $includeHistory = false;
+        if (str_starts_with($needle, 'docs.local/9')) {
+            $includeHistory = true;
+            $parts = preg_split('/\s+/', $needle, 2) ?: [];
+            $needle = isset($parts[1]) && trim($parts[1]) !== '' ? trim($parts[1]) : $needle;
+        }
         $files = [];
-        self::collectTextFiles($projectRoot, $projectRoot, $files);
+        self::collectTextFiles($projectRoot, $projectRoot, $files, $includeHistory);
         $hits = [];
         $matchedFiles = 0;
 
@@ -83,7 +89,7 @@ final class PatcherSearch
     }
 
     /** @param array<int, string> $out */
-    private static function collectTextFiles(string $root, string $dirAbs, array &$out): void
+    private static function collectTextFiles(string $root, string $dirAbs, array &$out, bool $includeHistory = false): void
     {
         $entries = @scandir($dirAbs);
         if (!is_array($entries)) {
@@ -99,10 +105,14 @@ final class PatcherSearch
             if (is_link($full)) {
                 continue;
             }
+            $rel = substr(str_replace(chr(92), '/', $full), $baseLen);
             if (is_dir($full)) {
-                self::collectTextFiles($root, $full, $out);
+                if (!$includeHistory && str_starts_with($rel, 'docs.local/9')) {
+                    continue;
+                }
+                self::collectTextFiles($root, $full, $out, $includeHistory);
             } elseif (is_file($full) && in_array(strtolower((string) pathinfo($entry, PATHINFO_EXTENSION)), self::TEXT_EXTS, true)) {
-                $out[] = substr(str_replace(chr(92), '/', $full), $baseLen);
+                $out[] = $rel;
             }
         }
     }

@@ -50,6 +50,19 @@ function ai0_find_mount_upward(string $startDir, string $docRoot): ?array
     return null;
 }
 
+function ai0_mount_self_assets(string $ai0Logical): void
+{
+    if (!function_exists('j0_mount')) {
+        return;
+    }
+    $chain = function_exists('j0_self_chain') ? j0_self_chain($ai0Logical) : [$ai0Logical];
+    foreach ($chain as $layer) {
+        if (is_dir($layer . '/ai0src/assets')) {
+            j0_mount([$layer . '/ai0src/assets']);
+        }
+    }
+}
+
 /** @param array<string, mixed> $ctx */
 function ai0_bind_context_mounts(array &$ctx, string $rootClean, string $mountPath, string $ai0Dir): void
 {
@@ -64,9 +77,8 @@ function ai0_bind_context_mounts(array &$ctx, string $rootClean, string $mountPa
     }
     $ai0Logical = is_dir($mountPath) ? $mountPath : $ai0Dir;
     $ctx['ai0_logical_dir'] = $ai0Logical;
-    if (function_exists('j0_mount') && is_dir($ai0Logical . '/ai0src/assets')) {
-        j0_mount(['ai0src/assets'], $ai0Logical);
-    }
+    $GLOBALS['ai0_logical_dir'] = $ai0Logical;
+    ai0_mount_self_assets($ai0Logical);
     $mapped = function_exists('j0_path_to_web_url') ? j0_path_to_web_url($ai0Logical) : null;
     $ctx['ai0_web_root'] = (is_string($mapped) && $mapped !== '')
         ? (rtrim($mapped, '/') . '/')

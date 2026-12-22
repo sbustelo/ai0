@@ -23,22 +23,21 @@ final class AuditMapScanners
                 self::addEvent($maps['events'], $hit[2], $hit[1] === 'emit' ? 'emit' : 'on', $rel);
             }
         }
-        if (preg_match_all('/\bmountTemplate\s*\(\s*[\'"]([a-zA-Z0-9_.-]+)[\'"]/', $content, $tm) > 0) {
-            foreach (array_unique($tm[1]) as $tpl) {
-                self::addUnique($maps['template_mounts'], $tpl, $rel);
-            }
+        foreach (self::matchUnique('/\bmountTemplate\s*\(\s*[\'"]([a-zA-Z0-9_.-]+)[\'"]/', $content) as $tpl) {
+            self::addUnique($maps['template_mounts'], $tpl, $rel);
         }
-        if (preg_match_all('/\bdata-j0-([a-z0-9-]+)/', $content, $hm) > 0) {
-            foreach (array_unique($hm[1]) as $hk) {
-                self::addUnique($maps['hooks'], 'data-j0-' . $hk, $rel);
-            }
+        foreach (self::matchUnique('/\bdata-j0-([a-z0-9-]+)/', $content) as $hk) {
+            self::addUnique($maps['hooks'], 'data-j0-' . $hk, $rel);
+        }
+        foreach (self::matchUnique('/\[data-h\s*=\s*[\'"]?([a-zA-Z0-9_.:-]+)[\'"]?\]/', $content) as $dh) {
+            self::addUnique($maps['hooks'], 'data-h:' . $dh, $rel);
         }
     }
 
     /** @param array<string, mixed> $maps */
     private static function scanJsServices(string $rel, string $content, array &$maps): void
     {
-        if (preg_match_all('/\bj0\??\.register\s*\(\s*[\'"]([a-zA-Z0-9_.:-]+)[\'"]/', $content, $sm) > 0) {
+        if (preg_match_all('/\bj0\??\.(?:register|provide)\s*\(\s*[\'"]([a-zA-Z0-9_.:-]+)[\'"]/', $content, $sm) > 0) {
             foreach (array_unique($sm[1]) as $svc) {
                 self::addUnique($maps['services'], $svc, $rel);
             }
@@ -48,7 +47,7 @@ final class AuditMapScanners
                 self::addUnique($maps['services'], $svc, $rel);
             }
         }
-        if (preg_match_all('/\bj0\??\.(?:get|when)\s*\(\s*[\'"]([a-zA-Z0-9_.:-]+)[\'"]/', $content, $cm) > 0) {
+        if (preg_match_all('/\bj0\??\.(?:get|when|require|optional)\s*\(\s*[\'"]([a-zA-Z0-9_.:-]+)[\'"]/', $content, $cm) > 0) {
             foreach (array_unique($cm[1]) as $svc) {
                 self::addUnique($maps['service_consumers'], $svc, $rel);
             }
@@ -64,33 +63,42 @@ final class AuditMapScanners
     public static function scanMarkup(string $rel, string $content, bool $isPhp, array &$maps): void
     {
         if (!$isPhp && str_ends_with(strtolower($rel), '.html')) {
-            $base = basename($rel, '.html');
-            $stripped = function_exists('j0_strip_order_prefix')
-                ? j0_strip_order_prefix($base)
-                : (string) preg_replace('/^[a-z]?(?:\d+[a-z]?|zz\d{0,2})-/i', '', $base);
-            $tplId = strtolower(explode('--', $stripped, 2)[0]);
+            $tplId = self::htmlTemplateId($rel);
             if ($tplId !== '') {
                 self::addUnique($maps['templates'], $tplId, $rel);
             }
         }
-        if (preg_match_all('/\bdata-j0-template\s*=\s*[\'"]([a-zA-Z0-9_.-]+)[\'"]/', $content, $tm) > 0) {
-            foreach (array_unique($tm[1]) as $tpl) {
-                self::addUnique($maps['templates'], $tpl, $rel);
-            }
+        foreach (self::matchUnique('/\bdata-j0-template\s*=\s*[\'"]([a-zA-Z0-9_.-]+)[\'"]/', $content) as $tpl) {
+            self::addUnique($maps['templates'], $tpl, $rel);
         }
-        if (preg_match_all('/\bdata-j0-action\s*=\s*[\'"]([a-zA-Z0-9_.:-]+)[\'"]/', $content, $am) > 0) {
-            foreach (array_unique($am[1]) as $ev) {
-                self::addEvent($maps['events'], $ev, 'emit', $rel);
-            }
+        foreach (self::matchUnique('/\bdata-j0-action\s*=\s*[\'"]([a-zA-Z0-9_.:-]+)[\'"]/', $content) as $ev) {
+            self::addEvent($maps['events'], $ev, 'emit', $rel);
         }
-        if (preg_match_all('/\bdata-j0-([a-z0-9-]+)/', $content, $hm) > 0) {
-            foreach (array_unique($hm[1]) as $hk) {
-                self::addUnique($maps['hooks'], 'data-j0-' . $hk, $rel);
-            }
+        foreach (self::matchUnique('/\bdata-j0-([a-z0-9-]+)/', $content) as $hk) {
+            self::addUnique($maps['hooks'], 'data-j0-' . $hk, $rel);
+        }
+        foreach (self::matchUnique('/\bdata-h\s*=\s*[\'"]([a-zA-Z0-9_.:-]+)[\'"]/', $content) as $dh) {
+            self::addUnique($maps['hooks'], 'data-h:' . $dh, $rel);
         }
         if ($isPhp) {
             self::scanPhpDeps($rel, $content, $maps['php_deps'], $maps['raw_php_reqs']);
+            self::scanPhpSymbols($rel, $content, $maps['php_symbols']);
         }
+    }
+
+    private static function htmlTemplateId(string $rel): string
+    {
+        $base = basename($rel, '.html');
+        $stripped = function_exists('j0_strip_order_prefix')
+            ? j0_strip_order_prefix($base)
+            : (string) preg_replace('/^[a-z]?(?:\d+[a-z]?|zz\d{0,2})-/i', '', $base);
+        return strtolower(explode('--', $stripped, 2)[0]);
+    }
+
+    /** @return array<int, string> */
+    private static function matchUnique(string $re, string $content): array
+    {
+        return preg_match_all($re, $content, $m) > 0 ? array_values(array_unique($m[1])) : [];
     }
 
     /** @param array<string, array<int, string>> $tokens */
@@ -124,6 +132,24 @@ final class AuditMapScanners
             $up = $isConst ? 0 : (($hit[2] ?? '') !== '' ? (int) $hit[2] : 1);
             $rawReqs[$rel][] = ['base' => $base, 'levels' => $up, 'rel' => $hit[3]];
             self::addUnique($deps, 'req:' . basename($hit[3]), $rel);
+        }
+    }
+
+    /** @param array<string, array<int, string>> $symbols */
+    private static function scanPhpSymbols(string $rel, string $content, array &$symbols): void
+    {
+        if (str_starts_with($rel, 'j0/quickstart/') || str_contains($rel, '/quickstart/')) {
+            return;
+        }
+        $re = '/^ {0,4}function\s+([A-Za-z_]\w*)\s*\(|^(?:final\s+|abstract\s+)?class\s+([A-Za-z_]\w*)/m';
+        if (preg_match_all($re, $content, $fm, PREG_SET_ORDER) === 0) {
+            return;
+        }
+        foreach ($fm as $hit) {
+            $name = ($hit[1] ?? '') !== '' ? $hit[1] : ($hit[2] ?? '');
+            if ($name !== '') {
+                self::addUnique($symbols, $name, $rel);
+            }
         }
     }
 

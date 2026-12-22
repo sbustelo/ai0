@@ -20,7 +20,7 @@
     async function loadProviderItems(ctx) {
         let collections = [];
         let items = [];
-        const provider = root.j0 && root.j0.services && root.j0.services.iconProvider;
+        const provider = (root.j0 && typeof root.j0.optional === 'function') ? root.j0.optional('iconProvider') : null;
         if (provider && typeof provider.listCollections === 'function') {
             try {
                 const loaded = await provider.listCollections(ctx);
@@ -45,7 +45,7 @@
     }
 
     async function uploadIconFile(file, ctx) {
-        const provider = root.j0 && root.j0.services && root.j0.services.iconProvider;
+        const provider = (root.j0 && typeof root.j0.optional === 'function') ? root.j0.optional('iconProvider') : null;
         if (!file || !provider || typeof provider.uploadIcon !== 'function') {
             return null;
         }
@@ -57,7 +57,6 @@
         }
     }
 
-    root.ai0 = root.ai0 || {};
     function resolveSelectedSource(selectedValue, allItems, activeCtx) {
         if (!selectedValue) { return ''; }
         const found = allItems.find(function (it) { return it.value === selectedValue; });
@@ -79,11 +78,10 @@
         };
     }
 
-    root.ai0._iconPickerIo = {
-        loadProviderItems: loadProviderItems,
-        uploadIconFile: uploadIconFile,
-        mountModalElement: mountModalElement,
-        resolveSelectedSource: resolveSelectedSource,
-        buildSelectedPayload: buildSelectedPayload
-    };
+    const ns = (root.j0 && typeof root.j0.ns === 'function') ? root.j0.ns('ai0.iconPickerIo') : {};
+    ns.loadProviderItems = loadProviderItems;
+    ns.uploadIconFile = uploadIconFile;
+    ns.mountModalElement = mountModalElement;
+    ns.resolveSelectedSource = resolveSelectedSource;
+    ns.buildSelectedPayload = buildSelectedPayload;
 })();

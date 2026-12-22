@@ -117,6 +117,10 @@
         return;
     }
 
+    if (typeof j0.vfs.mount === 'function' && !j0.vfs.mounts().some((m) => m.name === 'prefs')) {
+        j0.vfs.mount('prefs', j0.vfs.backends.webStorage('local', { prefix: 'j0v:ex02:' }));
+    }
+
     let count = 0;
     statusEl.textContent = 'Ready: j0.bus + j0.vfs active';
 
@@ -128,7 +132,7 @@
     if (pingBtn) {
         pingBtn.addEventListener('click', () => {
             const nextVal = 'ok-' + (count + 1);
-            j0.vfs.set('example02_ping', nextVal);
+            j0.vfs.kv().set('example02_ping', nextVal);
             j0.bus.emit('example02:ping', { ping: nextVal });
         });
     }

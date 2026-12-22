@@ -76,7 +76,10 @@ final class PatcherFsOps
         $existed = is_file($fullPath);
         $backupPath = null;
         if ($existed) {
-            $bak = j0_backup_rotate($fullPath, "_\u{1F4E6}", $timestamp, false);
+            if (!function_exists('j0_backup_rotate')) {
+            require_once dirname(__DIR__, 2) . '/core/ai0-boot.php';
+        }
+        $bak = j0_backup_rotate($fullPath, "_\u{1F4E6}", $timestamp, false);
             if ($bak === false) {
                 return ['ok' => false, 'message' => 'Failed to create _📦 backup before modification.'];
             }

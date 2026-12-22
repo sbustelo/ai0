@@ -10,6 +10,7 @@
     const PANEL_SEL = '[role="menu"], [role="listbox"]';
     const ITEM_SEL = '[role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], [role="option"]';
     const TRIGGER_SEL = '[aria-haspopup="menu"], [aria-haspopup="listbox"], [data-j0-dropdown-trigger], [data-j0-float]';
+    const FREE_KEY_SEL = 'input, textarea, select, [contenteditable="true"], [data-j0-free-keys]';
     const TYPEAHEAD_MS = 500;
     const triggers = new WeakMap();
     const pendingFocus = new WeakMap();
@@ -18,6 +19,15 @@
 
     function closestPanel(node) {
         return node && node.closest ? node.closest(PANEL_SEL) : null;
+    }
+
+    function closestStrip(node, panel) {
+        const strip = node && node.closest ? node.closest('.j0-menu-strip') : null;
+        return strip && closestPanel(strip) === panel ? strip : null;
+    }
+
+    function isFreeKeyTarget(node) {
+        return Boolean(node && node.closest && node.closest(FREE_KEY_SEL));
     }
 
     function ownItems(panel) {
@@ -92,41 +102,83 @@
         return null;
     }
 
-    function nextItem(event, list) {
+    function stripStep(key, panel, list) {
+        const strip = closestStrip(document.activeElement, panel);
+        if (!strip || (key !== 'ArrowLeft' && key !== 'ArrowRight')) {
+            return null;
+        }
+        const items = list.filter(function (el) {
+            return closestStrip(el, panel) === strip;
+        });
+        const idx = items.indexOf(document.activeElement);
+        if (idx < 0 || items.length < 2) {
+            return null;
+        }
+        const delta = key === 'ArrowRight' ? 1 : -1;
+        return items[(idx + delta + items.length) % items.length];
+    }
+
+    function verticalStep(key, panel, list) {
+        const rows = [];
+        const seen = new Set();
+        list.forEach(function (el) {
+            const s = closestStrip(el, panel);
+            if (!s) {
+                rows.push({ strip: null, el: el });
+            } else if (!seen.has(s)) {
+                seen.add(s);
+                rows.push({ strip: s, el: el });
+            }
+        });
+        const active = document.activeElement;
+        const activeStrip = closestStrip(active, panel);
+        const idx = rows.findIndex(function (r) {
+            return activeStrip ? r.strip === activeStrip : r.el === active;
+        });
+        const last = rows.length - 1;
+        return key === 'ArrowDown' ? rows[idx < last ? idx + 1 : 0].el : rows[idx > 0 ? idx - 1 : last].el;
+    }
+
+    function nextItem(event, panel, list) {
         if (list.length === 0) {
             return null;
         }
-        const index = list.indexOf(document.activeElement);
-        const last = list.length - 1;
-        if (event.key === 'ArrowDown') {
-            return list[index < last ? index + 1 : 0];
+        const horiz = stripStep(event.key, panel, list);
+        if (horiz) {
+            return horiz;
         }
-        if (event.key === 'ArrowUp') {
-            return list[index > 0 ? index - 1 : last];
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            return verticalStep(event.key, panel, list);
         }
         if (event.key === 'Home') {
             return list[0];
         }
         if (event.key === 'End') {
-            return list[last];
+            return list[list.length - 1];
         }
         const isChar = event.key.length === 1 && event.key !== ' ' && !event.ctrlKey && !event.metaKey && !event.altKey;
         return isChar ? typeahead(event.key, list) : null;
     }
 
     function onPanelKey(event, panel) {
+        if (event.key === 'Escape' && !panel.hasAttribute('data-j0-submenu')) {
+            if (panel.getAttribute('data-j0-float-mode') !== 'pinned') {
+                event.preventDefault();
+                j0.ui.floatCloseAll();
+            }
+            return;
+        }
+        if (isFreeKeyTarget(event.target)) {
+            return;
+        }
         if (event.key === 'Tab') {
             j0.ui.floatCloseAll();
             return;
         }
-        if (event.key === 'Escape' && !panel.hasAttribute('data-j0-submenu')) {
-            event.preventDefault();
-            j0.ui.floatCloseAll();
-            return;
-        }
-        const next = nextItem(event, enabledItems(panel));
+        const next = nextItem(event, panel, enabledItems(panel));
         if (next) {
             event.preventDefault();
+            event.stopPropagation();
             focusItem(panel, next, true);
         }
     }

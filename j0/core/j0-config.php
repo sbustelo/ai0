@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 if (!defined('J0_EXEC')) {
-    define('J0_EXEC', true);
+    exit('Direct access forbidden.');
 }
 
 if (!function_exists('j0_is_local')) {

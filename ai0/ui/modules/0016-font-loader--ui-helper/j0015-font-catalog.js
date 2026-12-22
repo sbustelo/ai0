@@ -65,12 +65,12 @@
         return null;
     }
 
-    root.ai0 = root.ai0 || {};
-    root.ai0._fontsCatalog = {
+    const ns = root.j0 && typeof root.j0.ns === 'function' ? root.j0.ns('ai0.fontsCatalog') : {};
+    Object.assign(ns, {
         CATALOG: CATALOG,
         FALLBACK_SANS: FALLBACK_SANS,
         FALLBACK_MONO: FALLBACK_MONO,
         GENERICS: GENERICS,
         findInCatalog: findInCatalog
-    };
+    });
 })();

@@ -1,0 +1,180 @@
+{
+    "schema_version": 1,
+    "updated_at": "2026-12-15",
+    "floor": {
+        "chrome": "109",
+        "firefox": "115 ESR",
+        "safari": "15.4",
+        "php": "8.1"
+    },
+    "rules": [
+        {
+            "id": "compat-bleed",
+            "code": "css-at-layer",
+            "ext": ["css"],
+            "pattern": "@layer\\b",
+            "severity": "fix_needed",
+            "reason": "CSS @layer is disallowed on universal floor (catastrophic discard on legacy clients; use flat c0000..c0120 order)."
+        },
+        {
+            "id": "compat-bleed",
+            "code": "css-container-style",
+            "ext": ["css"],
+            "pattern": "@container\\b[^\\{]*\\bstyle\\s*\\(",
+            "severity": "fix_needed",
+            "reason": "CSS @container style() queries are unsupported on Chrome 109 / Firefox 115 ESR / Safari 15.4."
+        },
+        {
+            "id": "compat-bleed",
+            "code": "css-color-mix",
+            "ext": ["css"],
+            "pattern": "\\bcolor-mix\\s*\\(",
+            "severity": "fix_needed",
+            "reason": "CSS color-mix() requires Chrome 111+ / Safari 16.2+ (fails on Chrome 109 / Safari 15.4)."
+        },
+        {
+            "id": "compat-bleed",
+            "code": "css-light-dark",
+            "ext": ["css"],
+            "pattern": "\\blight-dark\\s*\\(",
+            "severity": "fix_needed",
+            "reason": "CSS light-dark() requires Chrome 123+ / Firefox 120+ / Safari 17.5+."
+        },
+        {
+            "id": "compat-bleed",
+            "code": "css-anchor-positioning",
+            "ext": ["css"],
+            "pattern": "(?:\\banchor-name\\s*:|\\bposition-anchor\\s*:|\\banchor\\s*\\()",
+            "severity": "fix_needed",
+            "reason": "CSS Anchor Positioning requires Chrome 125+ and lacks Firefox 115 ESR / Safari 15.4 support."
+        },
+        {
+            "id": "compat-bleed",
+            "code": "css-at-scope",
+            "ext": ["css"],
+            "pattern": "@scope\\b",
+            "severity": "fix_needed",
+            "reason": "CSS @scope requires Chrome 118+ / Safari 17.4+ and is unsupported on Firefox 115 ESR."
+        },
+        {
+            "id": "compat-bleed",
+            "code": "css-has-selector",
+            "ext": ["css"],
+            "pattern": ":has\\s*\\(",
+            "severity": "fix_needed",
+            "reason": "CSS :has() requires Firefox 121+ (unsupported on Firefox 115 ESR)."
+        },
+        {
+            "id": "compat-bleed",
+            "code": "css-nesting",
+            "ext": ["css"],
+            "pattern": "(?:^|\\s)&\\s*[:.\\[#a-zA-Z>~+]",
+            "severity": "fix_needed",
+            "reason": "Native CSS nesting requires Chrome 112+ / Firefox 117+ / Safari 16.5+."
+        },
+        {
+            "id": "compat-bleed",
+            "code": "css-starting-style",
+            "ext": ["css"],
+            "pattern": "@starting-style\\b",
+            "severity": "fix_needed",
+            "reason": "CSS @starting-style requires Chrome 117+ / Firefox 129+ / Safari 17.5+."
+        },
+        {
+            "id": "compat-bleed",
+            "code": "css-subgrid",
+            "ext": ["css"],
+            "pattern": "\\bsubgrid\\b",
+            "severity": "warning",
+            "reason": "CSS subgrid requires Chrome 117+ (unsupported on Chrome 109)."
+        },
+        {
+            "id": "compat-bleed",
+            "code": "js-es2023-array-copy",
+            "ext": ["js"],
+            "pattern": "\\.(?:toSorted|toReversed|toSpliced|with)\\s*\\(",
+            "severity": "fix_needed",
+            "reason": "ES2023 change-by-copy Array methods require Chrome 110+ / Safari 16+."
+        },
+        {
+            "id": "compat-bleed",
+            "code": "js-es2024-groupby",
+            "ext": ["js"],
+            "pattern": "\\b(?:Object|Map)\\.groupBy\\s*\\(",
+            "severity": "fix_needed",
+            "reason": "Object.groupBy / Map.groupBy require Chrome 117+ / Firefox 119+ / Safari 17.4+."
+        },
+        {
+            "id": "compat-bleed",
+            "code": "js-promise-with-resolvers",
+            "ext": ["js"],
+            "pattern": "\\bPromise\\.withResolvers\\s*\\(",
+            "severity": "fix_needed",
+            "reason": "Promise.withResolvers() requires Chrome 119+ / Firefox 121+ / Safari 17.4+."
+        },
+        {
+            "id": "compat-bleed",
+            "code": "js-es2025-set-methods",
+            "ext": ["js"],
+            "pattern": "\\.(?:intersection|union|difference|symmetricDifference|isSubsetOf|isSupersetOf|isDisjointFrom)\\s*\\(",
+            "severity": "fix_needed",
+            "reason": "ES2025 Set methods require Chrome 122+ / Firefox 127+ / Safari 17+."
+        },
+        {
+            "id": "compat-bleed",
+            "code": "js-popover-api",
+            "ext": ["js"],
+            "pattern": "\\.(?:showPopover|hidePopover|togglePopover)\\s*\\(",
+            "severity": "fix_needed",
+            "reason": "Popover JS API requires Chrome 114+ / Firefox 125+ / Safari 17+."
+        },
+        {
+            "id": "compat-bleed",
+            "code": "js-url-can-parse",
+            "ext": ["js"],
+            "pattern": "\\bURL\\.canParse\\s*\\(",
+            "severity": "fix_needed",
+            "reason": "URL.canParse() requires Chrome 120+ / Safari 17+."
+        },
+        {
+            "id": "compat-bleed",
+            "code": "html-popover-attr",
+            "ext": ["html", "php"],
+            "pattern": "\\bpopover(?:target)?(?:\\s*=|\\s|>|\\/)",
+            "severity": "fix_needed",
+            "reason": "HTML popover attribute requires Chrome 114+ / Firefox 125+ / Safari 17+."
+        },
+        {
+            "id": "compat-bleed",
+            "code": "php-readonly-class",
+            "ext": ["php"],
+            "pattern": "\\breadonly\\s+class\\b",
+            "severity": "fix_needed",
+            "reason": "PHP readonly classes require PHP 8.2+ (universal floor is PHP 8.1)."
+        },
+        {
+            "id": "compat-bleed",
+            "code": "php-83-json-validate",
+            "ext": ["php"],
+            "pattern": "\\bjson_validate\\s*\\(",
+            "severity": "fix_needed",
+            "reason": "json_validate() requires PHP 8.3+ (universal floor is PHP 8.1)."
+        },
+        {
+            "id": "compat-bleed",
+            "code": "php-83-override-attr",
+            "ext": ["php"],
+            "pattern": "#\\[\\\\?Override\\]",
+            "severity": "fix_needed",
+            "reason": "#[\\Override] requires PHP 8.3+ (universal floor is PHP 8.1)."
+        },
+        {
+            "id": "compat-bleed",
+            "code": "php-84-array-helpers",
+            "ext": ["php"],
+            "pattern": "\\b(?:array_find|array_find_key|array_any|array_all|mb_trim|mb_ltrim|mb_rtrim)\\s*\\(",
+            "severity": "fix_needed",
+            "reason": "PHP 8.4 helper function exceeds universal PHP 8.1 floor."
+        }
+    ]
+}

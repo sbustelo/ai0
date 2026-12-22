@@ -6,14 +6,32 @@ if (!defined('J0_EXEC')) {
     exit('Direct access forbidden.');
 }
 
+require_once __DIR__ . '/patcher-run-seq.php';
+
 final class PatcherHistory
 {
     private const TTL_SECONDS = 604800; // 7 days
     private const FILENAME = 'patcher-history.json';
+    private const READ_TYPES = ['DUMP', 'TREE', 'GREP', 'MAP', 'AUDIT', 'FNBASE', 'FNDIFF', 'TEST'];
 
-    /**
-     * Computes a deterministic SHA-1 key for a project root + LF-normalized commands payload.
-     */
+    public static function isReadOp(string $type): bool
+    {
+        return in_array(strtoupper($type), self::READ_TYPES, true);
+    }
+
+    /** @param array<int, array<string, mixed>> $writeOps */
+    public static function hashMutations(string $projectRoot, array $writeOps): string
+    {
+        $cleanRoot = rtrim(str_replace(chr(92), '/', $projectRoot), '/');
+        $canonical = json_encode($writeOps, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        return sha1($cleanRoot . "\n---\n" . (string) $canonical);
+    }
+
+    public static function nextRunId(string $tempDir): int
+    {
+        return PatcherRunSeq::next($tempDir);
+    }
+
     public static function hashPayload(string $projectRoot, string $rawCommands): string
     {
         $cleanRoot = rtrim(str_replace(chr(92), '/', $projectRoot), '/');
@@ -35,11 +53,6 @@ final class PatcherHistory
         return $data[$hash];
     }
 
-    /**
-     * Records a successful write-batch execution (excluding DUMP/TREE output).
-     *
-     * @param array<int, string> $appliedLines
-     */
     /**
      * @param array<int, string> $appliedLines
      * @param array<int, string> $touchedFiles
@@ -108,7 +121,8 @@ final class PatcherHistory
         $out = [];
         foreach ($appliedLines as $line) {
             $str = (string) $line;
-            if (str_starts_with($str, 'DUMP') || str_starts_with($str, 'TREE')) {
+            $head = strtoupper(strtok($str, ': ') ?: '');
+            if (self::isReadOp($head)) {
                 continue;
             }
             $out[] = $str;
@@ -135,12 +149,9 @@ final class PatcherHistory
         $active = [];
         $pruned = false;
         foreach ($decoded as $key => $entry) {
-            if (!is_array($entry)) {
-                $pruned = true;
-                continue;
-            }
-            $createdAt = (int) ($entry['created_at'] ?? 0);
-            if ($createdAt <= 0 || ($now - $createdAt) > self::TTL_SECONDS) {
+            $valid = is_array($entry) && ((int) ($entry['created_at'] ?? 0)) > 0
+                && ($now - (int) $entry['created_at']) <= self::TTL_SECONDS;
+            if (!$valid) {
                 $pruned = true;
                 continue;
             }

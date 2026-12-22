@@ -24,26 +24,23 @@
         }
     }
 
-    function startObserver() {
+    function initHydration() {
+        // @j0:flow
         mountSubtree(document.body);
-        if (!document.body || typeof MutationObserver === 'undefined') {
-            return;
-        }
-        var observer = new MutationObserver(function (mutations) {
-            mutations.forEach(function (m) {
-                m.addedNodes.forEach(function (node) {
-                    if (node && node.nodeType === 1) {
-                        mountSubtree(node);
-                    }
-                });
+        if (root.j0.bus && typeof root.j0.bus.on === 'function') {
+            root.j0.bus.on('dom:updated', function (payload) {
+                mountSubtree((payload && payload.container) ? payload.container : document.body);
             });
-        });
-        observer.observe(document.body, { childList: true, subtree: true });
+        }
+    }
+
+    if (root.j0.templates && typeof root.j0.templates === 'object') {
+        root.j0.templates.mountSubtree = mountSubtree;
     }
 
     if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', startObserver);
+        document.addEventListener('DOMContentLoaded', initHydration);
     } else {
-        startObserver();
+        initHydration();
     }
 })();

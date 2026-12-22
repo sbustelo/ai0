@@ -9,39 +9,51 @@ if (!defined('J0_EXEC')) {
 /**
  * Resolves a filename icon (svg/png/webp) to its public web URL across ai0 and user icon folders.
  */
-function ai0_resolve_icon_url(string $iconValue, string $projectRoot = '', string $ai0Dir = ''): ?string
+/** @return array<int, string> */
+function ai0_icon_search_dirs(string $projectRoot, string $ai0Dir): array
 {
     $bs = chr(92);
-    $clean = ltrim(trim(str_replace($bs, '/', $iconValue)), '/');
-    if ($clean === '' || str_contains($clean, '..') || preg_match('/\.(svg|png|webp|jpg|jpeg|gif)$/i', $clean) !== 1) {
-        return null;
-    }
-
     $ai0Base = $ai0Dir !== '' ? rtrim(str_replace($bs, '/', $ai0Dir), '/') : str_replace($bs, '/', dirname(__DIR__));
     $ai0Parent = rtrim(dirname($ai0Base), '/');
     $rootBase = $projectRoot !== '' ? rtrim(str_replace($bs, '/', $projectRoot), '/') : '';
+    $ctxRoot = isset($GLOBALS['ai0_context']['root']) ? rtrim(str_replace($bs, '/', (string) $GLOBALS['ai0_context']['root']), '/') : '';
+    $ctxBase = isset($GLOBALS['ai0_context']['base_dir']) ? (string) $GLOBALS['ai0_context']['base_dir'] : '';
+    $logicalAi0 = ($ctxRoot !== '' && $ctxBase !== '') ? ($ctxRoot . '/' . $ctxBase) : $ai0Base;
+    $ai0Entry = is_dir($logicalAi0) ? $logicalAi0 : $ai0Base;
+    $ai0Layers = function_exists('j0_self_chain') ? array_reverse(j0_self_chain($ai0Entry)) : [$ai0Entry];
 
-    $dirs = array_values(array_unique(array_filter([
+    $rawDirs = [
         $rootBase !== '' ? ($rootBase . '/_ai0src/assets/icons') : '',
         $rootBase !== '' ? ($rootBase . '/ai0src/assets/icons') : '',
         $ai0Parent !== '' ? ($ai0Parent . '/_ai0src/assets/icons') : '',
         $ai0Parent !== '' ? ($ai0Parent . '/ai0src/assets/icons') : '',
-        $ai0Base . '/ai0src/assets/icons',
-    ])));
+    ];
+    foreach ($ai0Layers as $layer) {
+        $rawDirs[] = $layer . '/ai0src/assets/icons';
+    }
+    return array_values(array_unique(array_filter($rawDirs)));
+}
 
-    $baseOnly = basename($clean);
-    foreach ($dirs as $dir) {
-        foreach ([$clean, $baseOnly] as $relCand) {
-            $abs = $dir . '/' . $relCand;
-            if (is_file($abs) && function_exists('j0_path_to_web_url')) {
-                $url = j0_path_to_web_url($abs);
+function ai0_resolve_icon_url(string $iconValue, string $projectRoot = '', string $ai0Dir = ''): ?string
+{
+    $clean = ltrim(trim(str_replace(chr(92), '/', $iconValue)), '/');
+    if ($clean === '' || str_contains($clean, '..') || preg_match('/\.(svg|png|webp|jpg|jpeg|gif)$/i', $clean) !== 1) {
+        return null;
+    }
+    if (!function_exists('j0_path_to_web_url')) {
+        return null;
+    }
+    $cands = array_values(array_unique([$clean, basename($clean)]));
+    foreach (ai0_icon_search_dirs($projectRoot, $ai0Dir) as $dir) {
+        foreach ($cands as $relCand) {
+            if (is_file($dir . '/' . $relCand)) {
+                $url = j0_path_to_web_url($dir . '/' . $relCand);
                 if ($url !== null) {
                     return $url;
                 }
             }
         }
     }
-
     return null;
 }
 

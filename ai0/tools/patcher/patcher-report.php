@@ -24,7 +24,7 @@ function patcher_applied_line_icon(string $lineStr, array $okItems): string
         'moved'     => ['MOVED:', 'DRY-RUN MOVE:'],
         'disabled'  => ['DISABLED:', 'DRY-RUN DISABLE:'],
         'discarded' => ['DISCARDED:', 'DRY-RUN DISCARD:'],
-        'inspect'   => ['DUMP', 'TREE', 'AUDIT', 'GREP', 'MAP'],
+        'inspect'   => ['DUMP', 'TREE', 'AUDIT', 'GREP', 'MAP', 'TEST'],
     ];
     $itemKey = 'default';
     foreach ($map as $key => $prefixes) {
@@ -71,16 +71,21 @@ function patcher_append_error_lines(array $execResult, array $ico, array &$lines
     if (empty($execResult['errors'])) {
         return;
     }
+    $hasAnchorErr = false;
     foreach ((array) $execResult['errors'] as $e) {
-        $lines[] = trim("{$ico['errItem']} {$e['path']}: {$e['reason']}");
+        $reason = (string) ($e['reason'] ?? '');
+        $lines[] = trim("{$ico['errItem']} {$e['path']}: {$reason}");
+        if (preg_match('/\b(?:Hunk #\d+|START|END|OLD|anchor)\b/i', $reason) === 1) {
+            $hasAnchorErr = true;
+        }
     }
     if (!empty($execResult['staged_batch'])) {
         $batch = (string) $execResult['staged_batch'];
         $stagedList = is_array($execResult['staged_files'] ?? null) ? implode(', ', $execResult['staged_files']) : '';
         $lines[] = 'STAGED: ' . $batch . ($stagedList !== '' ? " ({$stagedList})" : '');
-        $lines[] = "Recover without re-emitting intact hunks using === RESOLVE: {$batch} === or === RETRY_HUNK: {$batch} <file> #<n> ===.";
-    } else {
-        $lines[] = 'Regenerate only the failed blocks with exact START/END anchors.';
+        $lines[] = "Recover without re-emitting intact hunks using === RESOLVE {$batch} or === RETRY_HUNK {$batch} <file> #<n>.";
+    } elseif ($hasAnchorErr) {
+        $lines[] = 'Regenerate only the failed blocks with exact =OLD / =NEW anchors.';
     }
 }
 
@@ -180,7 +185,8 @@ function patcher_build_report_output(
     $banner = PatcherHeader::build($execResult);
     $lines = $banner !== '' ? [$banner] : [];
     $lines[] = patcher_report_headline($execResult, $ico);
-    $lines[] = trim("{$ico['root']} Root: {$projectRoot}");
+    $shortRoot = basename(rtrim($projectRoot, '/')) ?: $projectRoot;
+    $lines[] = trim("{$ico['root']} Root: {$shortRoot}");
     if (!empty($execResult['already_applied']) && !empty($execResult['timestamp'])) {
         $lines[] = 'Restore point: Batch ' . (string) $execResult['timestamp'];
     }

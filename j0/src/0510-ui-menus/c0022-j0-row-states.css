@@ -1,0 +1,78 @@
+/* PATH: self/src/0510-ui-menus/c0022-j0-row-states.css */
+@layer components {
+    .j0-row[aria-checked="true"] {
+        background-color: transparent;
+        color: var(--ipax-this-ink);
+    }
+
+    [data-ipax~="checked:tint"] .j0-row[aria-checked="true"] {
+        background-color: var(--ipax-this-tint);
+    }
+
+    [data-ipax~="checked:tonal"] .j0-row[aria-checked="true"] {
+        background-color: color-mix(in srgb, var(--ipax-this-accent) 16%, transparent);
+        color: var(--ipax-this-accent);
+        --j0-row-muted: color-mix(in srgb, currentColor 78%, transparent);
+    }
+
+    [data-ipax~="checked:active"] .j0-row[aria-checked="true"],
+    .j0-row[aria-selected="true"] {
+        background-color: var(--ipax-this-active-bg);
+        color: var(--ipax-this-active-ink);
+        --j0-row-muted: color-mix(in srgb, currentColor 78%, transparent);
+    }
+
+    .j0-row:hover {
+        background-color: var(--ipax-this-tint);
+        outline: none;
+    }
+
+    [data-ipax~="hover:outline"] .j0-row:hover {
+        background-color: var(--ipax-this-tint);
+        outline: var(--ipax-this-focus-width) solid var(--ipax-this-accent);
+        outline-offset: calc(var(--ipax-this-border-width) * -1);
+    }
+
+    [data-ipax~="hover:active"] .j0-row:hover {
+        background-color: var(--ipax-this-active-bg);
+        color: var(--ipax-this-active-ink);
+        --j0-row-muted: color-mix(in srgb, currentColor 78%, transparent);
+    }
+
+    .j0-row:focus-visible {
+        background-color: var(--ipax-this-tint);
+        outline: var(--ipax-this-focus-width) solid var(--ipax-this-accent);
+        outline-offset: calc(var(--ipax-this-border-width) * -1);
+    }
+
+    .j0-row[aria-expanded="true"] {
+        background-color: var(--ipax-this-tint);
+    }
+
+    .j0-menu-header[aria-expanded="true"] {
+        background-color: transparent;
+    }
+
+    .j0-row[data-ipax~="variant:destructive"] {
+        color: var(--ipax-this-accent);
+    }
+
+    .j0-row[aria-disabled="true"] {
+        background-color: transparent;
+        outline: none;
+        color: var(--ipax-this-muted);
+    }
+
+    .j0-row[aria-checked="true"]::before,
+    .j0-row[aria-selected="true"]::before {
+        clip-path: polygon(20% 52%, 28% 44%, 42% 58%, 74% 26%, 82% 34%, 42% 74%);
+    }
+
+    .j0-row[role="menuitemradio"][aria-checked="true"]::before {
+        clip-path: circle(18% at 50% 50%);
+    }
+
+    .j0-row[aria-checked="mixed"]::before {
+        clip-path: polygon(24% 45%, 76% 45%, 76% 55%, 24% 55%);
+    }
+}

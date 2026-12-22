@@ -11,10 +11,10 @@
     const VFS_TRACE_KEY = 'ai0_dumper_last_ui_trace';
 
     function loadPrefs() {
-        if (!root.j0 || !root.j0.vfs || typeof root.j0.vfs.get !== 'function') {
+        if (!root.j0 || !root.j0.vfs || typeof root.j0.vfs.kv !== 'function') {
             return null;
         }
-        const raw = root.j0.vfs.get(VFS_PREF_KEY, null);
+        const raw = root.j0.vfs.kv().get(VFS_PREF_KEY, null);
         if (!raw) {
             return null;
         }
@@ -27,7 +27,7 @@
     }
 
     function savePrefs() {
-        if (!root.j0 || !root.j0.vfs || typeof root.j0.vfs.set !== 'function') {
+        if (!root.j0 || !root.j0.vfs || typeof root.j0.vfs.kv !== 'function') {
             return;
         }
         const prefs = {};
@@ -37,7 +37,7 @@
                 prefs[key] = cb.checked;
             }
         });
-        root.j0.vfs.set(VFS_PREF_KEY, JSON.stringify(prefs));
+        root.j0.vfs.kv().set(VFS_PREF_KEY, JSON.stringify(prefs));
         root.j0?.bus?.emit('dumper:prefs:saved', { prefs: prefs });
     }
 
@@ -73,8 +73,8 @@
             checked_count: checkedFiles.length,
             sample_paths: checkedFiles.slice(0, 25)
         };
-        if (root.j0 && root.j0.vfs && typeof root.j0.vfs.set === 'function') {
-            root.j0.vfs.set(VFS_TRACE_KEY, JSON.stringify(trace));
+        if (root.j0 && root.j0.vfs && typeof root.j0.vfs.kv === 'function') {
+            root.j0.vfs.kv().set(VFS_TRACE_KEY, JSON.stringify(trace));
         }
         root.j0?.bus?.emit('dumper:dump:submit', trace);
     }
@@ -96,10 +96,10 @@
 
     function restoreActiveTab() {
         const tabGroup = document.querySelector('[data-j0-tab-group="explorer-workspace"]');
-        if (!tabGroup || tabGroup.getAttribute('data-j0-server-tab') !== '' || !root.j0 || !root.j0.vfs || !root.j0.ui) {
+        if (!tabGroup || tabGroup.getAttribute('data-j0-server-tab') !== '' || !root.j0 || !root.j0.vfs || typeof root.j0.vfs.kv !== 'function' || !root.j0.ui) {
             return;
         }
-        const savedTab = root.j0.vfs.get('ai0_explorer_active_tab', '');
+        const savedTab = root.j0.vfs.kv().get('ai0_explorer_active_tab', '');
         if (!savedTab || !['view', 'dump', 'purge', 'restore'].includes(savedTab)) {
             return;
         }
@@ -110,12 +110,10 @@
         }
     }
 
-    root.ai0 = root.ai0 || {};
-    root.ai0._dumperPrefs = {
-        savePrefs: savePrefs,
-        applySavedPrefs: applySavedPrefs,
-        recordUiTrace: recordUiTrace,
-        navigateToRoot: navigateToRoot,
-        restoreActiveTab: restoreActiveTab
-    };
+    const ns = (root.j0 && typeof root.j0.ns === 'function') ? root.j0.ns('ai0.dumperPrefs') : {};
+    ns.savePrefs = savePrefs;
+    ns.applySavedPrefs = applySavedPrefs;
+    ns.recordUiTrace = recordUiTrace;
+    ns.navigateToRoot = navigateToRoot;
+    ns.restoreActiveTab = restoreActiveTab;
 })();

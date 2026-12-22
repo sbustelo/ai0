@@ -3,12 +3,9 @@
     'use strict';
 
     const root = typeof globalThis !== 'undefined' ? globalThis : {};
-    if (!root.j0 || !root.j0.bus || !root.ai0 || !root.ai0._iconPickerRender) {
-        return;
-    }
-
-    const r = root.ai0._iconPickerRender;
-    const io = root.ai0._iconPickerIo;
+    const r = (root.j0 && typeof root.j0.ns === 'function') ? root.j0.ns('ai0.iconPickerRender') : null;
+    const io = (root.j0 && typeof root.j0.ns === 'function') ? root.j0.ns('ai0.iconPickerIo') : null;
+    if (!root.j0 || !root.j0.bus || !r || typeof r.renderGridItems !== 'function') { return; }
     let modalEl = null;
     let tfCtrl = null;
     let activeCtx = null;
@@ -127,12 +124,8 @@
         const wrap = io ? io.mountModalElement() : null;
         if (!wrap) { return null; }
         modalEl = wrap;
-        const panelSvc = root.j0.services && root.j0.services.iconTransformPanel;
+        const panelSvc = (typeof root.j0.optional === 'function') ? root.j0.optional('iconTransformPanel') : null;
         if (panelSvc && typeof panelSvc.createController === 'function') {
-            const tfSlot = wrap.querySelector('[data-j0-tf-slot]');
-            if (tfSlot && typeof root.j0.mountTemplate === 'function') {
-                root.j0.mountTemplate('icon-transform-panel', tfSlot);
-            }
             tfCtrl = panelSvc.createController(wrap, syncTransformVisuals);
         }
         bindModalEvents(wrap);

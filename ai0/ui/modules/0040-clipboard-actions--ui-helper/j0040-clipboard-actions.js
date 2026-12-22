@@ -33,13 +33,22 @@
         return copied;
     }
 
+    function resolveTargetText(targetKey, sourceEl) {
+        const raw = typeof sourceEl.value === 'string' ? sourceEl.value : sourceEl.textContent;
+        const j0 = globalThis.j0;
+        const saver = j0 && typeof j0.optional === 'function'
+            ? j0.optional('clipboard.tokenSaver')
+            : (j0 && typeof j0.ns === 'function' ? j0.ns('clipboard').tokenSaver : null);
+        return (saver && saver.isEnabled(targetKey)) ? saver.compact(raw) : raw;
+    }
+
     function handleCopyClick(copyBtn) {
         const targetKey = copyBtn.getAttribute('data-j0-target');
         const sourceEl = targetKey ? document.querySelector('[data-j0-copy-source="' + targetKey + '"]') : null;
         if (!sourceEl) {
             return;
         }
-        const text = typeof sourceEl.value === 'string' ? sourceEl.value : sourceEl.textContent;
+        const text = resolveTargetText(targetKey, sourceEl);
         const origLabel = copyBtn.textContent;
         const flashCopied = function () {
             copyBtn.textContent = 'Copied';
@@ -64,7 +73,7 @@
         if (!sourceEl) {
             return;
         }
-        const text = typeof sourceEl.value === 'string' ? sourceEl.value : sourceEl.textContent;
+        const text = resolveTargetText(targetKey, sourceEl);
         const fileName = dlBtn.getAttribute('data-j0-filename') || 'ai0-export.txt';
         const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
         const url = URL.createObjectURL(blob);

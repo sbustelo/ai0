@@ -6,10 +6,27 @@ if (!defined('J0_EXEC')) {
     exit('Direct access forbidden.');
 }
 
+require_once __DIR__ . '/audit-rules-layers.php';
+
 final class AuditFormat
 {
     /** @var array<string, mixed>|null */
     private static ?array $cfg = null;
+
+    private static ?string $styleOverride = null;
+
+    public static function setStyle(?string $style): void
+    {
+        $norm = $style !== null ? strtolower(trim($style)) : null;
+        self::$styleOverride = in_array($norm, ['pro', 'cute'], true) ? $norm : null;
+    }
+
+    /** @param array<string, mixed> $cfg */
+    private static function isProStyle(array $cfg): bool
+    {
+        $style = self::$styleOverride ?? strtolower((string) ($cfg['style'] ?? 'pro'));
+        return $style !== 'cute';
+    }
 
     /** @return array<string, mixed> */
     private static function config(): array
@@ -28,39 +45,100 @@ final class AuditFormat
      * @param array<string, mixed> $entry
      * @param array<int, string> $details
      */
-    public static function appendEntryDetails(string $rel, array $entry, array &$details): void
-    {
+    /**
+     * @param array<string, mixed> $entry
+     * @param array<string, array<int, string>> $buckets
+     */
+    public static function appendLayeredEntry(
+        string $rel,
+        array $entry,
+        array &$buckets,
+        ?array $prevEntry = null
+    ): void {
         $st = (string) ($entry['status'] ?? 'ok');
         if ($st !== 'fix_needed' && $st !== 'warning') {
             return;
         }
-        $cfg = self::config();
-        $idx = $st === 'fix_needed' ? 1 : 0;
-        $isPro = ((string) ($cfg['style'] ?? 'cute')) === 'pro';
-        $badges = $isPro ? ($cfg['pro_dots'] ?? ['🟡', '🔴']) : ($cfg['file_status'] ?? ['😨', '🤬']);
-        $badge = (string) ($badges[$idx] ?? '😨');
-        $linesCount = (int) ($entry['code_lines'] ?? 0);
-        $details[] = "{$badge} {$rel} [{$st}, {$linesCount}L]:";
+        $prevCounts = $prevEntry !== null ? self::issueSignatureCounts((array) ($prevEntry['issues'] ?? [])) : null;
+        $grouped = [];
+        $newByLayer = [];
         foreach ((array) ($entry['issues'] ?? []) as $iss) {
             $rule = (string) ($iss['rule'] ?? '');
             $sev = (string) ($iss['severity'] ?? 'warning');
+            $layer = AuditRulesLayers::layerForRule($rule, is_string($iss['layer'] ?? null) ? $iss['layer'] : null);
+            $msg = (string) ($iss['message'] ?? '');
+            $newByLayer[$layer] = $newByLayer[$layer] ?? 0;
+            $tag = self::deltaTag($prevCounts, $rule . '|' . $sev . '|' . $msg, $newByLayer[$layer]);
             $ico = self::issueIcon($rule, $sev);
             $line = (int) ($iss['line'] ?? 1);
-            $msg = (string) ($iss['message'] ?? '');
-            $details[] = "   {$ico} L{$line} [{$rule}] {$msg}";
+            $grouped[$layer][] = "   {$ico} {$tag}L{$line} [{$rule}] {$msg}";
         }
+        $badge = self::statusBadge($st);
+        $linesCount = (int) ($entry['code_lines'] ?? 0);
+        foreach ($grouped as $layer => $itemLines) {
+            $delta = ($prevCounts !== null && $newByLayer[$layer] > 0) ? ", +{$newByLayer[$layer]} new" : '';
+            $buckets[$layer][] = "{$badge} {$rel} [{$st}, {$linesCount}L{$delta}]:";
+            array_push($buckets[$layer], ...$itemLines);
+        }
+    }
+
+    /** @param array<string, int>|null $prevCounts */
+    private static function deltaTag(?array &$prevCounts, string $sig, int &$newCount): string
+    {
+        if ($prevCounts === null) {
+            return '';
+        }
+        if (($prevCounts[$sig] ?? 0) > 0) {
+            $prevCounts[$sig]--;
+            return '';
+        }
+        $newCount++;
+        return '[NEW] ';
+    }
+
+    private static function statusBadge(string $st): string
+    {
+        $cfg = self::config();
+        $badges = self::isProStyle($cfg) ? ($cfg['pro_dots'] ?? ['🟡', '🔴']) : ($cfg['file_status'] ?? ['😨', '🤬']);
+        return (string) ($badges[$st === 'fix_needed' ? 1 : 0] ?? '😨');
+    }
+
+    /**
+     * @param array<int, array<string, mixed>> $issues
+     * @return array<string, int>
+     */
+    private static function issueSignatureCounts(array $issues): array
+    {
+        $counts = [];
+        foreach ($issues as $iss) {
+            $sev = (string) ($iss['severity'] ?? 'warning');
+            $sig = (string) ($iss['rule'] ?? '') . '|' . $sev . '|' . (string) ($iss['message'] ?? '');
+            $counts[$sig] = ($counts[$sig] ?? 0) + 1;
+        }
+        return $counts;
     }
 
     /**
      * @param array<string, int> $counts
      * @param array<int, string> $details
+     * @param array<string, int>|null $layers
      * @return array{ok: bool, summary: string, report: string}
      */
-    public static function buildReport(string $label, int $fileCount, array $counts, array $details): array
-    {
+    public static function buildReport(
+        string $label,
+        int $fileCount,
+        array $counts,
+        array $details,
+        ?array $layers = null
+    ): array {
         $summary = "AUDIT ({$label}): {$fileCount} files"
             . " | ok:{$counts['ok']} warn:{$counts['warning']}"
             . " fix:{$counts['fix_needed']} waived:{$counts['waived']} cached:{$counts['cached']}";
+        if ($layers !== null) {
+            $summary .= ' | layers g:' . (int) ($layers[AuditRulesLayers::GENERAL] ?? 0)
+                . ' p:' . (int) ($layers[AuditRulesLayers::PRINCIPLES] ?? 0)
+                . ' proj:' . (int) ($layers[AuditRulesLayers::PROJECT] ?? 0);
+        }
         $reportLines = ["// ========== AUDIT REPORT ({$label}) ==========", $summary];
         if ($details !== []) {
             $reportLines[] = '';
@@ -78,7 +156,7 @@ final class AuditFormat
         $catKey = (string) ($rules[$rule] ?? 'lint');
         $cat = is_array($cats[$catKey] ?? null) ? $cats[$catKey] : ['label' => 'LINT', 'icons' => ['🐝', '🐞']];
 
-        if (((string) ($cfg['style'] ?? 'cute')) === 'pro') {
+        if (self::isProStyle($cfg)) {
             $dots = is_array($cfg['pro_dots'] ?? null) ? $cfg['pro_dots'] : ['🟡', '🔴'];
             $dot = (string) ($dots[$idx] ?? '🟡');
             return $dot . ' ' . self::toSansBold((string) ($cat['label'] ?? 'LINT'));
