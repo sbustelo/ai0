@@ -7,7 +7,7 @@ if (!defined('J0_EXEC')) {
 }
 
 $stubConfig = [
-    'repo_url'   => 'https://github.com/sbustelo/AI-DevTools',
+    'repo_url'   => 'https://github.com/sbustelo/ai0',
     'on_missing' => 'strict',
     'cache_key'  => '__ai0_files__',
     'targets'    => ['_ai0/tools/files/index.php', 'ai0/tools/files/index.php'],

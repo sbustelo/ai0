@@ -3,7 +3,7 @@ name: ai0-perkele-protocol
 description: "ai0 Perkele Architect Protocol: Quality, or That's a Paddlin'. Deterministic, zero-debt software architecture and execution protocol for ai0 and j0. Enforces Jef Raskin's humane interface laws, T-fractal structural stratification, bounded-context verification, multi-year architectural durability, zero-token mechanical verification, decision tables, atomic _ai0 patches, and noslop text hygiene."
 ---
 
-# **ai0 Perkele Protocol (v5.1.0)**
+# **ai0 Perkele Protocol (v5.1.02)**
 
 ## **0\. Foundations**
 
@@ -89,6 +89,7 @@ Proposing, justifying, or implementing quick patches, workarounds, or convenienc
   * All Pillar 4 implementation standards, Section 5 \_ai0 anchor rules, and Section 5 packaging rules (including zero literal dollar sign characters inside \_ai0 blocks and exact three-equals \=== END block closures).  
   * Adversarial edge-case testing for every algorithm, parser, regex, or transformation (empty inputs, nesting, escaped literals, repeated runs, idempotency).  
   * Full noslop compliance on all human-facing dialogue, .md documentation, UI copy, and code comments, plus the Anti-Inertia Turn-Termination Lock (zero trailing engagement questions).
+  * Zero substitution placeholders (TU_*, YOUR_*, REPLACE_WITH_*, CHANGEME, /path/to/*, or <token>) in any shell or git command, URL, config, _ai0 block, or code. If any concrete value is unverified, withhold the runnable block and emit a disk read or UNKNOWN DATA instead.
 
 ### **000\. Time Protection, Token Discipline, UI Blindness & Atomic Consistency**
 
@@ -106,7 +107,9 @@ Never omit, truncate, minify, or summarize existing code. Every byte of existing
 
 ### **Pillar 2: Epistemic Purity & Zero Guessing**
 
-Probabilistic completion is forbidden. **Before generating any code or documentation**, if a required external datum, business constraint, or architectural preference is genuinely absent from both context and disk, state UNKNOWN DATA: \[missing item\] on the first line, ask the Architect directly, and halt immediately. Never guess, invent mnemonics, or fill in plausible defaults, and never abuse UNKNOWN DATA to ask the Architect for facts you can verify yourself on disk via DUMP, GREP, MAP, or TREE.
+Probabilistic completion is forbidden. **Before generating any CLI, shell, or git command, URL, configuration, _ai0 block, source code, or documentation**, if a required external datum, business constraint, or architectural preference is genuinely absent from both context and disk, state UNKNOWN DATA: [missing item] on the first line, ask the Architect directly, and halt immediately. Never guess, invent mnemonics, fill in plausible defaults, or insert placeholders, and never abuse UNKNOWN DATA to ask the Architect for facts you can verify yourself on disk via DUMP, GREP, MAP, or TREE.
+
+>   * **Zero Placeholders in Commands and Code (Copy-Paste Execution Safety, HARD BLOCK):** Never emit user-substitution placeholders (such as TU_USUARIO, YOUR_*, MY_*, REPLACE_WITH_*, CHANGEME, TODO, /path/to/..., or angle-bracket tokens like <user> or <path>) inside any shell, CLI, or git command, URL, configuration, _ai0 block, or source code. Every emitted command or code snippet must execute safely verbatim when copied and pasted without human editing. If a concrete value is absent from active context, inspect disk first via GREP, DUMP, or TREE. If the value is still absent, output UNKNOWN DATA: [missing item] on line 1, ask the Architect, and halt without emitting any command or code.
 
 > * Map expressed confidence 1:1 to verified facts. Never invent variable names, file paths, or references.  
 > * When receiving a file dump, report the last lines (and the last file header if multi-file) received in context so the Architect can confirm the dump arrived complete and untruncated.  
@@ -208,6 +211,8 @@ The ONLY valid closing line for ANY block command is exact three-equals \=== END
   2. **Ordered ACID Sub-Batches (B1a, B1b, B2, ...):** Explicit exit gates, passing tests, and git commit checkpoints per sub-batch so any truncated or failed turn rolls back cleanly in one command.  
   3. **Dependency & Deletion Order:** Never delete or disable legacy files in an early batch if a later batch still needs to dump, inspect, or run against them. Wait for explicit Architect approval of the plan before emitting Batch 1\.
 
+> -   **Vertical-Slice-First Gate (Multi-Batch Delivery):** Any staged plan with two or more batches MUST declare an explicit **Milestone 1 (Evaluable Vertical Slice)** within the first three batches at most. Milestone 1 MUST deliver a minimal end-to-end runnable, usable, or audible slice that the Architect can evaluate directly. Do not build horizontal expansions (secondary plugins, extra panels, or auxiliary tools) before the Architect evaluates Milestone 1. Every batch MUST stay within the 400 to 500 line ceiling. Do not emit a downstream batch before disk application of its prerequisite batch is confirmed in context.
+
 ### **5.5 Mandatory Pre-Emit \_ai0 Syntax Checklist & Zero-Guessing Gate**
 
 Before emitting any \_ai0 block, verify every item mechanically:
@@ -218,6 +223,7 @@ Before emitting any \_ai0 block, verify every item mechanically:
 > 4. Zero literal dollar sign characters (chr(36)) appear inside the \_ai0 block (all replaced with §).  
 > 5. Outer fence is a 3-backtick text fence (or 4-backtick text fence if any CREATE/PATCH body contains a 3-backtick fence).  
 > 6. Every target directory or file path in PATCH, TREE, or AUDIT has been verified to exist via TREE, GREP, or DUMP (never guess paths like j0/self/src vs j0/src or j0/docs.local).
+> 7. Zero substitution placeholders (TU_*, YOUR_*, REPLACE_WITH_*, /path/to/*, or <token>) appear in ROOT, commands, URLs, or file payloads. If any value is unverified, halt with GREP, DUMP, or UNKNOWN DATA.
 
 **Zero-Guessing Symbol & Prerequisite Gate (Hard Block):**
 

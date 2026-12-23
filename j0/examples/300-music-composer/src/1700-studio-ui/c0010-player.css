@@ -1,0 +1,69 @@
+/* [2026-12-22 ai0-strategy] Flat IPAX Level 3 stylesheet for Milestone 1 Player consuming closed --ipax-this-* tokens only. */
+.mc-shell {
+    margin: 0;
+    padding: var(--ipax-this-space-4);
+    background: var(--ipax-this-paper);
+    color: var(--ipax-this-ink);
+}
+
+.mc-app {
+    max-width: 920px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: var(--ipax-this-space-3);
+}
+
+.mc-bar,
+.mc-panel {
+    background: var(--ipax-this-surface-raised);
+    border: var(--ipax-this-border-width) solid var(--ipax-this-hairline);
+    border-radius: var(--ipax-this-radius-window);
+    padding: var(--ipax-this-space-3);
+}
+
+.mc-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ipax-this-space-2);
+}
+
+.mc-title {
+    margin: 0;
+    font-size: var(--ipax-pt-18);
+}
+
+.mc-heading {
+    margin: 0 0 var(--ipax-this-space-2) 0;
+    font-size: var(--ipax-pt-12);
+    color: var(--ipax-this-muted);
+}
+
+.mc-status {
+    margin: var(--ipax-this-space-1) 0 0 0;
+    font-size: var(--ipax-pt-12);
+    font-family: var(--ipax-font-mono);
+    color: var(--ipax-this-accent);
+}
+
+.mc-actions,
+.mc-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ipax-this-space-2);
+}
+
+.mc-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: var(--ipax-this-space-3);
+}
+
+.mc-field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ipax-this-space-1);
+    font-size: var(--ipax-pt-12);
+}

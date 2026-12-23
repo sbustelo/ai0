@@ -1,0 +1,926 @@
+/*! [j0-minify] REMOTE DISABLED (css): local plugin absent and remote minification disabled for protected code at 2026-12-23T00:12:21Z. Serving uncompacted source. */
+/*! j0 compiled */
+/* === SOURCE: c0000-ipax-layers.css === */
+/* PATH: j0/src/0500-ipax/c0000-ipax-layers.css */
+@layer reset, tokens, engine, contexts, components, plugins, utilities, overrides;
+/* === SOURCE: c0001-ipax-tokens.css === */
+/* PATH: j0/src/0500-ipax/c0001-ipax-tokens.css */
+@layer reset {
+    *, *::before, *::after {
+        box-sizing: border-box;
+    }
+    :where(html) {
+        font-size: var(--ipax-0-root-size);
+        -webkit-tap-highlight-color: transparent;
+    }
+    :where(body) {
+        margin: 0;
+        font-family: var(--ipax-font-ui);
+        font-size: var(--ipax-pt-11);
+        font-weight: var(--ipax-this-weight);
+        line-height: var(--ipax-0-line-height);
+        background-color: var(--ipax-this-paper);
+        color: var(--ipax-this-ink);
+    }
+}
+
+@layer tokens {
+    :root {
+        /* Neutral Anchors */
+        --ipax-0-paper-x: #FFFFFF;
+        --ipax-0-paper: #EBEBED;
+        --ipax-0-ink: #242528;
+        --ipax-0-ink-x: #000000;
+
+        /* Brand & Accent Group */
+        --ipax-0-brand: #0066CC;
+        --ipax-0-accent: #0066CC;
+        --ipax-0-accent-i: #0051A8;
+        --ipax-0-accent-p: #78B8FF;
+        --ipax-0-on-accent: var(--ipax-0-paper-x);
+
+        /* Semantic Chromatic Groups (p, i, accent, on) */
+        --ipax-0-ok-p: #7EE2A8;
+        --ipax-0-ok-i: #0D6535;
+        --ipax-0-ok: #15803D;
+        --ipax-0-on-ok: var(--ipax-0-paper-x);
+
+        --ipax-0-warn-p: #FCD34D;
+        --ipax-0-warn-i: #854D0E;
+        --ipax-0-warn: #B45309;
+        --ipax-0-on-warn: var(--ipax-0-paper-x);
+
+        --ipax-0-bad-p: #FCA5A5;
+        --ipax-0-bad-i: #991B1B;
+        --ipax-0-bad: #DC2626;
+        --ipax-0-on-bad: var(--ipax-0-paper-x);
+
+        /* Mix Ratios */
+        --ipax-0-muted-pct: 77%;
+        --ipax-0-hairline-pct: 15%;
+        --ipax-0-control-border-pct: 50%;
+        --ipax-0-scrim-pct: 48%;
+        --ipax-0-tint-pct: 7%;
+        --ipax-0-deep-pct: 65%;
+        --ipax-0-raised-pct: 55%;
+
+        /* Single-Number Density & Geometry */
+        --ipax-0-density-default: 36;
+        --ipax-0-density-compact: 28;
+        --ipax-0-density: var(--ipax-0-density-default);
+        --ipax-0-control-min: 0px;
+        --ipax-0-space-ratio: 0.12;
+        --ipax-0-radius: 12px;
+        --ipax-0-border-width: 1px;
+        --ipax-0-focus-width: 2px;
+        --ipax-0-transition: 0.14s;
+
+        /* Fonts & Semantic UI Weights */
+        --ipax-font-sans: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+        --ipax-font-headings: var(--ipax-font-sans);
+        --ipax-font-ui: var(--ipax-font-sans);
+        --ipax-font-serif: Georgia, serif;
+        --ipax-font-body: var(--ipax-font-sans);
+        --ipax-font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+        --ipax-0-root-size: 93.75%;
+        --ipax-0-weight: 450;
+        --ipax-0-weight-strong: 600;
+        --ipax-0-line-height: 1.5;
+        --ipax-0-line-height-heading: 1.2;
+
+        /* Official Type Scale (rem prevents nested compounding) */
+        --ipax-pt-6: 0.5rem;
+        --ipax-pt-7: 0.574rem;
+        --ipax-pt-8: 0.66rem;
+        --ipax-pt-9: 0.758rem;
+        --ipax-pt-10: 0.871rem;
+        --ipax-pt-11: 0.935rem;
+        --ipax-pt-12: 1rem;
+        --ipax-pt-14: 1.149rem;
+        --ipax-pt-16: 1.32rem;
+        --ipax-pt-18: 1.516rem;
+        --ipax-pt-21: 1.741rem;
+        --ipax-pt-24: 2rem;
+        --ipax-pt-28: 2.297rem;
+        --ipax-pt-32: 2.639rem;
+        --ipax-pt-36: 3.031rem;
+        --ipax-pt-42: 3.482rem;
+        --ipax-pt-48: 4rem;
+        --ipax-pt-56: 4.595rem;
+        --ipax-pt-64: 5.278rem;
+        --ipax-pt-72: 6.063rem;
+
+        /* Canonical OS Z-Index Strata */
+        --ipax-z-base: 0;
+        --ipax-z-sticky: 20;
+        --ipax-z-window: 100;
+        --ipax-z-sheet: 200;
+        --ipax-z-modal: 80000;
+        --ipax-z-menu: 90000;
+        --ipax-z-dropdown: 90000;
+        --ipax-z-safezone: 90010;
+        --ipax-z-submenu: 90020;
+        --ipax-z-popover: 95000;
+        --ipax-z-toast: 99000;
+        --ipax-z-tooltip: 99900;
+        --ipax-z-drag: 99999;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        :root {
+            --ipax-0-transition: 0s;
+        }
+    }
+}
+/* === SOURCE: c0010-ipax-engine.css === */
+/* PATH: j0/src/0500-ipax/c0010-ipax-engine.css */
+@layer engine {
+    @media (pointer: coarse) {
+        :root {
+            --ipax-0-control-min: 48px;
+        }
+    }
+
+    :root,
+    [data-ipax~="mode:light"] {
+        color-scheme: light;
+        --ipax-1-paper-x: var(--ipax-0-paper-x);
+        --ipax-1-paper: var(--ipax-0-paper);
+        --ipax-1-ink: var(--ipax-0-ink);
+        --ipax-1-ink-x: var(--ipax-0-ink-x);
+        --ipax-1-accent-p: var(--ipax-0-accent-p);
+        --ipax-1-accent-i: var(--ipax-0-accent-i);
+        --ipax-1-accent: var(--ipax-0-accent);
+        --ipax-1-on-accent: var(--ipax-0-on-accent);
+        --ipax-1-muted-pct: var(--ipax-0-muted-pct);
+        --ipax-1-control-border-pct: var(--ipax-0-control-border-pct);
+        --ipax-1-scrim: color-mix(in srgb, var(--ipax-0-ink-x) var(--ipax-0-scrim-pct), transparent);
+        --ipax-1-shadow-sunken: inset 0 1px 2px color-mix(in srgb, var(--ipax-0-ink-x) 14%, transparent);
+        --ipax-1-shadow-raised: 0 1px 2px color-mix(in srgb, var(--ipax-0-ink-x) 14%, transparent);
+        --ipax-1-gloss-raised: linear-gradient(
+            to bottom,
+            color-mix(in srgb, var(--ipax-0-paper-x) 18%, transparent) 0%,
+            transparent 55%
+        );
+        --ipax-1-ok-p: var(--ipax-0-ok-p);
+        --ipax-1-ok-i: var(--ipax-0-ok-i);
+        --ipax-1-warn-p: var(--ipax-0-warn-p);
+        --ipax-1-warn-i: var(--ipax-0-warn-i);
+        --ipax-1-bad-p: var(--ipax-0-bad-p);
+        --ipax-1-bad-i: var(--ipax-0-bad-i);
+    }
+
+    [data-ipax~="mode:dark"] {
+        color-scheme: dark;
+        --ipax-1-paper-x: var(--ipax-0-ink-x);
+        --ipax-1-paper: var(--ipax-0-ink);
+        --ipax-1-ink: var(--ipax-0-paper);
+        --ipax-1-ink-x: var(--ipax-0-paper-x);
+        --ipax-1-accent-p: var(--ipax-0-accent-i);
+        --ipax-1-accent-i: var(--ipax-0-accent-p);
+        --ipax-1-accent: var(--ipax-0-accent);
+        --ipax-1-on-accent: var(--ipax-0-on-accent);
+        --ipax-1-muted-pct: var(--ipax-0-muted-pct);
+        --ipax-1-control-border-pct: var(--ipax-0-control-border-pct);
+        --ipax-1-scrim: color-mix(in srgb, var(--ipax-0-ink-x) calc(var(--ipax-0-scrim-pct) * 1.3), transparent);
+        --ipax-1-shadow-sunken: inset 0 1px 3px color-mix(in srgb, var(--ipax-0-ink-x) 36%, transparent);
+        --ipax-1-shadow-raised: 0 1px 3px color-mix(in srgb, var(--ipax-0-ink-x) 36%, transparent);
+        --ipax-1-gloss-raised: linear-gradient(
+            to bottom,
+            color-mix(in srgb, var(--ipax-0-paper-x) 8%, transparent) 0%,
+            transparent 55%
+        );
+    }
+
+    [data-ipax~="mode:dark"] {
+        --ipax-1-ok-p: var(--ipax-0-ok-i);
+        --ipax-1-ok-i: var(--ipax-0-ok-p);
+        --ipax-1-warn-p: var(--ipax-0-warn-i);
+        --ipax-1-warn-i: var(--ipax-0-warn-p);
+        --ipax-1-bad-p: var(--ipax-0-bad-i);
+        --ipax-1-bad-i: var(--ipax-0-bad-p);
+    }
+
+    :root,
+    [data-ipax~="mode:light"],
+    [data-ipax~="mode:dark"] {
+        --ipax-1-link-p: var(--ipax-1-accent-p);
+        --ipax-1-link-i: var(--ipax-1-accent-i);
+        --ipax-1-visited-p: color-mix(in srgb, var(--ipax-1-accent-p) 78%, var(--ipax-1-paper-x));
+        --ipax-1-visited-i: color-mix(in srgb, var(--ipax-1-accent-i) 78%, var(--ipax-1-ink-x));
+        --ipax-1-field-bg: var(--ipax-1-paper-x);
+        --ipax-1-field-ink: var(--ipax-1-ink);
+        --ipax-1-field-muted: color-mix(in srgb, var(--ipax-1-ink) var(--ipax-1-muted-pct), transparent);
+        --ipax-1-control-border: color-mix(in srgb, var(--ipax-1-ink) var(--ipax-1-control-border-pct), transparent);
+    }
+
+    [data-ipax~="density:compact"] {
+        --ipax-0-density: var(--ipax-0-density-compact);
+        --ipax-0-control-min: 0px;
+    }
+
+    [data-ipax~="density:default"] {
+        --ipax-0-density: var(--ipax-0-density-default);
+    }
+
+    [data-ipax~="density:mobile"] {
+        --ipax-0-density: 44;
+        --ipax-0-control-min: 48px;
+    }
+
+    :root,
+    [data-ipax~="density:default"],
+    [data-ipax~="density:compact"],
+    [data-ipax~="density:mobile"] {
+        --ipax-1-control-height: max(calc(var(--ipax-0-density) * 1px), var(--ipax-0-control-min));
+        --ipax-1-space-unit: calc(var(--ipax-1-control-height) * var(--ipax-0-space-ratio));
+        --ipax-1-space-1: var(--ipax-1-space-unit);
+        --ipax-1-space-2: calc(var(--ipax-1-space-unit) * 2);
+        --ipax-1-space-3: calc(var(--ipax-1-space-unit) * 3);
+        --ipax-1-space-4: calc(var(--ipax-1-space-unit) * 4);
+        --ipax-1-radius-window: var(--ipax-0-radius);
+        --ipax-1-radius-control: calc(var(--ipax-0-radius) / 1.5);
+        --ipax-1-radius-pill: calc(var(--ipax-0-radius) * 99);
+        --ipax-1-weight: var(--ipax-0-weight);
+        --ipax-1-weight-strong: var(--ipax-0-weight-strong);
+    }
+
+    :root,
+    [data-ipax~="mode:light"],
+    [data-ipax~="mode:dark"] {
+        --ipax-2-paper: var(--ipax-1-paper);
+        --ipax-2-paper-x: var(--ipax-1-paper-x);
+        --ipax-2-ink: var(--ipax-1-ink);
+        --ipax-2-ink-x: var(--ipax-1-ink-x);
+        --ipax-2-accent-p: var(--ipax-1-accent-p);
+        --ipax-2-accent-i: var(--ipax-1-accent-i);
+        --ipax-2-accent: var(--ipax-1-accent);
+        --ipax-2-on-accent: var(--ipax-1-on-accent);
+    }
+
+    .use-accent-ok {
+        --ipax-2-accent-p: var(--ipax-1-ok-p);
+        --ipax-2-accent-i: var(--ipax-1-ok-i);
+        --ipax-2-accent: var(--ipax-0-ok);
+        --ipax-2-on-accent: var(--ipax-0-on-ok);
+    }
+    .use-accent-warn {
+        --ipax-2-accent-p: var(--ipax-1-warn-p);
+        --ipax-2-accent-i: var(--ipax-1-warn-i);
+        --ipax-2-accent: var(--ipax-0-warn);
+        --ipax-2-on-accent: var(--ipax-0-on-warn);
+    }
+    .use-accent-bad {
+        --ipax-2-accent-p: var(--ipax-1-bad-p);
+        --ipax-2-accent-i: var(--ipax-1-bad-i);
+        --ipax-2-accent: var(--ipax-0-bad);
+        --ipax-2-on-accent: var(--ipax-0-on-bad);
+    }
+}
+/* === SOURCE: c0020-ipax-contexts.css === */
+@layer contexts {
+    :root,
+    [data-ipax~="mode:light"],
+    [data-ipax~="mode:dark"],
+    .ink-on-paper {
+        --ipax-this-paper: var(--ipax-2-paper);
+        --ipax-this-ink: var(--ipax-2-ink);
+        --ipax-this-accent: var(--ipax-2-accent-i);
+        --ipax-this-link: var(--ipax-1-link-i);
+        --ipax-this-visited: var(--ipax-1-visited-i);
+        --ipax-ctx-extreme: var(--ipax-2-paper-x);
+        --ipax-ctx-polarity: paper;
+    }
+
+    .paper-on-ink {
+        --ipax-this-paper: var(--ipax-2-ink);
+        --ipax-this-ink: var(--ipax-2-paper);
+        --ipax-this-accent: var(--ipax-2-accent-p);
+        --ipax-this-link: var(--ipax-1-link-p);
+        --ipax-this-visited: var(--ipax-1-visited-p);
+        --ipax-ctx-extreme: var(--ipax-2-ink-x);
+        --ipax-ctx-polarity: ink;
+    }
+
+    .accent-on-paper {
+        --ipax-this-paper: var(--ipax-2-paper);
+        --ipax-this-ink: var(--ipax-2-accent-i);
+        --ipax-this-accent: var(--ipax-2-ink);
+        --ipax-this-link: var(--ipax-1-link-i);
+        --ipax-this-visited: var(--ipax-1-visited-i);
+        --ipax-ctx-extreme: var(--ipax-2-paper-x);
+        --ipax-ctx-polarity: paper;
+    }
+
+    .paper-on-accent {
+        --ipax-this-paper: var(--ipax-2-accent-i);
+        --ipax-this-ink: var(--ipax-2-paper);
+        --ipax-this-accent: var(--ipax-2-paper);
+        --ipax-this-link: var(--ipax-2-paper);
+        --ipax-this-visited: var(--ipax-2-paper);
+        --ipax-ctx-extreme: var(--ipax-2-ink-x);
+        --ipax-ctx-polarity: ink;
+    }
+
+    .accent-on-ink {
+        --ipax-this-paper: var(--ipax-2-ink);
+        --ipax-this-ink: var(--ipax-2-accent-p);
+        --ipax-this-accent: var(--ipax-2-paper);
+        --ipax-this-link: var(--ipax-1-link-p);
+        --ipax-this-visited: var(--ipax-1-visited-p);
+        --ipax-ctx-extreme: var(--ipax-2-ink-x);
+        --ipax-ctx-polarity: ink;
+    }
+
+    .ink-on-accent {
+        --ipax-this-paper: var(--ipax-2-accent-p);
+        --ipax-this-ink: var(--ipax-2-ink);
+        --ipax-this-accent: var(--ipax-2-ink);
+        --ipax-this-link: var(--ipax-2-ink);
+        --ipax-this-visited: var(--ipax-2-ink);
+        --ipax-ctx-extreme: var(--ipax-2-paper-x);
+        --ipax-ctx-polarity: paper;
+    }
+
+    .ink-on-paper.use-deep,
+    .accent-on-paper.use-deep {
+        --ipax-this-paper: var(--ipax-2-paper-x);
+    }
+
+    .paper-on-ink.use-deep {
+        --ipax-this-paper: var(--ipax-2-ink-x);
+    }
+
+    .accent-on-ink.use-deep {
+        --ipax-this-paper: var(--ipax-2-ink-x);
+        --ipax-this-accent: var(--ipax-2-paper-x);
+    }
+
+    .paper-on-accent.use-deep {
+        --ipax-this-paper: color-mix(in srgb, var(--ipax-2-accent-i) var(--ipax-0-deep-pct), var(--ipax-2-ink-x));
+        --ipax-this-accent: var(--ipax-2-paper-x);
+    }
+
+    .ink-on-accent.use-deep {
+        --ipax-this-paper: color-mix(in srgb, var(--ipax-2-accent-p) var(--ipax-0-deep-pct), var(--ipax-2-paper-x));
+        --ipax-this-accent: var(--ipax-2-ink-x);
+    }
+
+    :root,
+    [data-ipax~="mode:light"],
+    [data-ipax~="mode:dark"],
+    .ink-on-paper,
+    .paper-on-ink,
+    .accent-on-paper,
+    .paper-on-accent,
+    .accent-on-ink,
+    .ink-on-accent {
+        --ipax-this-surface-sunken: var(--ipax-ctx-extreme);
+        --ipax-this-surface-raised: color-mix(in srgb, var(--ipax-this-paper) calc(100% - var(--ipax-0-raised-pct)), var(--ipax-ctx-extreme));
+        --ipax-this-surface-overlay: color-mix(in srgb, var(--ipax-this-paper) 15%, var(--ipax-ctx-extreme));
+        --ipax-this-muted: color-mix(in srgb, var(--ipax-this-ink) var(--ipax-1-muted-pct), transparent);
+        --ipax-this-tint: color-mix(in srgb, var(--ipax-this-ink) var(--ipax-0-tint-pct), transparent);
+        --ipax-this-hairline: color-mix(in srgb, var(--ipax-this-ink) var(--ipax-0-hairline-pct), transparent);
+        --ipax-this-accent-tint: color-mix(in srgb, var(--ipax-this-accent) calc(var(--ipax-0-tint-pct) * 2), transparent);
+        --ipax-this-accent-fill: var(--ipax-2-accent);
+        --ipax-this-on-accent: var(--ipax-2-on-accent);
+        --ipax-this-active-bg: var(--ipax-2-accent);
+        --ipax-this-active-ink: var(--ipax-2-on-accent);
+        --ipax-this-field-bg: var(--ipax-1-field-bg);
+        --ipax-this-field-ink: var(--ipax-1-field-ink);
+        --ipax-this-field-muted: var(--ipax-1-field-muted);
+        --ipax-this-control-border: var(--ipax-1-control-border);
+        --ipax-this-scrim: var(--ipax-1-scrim);
+    }
+
+    :root,
+    [data-ipax~="density:default"],
+    [data-ipax~="density:compact"],
+    [data-ipax~="density:mobile"] {
+        --ipax-this-control-height: var(--ipax-1-control-height);
+        --ipax-this-space-1: var(--ipax-1-space-1);
+        --ipax-this-space-2: var(--ipax-1-space-2);
+        --ipax-this-space-3: var(--ipax-1-space-3);
+        --ipax-this-space-4: var(--ipax-1-space-4);
+        --ipax-this-radius-window: var(--ipax-1-radius-window);
+        --ipax-this-radius-control: var(--ipax-1-radius-control);
+        --ipax-this-radius-pill: var(--ipax-1-radius-pill);
+        --ipax-this-border-width: var(--ipax-0-border-width);
+        --ipax-this-focus-width: var(--ipax-0-focus-width);
+        --ipax-this-transition: var(--ipax-0-transition);
+        --ipax-this-weight: var(--ipax-1-weight);
+        --ipax-this-weight-strong: var(--ipax-1-weight-strong);
+    }
+
+    .use-accent-ok,
+    .use-accent-warn,
+    .use-accent-bad {
+        --ipax-this-accent: var(--ipax-2-accent-i);
+        --ipax-this-accent-tint: color-mix(in srgb, var(--ipax-this-accent) calc(var(--ipax-0-tint-pct) * 2), transparent);
+        --ipax-this-accent-fill: var(--ipax-2-accent);
+        --ipax-this-on-accent: var(--ipax-2-on-accent);
+        --ipax-this-active-bg: var(--ipax-2-accent);
+        --ipax-this-active-ink: var(--ipax-2-on-accent);
+    }
+
+    :is(.paper-on-ink, .paper-on-accent) :is(.use-accent-ok, .use-accent-warn, .use-accent-bad),
+    :is(.paper-on-ink, .paper-on-accent):is(.use-accent-ok, .use-accent-warn, .use-accent-bad) {
+        --ipax-this-accent: var(--ipax-2-accent-p);
+    }
+
+    .accent-on-ink :is(.use-accent-ok, .use-accent-warn, .use-accent-bad),
+    .accent-on-ink:is(.use-accent-ok, .use-accent-warn, .use-accent-bad) {
+        --ipax-this-ink: var(--ipax-2-accent-p);
+        --ipax-this-accent: var(--ipax-2-paper);
+    }
+
+    .accent-on-paper :is(.use-accent-ok, .use-accent-warn, .use-accent-bad),
+    .accent-on-paper:is(.use-accent-ok, .use-accent-warn, .use-accent-bad) {
+        --ipax-this-ink: var(--ipax-2-accent-i);
+        --ipax-this-accent: var(--ipax-2-ink);
+    }
+
+    [data-ipax~="active:solid"] {
+        --ipax-this-active-bg: var(--ipax-2-accent);
+        --ipax-this-active-ink: var(--ipax-2-on-accent);
+    }
+
+    [data-ipax~="active:soft"] {
+        --ipax-this-active-bg: var(--ipax-this-accent-tint);
+        --ipax-this-active-ink: var(--ipax-this-accent);
+    }
+
+    [data-ipax~="active:invert"] {
+        --ipax-this-active-bg: var(--ipax-this-ink);
+        --ipax-this-active-ink: var(--ipax-this-paper);
+    }
+
+    .use-context-fields {
+        --ipax-this-field-bg: var(--ipax-this-surface-sunken);
+        --ipax-this-field-ink: var(--ipax-this-ink);
+        --ipax-this-field-muted: var(--ipax-this-muted);
+        --ipax-this-control-border: color-mix(in srgb, var(--ipax-this-ink) var(--ipax-1-control-border-pct), transparent);
+    }
+
+    .ink-on-paper, .paper-on-ink, .accent-on-paper,
+    .paper-on-accent, .accent-on-ink, .ink-on-accent {
+        background-color: var(--ipax-this-paper);
+        color: var(--ipax-this-ink);
+    }
+}
+/* === SOURCE: c0035-ipax-default-relief.css === */
+/* PATH: j0/src/0500-ipax/c0035-ipax-default-relief.css */
+/* Default j0 Subtle Micro-Relief in @layer plugins */
+
+@layer plugins {
+    .j0-btn {
+        background-image: var(--ipax-1-gloss-raised);
+        box-shadow: var(--ipax-1-shadow-raised);
+    }
+
+    .j0-btn:hover {
+        background-image: linear-gradient(var(--ipax-this-tint), var(--ipax-this-tint));
+    }
+
+    .j0-btn:disabled,
+    .j0-btn[data-ipax~="variant:ghost"] {
+        background-image: none;
+        box-shadow: none;
+    }
+
+    .j0-field,
+    .j0-segmented {
+        box-shadow: var(--ipax-1-shadow-sunken);
+    }
+}
+/* === SOURCE: c0120-ipax-controls.css === */
+/* PATH: j0/src/0500-ipax/c0120-ipax-controls.css */
+/* IPAX-themed native form controls (checkbox & radio) — Pure Level 3 (--ipax-this-*) */
+
+@layer components {
+    :where(input[type="checkbox"], input[type="radio"]) {
+        appearance: none;
+        -webkit-appearance: none;
+        display: inline-grid;
+        place-content: center;
+        flex: none;
+        width: 1.2em;
+        height: 1.2em;
+        margin: 0;
+        background-color: var(--ipax-this-field-bg);
+        border: var(--ipax-this-border-width) solid var(--ipax-this-control-border);
+        cursor: pointer;
+        vertical-align: middle;
+        transition: background-color var(--ipax-this-transition) ease, border-color var(--ipax-this-transition) ease;
+    }
+
+    :where(input[type="checkbox"]) {
+        border-radius: min(calc(var(--ipax-this-radius-control) * 0.35), 0.24em);
+    }
+
+    :where(input[type="radio"]) {
+        border-radius: var(--ipax-this-radius-pill);
+    }
+
+    :where(input[type="checkbox"], input[type="radio"]):hover {
+        border-color: var(--ipax-this-accent);
+    }
+
+    :where(input[type="checkbox"], input[type="radio"]):focus-visible {
+        outline: var(--ipax-this-focus-width) solid var(--ipax-this-accent);
+        outline-offset: var(--ipax-this-border-width);
+    }
+
+    :where(input[type="checkbox"]:checked, input[type="checkbox"]:indeterminate, input[type="radio"]:checked) {
+        background-color: var(--ipax-this-accent-fill);
+        border-color: var(--ipax-this-accent-fill);
+    }
+
+    :where(input[type="checkbox"]:checked)::after {
+        content: "";
+        width: 0.32em;
+        height: 0.62em;
+        border: solid var(--ipax-this-on-accent);
+        border-width: 0 0.16em 0.16em 0;
+        transform: rotate(45deg) translate(-0.04em, -0.08em);
+    }
+
+    :where(input[type="checkbox"]:indeterminate)::after {
+        content: "";
+        width: 0.62em;
+        height: 0.16em;
+        background-color: var(--ipax-this-on-accent);
+        border-radius: 0.08em;
+    }
+
+    :where(input[type="radio"]:checked)::after {
+        content: "";
+        width: 0.48em;
+        height: 0.48em;
+        border-radius: var(--ipax-this-radius-pill);
+        background-color: var(--ipax-this-on-accent);
+    }
+
+    :where([data-j0-check-detached]) {
+        background-color: transparent;
+        border-style: dashed;
+        border-color: var(--ipax-this-control-border);
+    }
+
+    :where([data-j0-check-detached]:checked),
+    :where([data-j0-check-detached]:indeterminate) {
+        background-color: var(--ipax-this-tint);
+        border-style: dashed;
+        border-color: var(--ipax-this-accent);
+    }
+
+    :where([data-j0-check-detached]:checked)::after {
+        border-color: var(--ipax-this-accent);
+    }
+
+    :where([data-j0-check-detached]:indeterminate)::after {
+        background-color: var(--ipax-this-accent);
+    }
+
+    :where(input[type="checkbox"], input[type="radio"]):disabled {
+        opacity: 0.45;
+        border-color: var(--ipax-this-hairline);
+        cursor: not-allowed;
+    }
+}
+/* === SOURCE: c0005-j0-buttons.css === */
+/* PATH: j0/src/0540-ui-controls/c0005-j0-buttons.css */
+/* Unified j0 UI Button System — 100% IPAX 2 tokens */
+
+@layer components {
+    .j0ui-btn {
+        --j0-btn-h: 2.125rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.375rem;
+        height: var(--j0-btn-h);
+        padding: 0 0.75rem;
+        border: var(--ipax-this-border-width) solid var(--ipax-this-hairline);
+        border-radius: var(--ipax-this-radius-control);
+        background: var(--ipax-this-tint);
+        color: var(--ipax-this-ink);
+        font-family: var(--ipax-font-ui);
+        font-size: 0.8125rem;
+        font-weight: var(--ipax-this-weight);
+        line-height: 1;
+        white-space: nowrap;
+        text-decoration: none;
+        cursor: pointer;
+        transition: background var(--ipax-this-transition) ease, border-color var(--ipax-this-transition) ease, color var(--ipax-this-transition) ease;
+    }
+
+    .j0ui-btn--sm {
+        --j0-btn-h: 1.75rem;
+        padding: 0 0.5rem;
+        font-size: 0.75rem;
+    }
+
+    .j0ui-btn--lg {
+        --j0-btn-h: 2.5rem;
+        padding: 0 1rem;
+        font-size: 0.875rem;
+    }
+
+    .j0ui-btn--icon {
+        width: var(--j0-btn-h);
+        min-width: var(--j0-btn-h);
+        padding: 0;
+    }
+
+    .j0ui-btn:hover {
+        background: color-mix(in srgb, var(--ipax-this-ink) 8%, var(--ipax-this-paper));
+        border-color: var(--ipax-this-accent);
+    }
+
+    .j0ui-btn:focus-visible {
+        outline: var(--ipax-this-focus-width) solid var(--ipax-this-accent);
+        outline-offset: 1px;
+    }
+
+    .j0ui-btn:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+    }
+
+    .j0ui-btn--primary,
+    .j0ui-btn--active {
+        background: var(--ipax-this-active-bg);
+        border-color: var(--ipax-this-active-bg);
+        color: var(--ipax-this-active-ink);
+        font-weight: var(--ipax-this-weight-strong);
+    }
+
+    .j0ui-btn--primary:hover,
+    .j0ui-btn--active:hover {
+        background: var(--ipax-this-active-bg);
+        border-color: var(--ipax-this-active-ink);
+        color: var(--ipax-this-active-ink);
+        filter: brightness(1.08);
+    }
+
+    .j0ui-btn--danger {
+        background: var(--ipax-0-bad);
+        border-color: var(--ipax-0-bad);
+        color: var(--ipax-this-on-accent);
+    }
+
+    .j0ui-btn--danger:hover {
+        background: var(--ipax-0-bad);
+        border-color: var(--ipax-this-on-accent);
+        filter: brightness(1.08);
+    }
+
+    .j0ui-btn--danger-outline {
+        background: transparent;
+        border-color: var(--ipax-0-bad);
+        color: var(--ipax-0-bad);
+    }
+
+    .j0ui-btn--danger-outline:hover {
+        background: color-mix(in srgb, var(--ipax-0-bad) 10%, transparent);
+    }
+
+    .j0ui-btn--ghost {
+        background: transparent;
+        border-color: transparent;
+        color: var(--ipax-this-muted);
+    }
+
+    .j0ui-btn--ghost:hover {
+        background: var(--ipax-this-tint);
+        border-color: transparent;
+        color: var(--ipax-this-ink);
+    }
+
+    .j0ui-btn--ghost-danger {
+        background: transparent;
+        border-color: transparent;
+        color: var(--ipax-0-bad);
+    }
+
+    .j0ui-btn--ghost-danger:hover {
+        background: color-mix(in srgb, var(--ipax-0-bad) 10%, transparent);
+        border-color: transparent;
+    }
+
+    .j0ui-btn--cta {
+        padding: 0 1rem;
+        font-weight: var(--ipax-this-weight-strong);
+    }
+}
+/* === SOURCE: c0010-j0-segmented.css === */
+/* PATH: j0/src/0540-ui-controls/c0010-j0-segmented.css */
+/* Segmented Control (Button Group with active primary state) — 100% IPAX 2 tokens */
+
+@layer components {
+    .j0-segmented {
+        display: inline-flex;
+        align-items: center;
+        background: var(--ipax-this-tint);
+        border: var(--ipax-this-border-width) solid var(--ipax-this-hairline);
+        border-radius: var(--ipax-this-radius-control);
+        padding: 2px;
+        gap: 2px;
+        flex-shrink: 0;
+    }
+
+    .j0-segment-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        height: 1.5rem;
+        min-width: 1.625rem;
+        padding: 0 0.4375rem;
+        border: 0;
+        border-radius: calc(var(--ipax-this-radius-control) - 2px);
+        background: transparent;
+        color: var(--ipax-this-muted);
+        font-family: var(--ipax-font-ui);
+        font-size: 0.75rem;
+        font-weight: var(--ipax-this-weight-strong);
+        line-height: 1;
+        white-space: nowrap;
+        cursor: pointer;
+        transition: background var(--ipax-this-transition) ease, color var(--ipax-this-transition) ease;
+    }
+
+    .j0-segment-btn:hover {
+        color: var(--ipax-this-ink);
+    }
+
+    .j0-segment-btn:focus-visible {
+        color: var(--ipax-this-ink);
+        outline: var(--ipax-this-focus-width) solid var(--ipax-this-accent);
+        outline-offset: -1px;
+    }
+
+    .j0-segment-btn.j0-active,
+    .j0-segment-btn[aria-pressed="true"] {
+        background: var(--ipax-this-active-bg);
+        color: var(--ipax-this-active-ink);
+    }
+
+    .j0-segment-btn.j0-active:hover,
+    .j0-segment-btn[aria-pressed="true"]:hover {
+        color: var(--ipax-this-active-ink);
+        filter: brightness(1.08);
+    }
+
+    .j0-segment-btn .material-symbols-outlined {
+        font-size: 1.0625rem;
+        line-height: 1;
+    }
+}
+/* === SOURCE: c0020-j0-check-field.css === */
+/* PATH: j0/src/0540-ui-controls/c0020-j0-check-field.css */
+/* Checkbox field: label, helper text and validity message around a native checkbox. Reads ONLY --ipax-this-*, --ipax-pt-*, --ipax-font-*. */
+/* Root keys (data-ipax on .j0-check-field): label:start, label:hidden, size:sm, size:lg, validity:error, validity:warning, access:readonly, required:on. */
+/* validity needs a status group class on the root (use-accent-bad or use-accent-warn), so the status color arrives as --ipax-this-accent. */
+
+@layer components {
+    .j0-check-field {
+        position: relative;
+        display: grid;
+        gap: var(--ipax-this-space-1);
+        color: var(--ipax-this-ink);
+        font-family: var(--ipax-font-ui);
+        font-size: var(--ipax-pt-10);
+    }
+
+    .j0-check-row {
+        display: inline-flex;
+        align-items: center;
+        justify-self: start;
+        gap: var(--ipax-this-space-2);
+        cursor: pointer;
+    }
+
+    .j0-check-field[data-ipax~="label:start"] .j0-check-row {
+        flex-direction: row-reverse;
+    }
+
+    .j0-check-field[data-ipax~="label:hidden"] .j0-check-text {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    .j0-check-field[data-ipax~="size:sm"] {
+        font-size: var(--ipax-pt-9);
+    }
+
+    .j0-check-field[data-ipax~="size:lg"] {
+        font-size: var(--ipax-pt-11);
+    }
+
+    .j0-check-field[data-ipax~="required:on"] .j0-check-text::after {
+        content: " *";
+        color: var(--ipax-this-accent);
+    }
+
+    .j0-check-field[data-ipax~="access:readonly"] .j0-check-row {
+        color: var(--ipax-this-muted);
+        pointer-events: none;
+    }
+
+    .j0-help {
+        color: var(--ipax-this-muted);
+        font-size: var(--ipax-pt-9);
+    }
+
+    .j0-validity-message {
+        display: none;
+        color: var(--ipax-this-accent);
+        font-size: var(--ipax-pt-9);
+    }
+
+    .j0-check-field[data-ipax~="validity:error"] .j0-validity-message,
+    .j0-check-field[data-ipax~="validity:warning"] .j0-validity-message {
+        display: block;
+    }
+
+    .j0-check-field[data-ipax~="validity:error"] input[type="checkbox"],
+    .j0-check-field[data-ipax~="validity:warning"] input[type="checkbox"] {
+        border-color: var(--ipax-this-accent);
+    }
+}
+/* === SOURCE: c0010-player.css === */
+/* [2026-12-22 ai0-strategy] Flat IPAX Level 3 stylesheet for Milestone 1 Player consuming closed --ipax-this-* tokens only. */
+.mc-shell {
+    margin: 0;
+    padding: var(--ipax-this-space-4);
+    background: var(--ipax-this-paper);
+    color: var(--ipax-this-ink);
+}
+
+.mc-app {
+    max-width: 920px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: var(--ipax-this-space-3);
+}
+
+.mc-bar,
+.mc-panel {
+    background: var(--ipax-this-surface-raised);
+    border: var(--ipax-this-border-width) solid var(--ipax-this-hairline);
+    border-radius: var(--ipax-this-radius-window);
+    padding: var(--ipax-this-space-3);
+}
+
+.mc-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ipax-this-space-2);
+}
+
+.mc-title {
+    margin: 0;
+    font-size: var(--ipax-pt-18);
+}
+
+.mc-heading {
+    margin: 0 0 var(--ipax-this-space-2) 0;
+    font-size: var(--ipax-pt-12);
+    color: var(--ipax-this-muted);
+}
+
+.mc-status {
+    margin: var(--ipax-this-space-1) 0 0 0;
+    font-size: var(--ipax-pt-12);
+    font-family: var(--ipax-font-mono);
+    color: var(--ipax-this-accent);
+}
+
+.mc-actions,
+.mc-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ipax-this-space-2);
+}
+
+.mc-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: var(--ipax-this-space-3);
+}
+
+.mc-field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ipax-this-space-1);
+    font-size: var(--ipax-pt-12);
+}

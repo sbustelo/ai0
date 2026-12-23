@@ -25,7 +25,7 @@ echo "_*" >> .gitignore
 ```
 
 3. Open `http(s)://(your-local-server)/_ai0/` in a browser to launch the workspace.
-4. Load `skills/ai0-perkele-architect-5.1.0.en.md` together with `skills/noslop.md` and `skills/noslop-docs.md` in your AI chat.
+4. Load `skills/ai0-perkele-architect-5.1.01.en.md` together with `skills/noslop.md` and `skills/noslop-docs.md` in your AI chat.
 
 You can also place `j0` inside `_ai0/` because `ai0` checks that path on boot. To scope work to a single subfolder, copy a stub from `ai0/stubs/` (`ai0view.php`, `ai0patch.php`, or `ai0build.php`).
 
@@ -35,7 +35,7 @@ You can also place `j0` inside `_ai0/` because `ai0` checks that path on boot. T
 
 1. **`ai0` (the tooling, `ai0/`):** A local control panel that turns any AI chat into a project-aware agent. It builds token-efficient context dumps, runs static quality gates (`AUDIT`, `MAP`, `TEST`), and applies multi-file patches atomically with `_📦` backups and rollback.
 2. **`j0` (the library, `j0/`):** A 2 KB kernel and zero-dependency PHP 8.2+ and Vanilla JS utilities. You can adopt individual pieces or use it as the backbone to eliminate the [11 Toxic Enterprise Patterns](docs/5000-in-depth/0010-j0-architecture-vs-enterprise-patterns.md).
-3. **`skills` (the protocols, `skills/`):** Operational directives tested on real projects. Core files include `ai0-perkele-architect-5.1.0.en.md`, `ai0-perkele-session-handoff.en.json`, `noslop.md`, and `noslop-docs.md`. See [skills/README.md](skills/README.md) for the full list.
+3. **`skills` (the protocols, `skills/`):** Operational directives tested on real projects. Core files include `ai0-perkele-architect-5.1.01.en.md`, `ai0-perkele-session-handoff.en.json`, `noslop.md`, and `noslop-docs.md`. See [skills/README.md](skills/README.md) for the full list.
 
 ## What ships in `ai0/`
 

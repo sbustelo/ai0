@@ -1,0 +1,74 @@
+{
+  "id": "shlemiel-workday",
+  "title": "Shlemiel Workday",
+  "settings": {
+    "mood": "playful-workday",
+    "style": "klezmer-cartoon-jazz",
+    "bpm": 120,
+    "key": "C",
+    "scale": "lydian-dominant",
+    "swing": 0.62,
+    "windowBars": 2,
+    "leadMusician": "klezmer-clarinet"
+  },
+  "conductor": {
+    "cues": {
+      "workday-base": {
+        "quantize": "bar",
+        "flags": { "tension": false, "foremanActive": false },
+        "tensionLevel": 0.30,
+        "resolveToBaseKey": true,
+        "targetScale": "lydian-dominant",
+        "bpmDelta": 0,
+        "swingOverride": 0.62,
+        "cadenceOrder": "open",
+        "composerBoost": { "motif-grammar": 1.3, "industrial-ostinato": 0.9 },
+        "judgeBias": { "tonicGravity": 0.62, "dissonanceTarget": 0.30 },
+        "leadMusician": "klezmer-clarinet",
+        "musicianMode": { "brush-drummer": "brushes-warm", "hammond-organist": "comp-warm", "walking-bassist": "walk" }
+      },
+      "entra-capataz": {
+        "quantize": "bar",
+        "flags": { "tension": true, "foremanActive": true },
+        "tensionLevel": 0.85,
+        "keyShiftSemitones": 2,
+        "targetScale": "phrygian-dominant",
+        "bpmDelta": 10,
+        "swingOverride": 0.54,
+        "cadenceOrder": "half-tense",
+        "composerBoost": { "industrial-ostinato": 1.6, "motif-grammar": 0.9 },
+        "judgeBias": { "tonicGravity": 0.16, "dissonanceTarget": 0.78 },
+        "leadMusician": "foreman-trombone",
+        "musicianMode": { "brush-drummer": "woodblock-alert", "hammond-organist": "staccato", "walking-bassist": "walk" }
+      },
+      "capataz-observa": {
+        "quantize": "bar",
+        "flags": { "tension": false, "foremanActive": false },
+        "tensionLevel": 0.28,
+        "resolveToBaseKey": true,
+        "targetScale": "natural-minor",
+        "bpmDelta": -4,
+        "swingOverride": 0.63,
+        "cadenceOrder": "authentic-resolve",
+        "composerBoost": { "motif-grammar": 1.5, "industrial-ostinato": 0.8 },
+        "judgeBias": { "tonicGravity": 0.90, "dissonanceTarget": 0.15 },
+        "leadMusician": "klezmer-clarinet",
+        "musicianMode": { "brush-drummer": "brushes-warm", "hammond-organist": "comp-warm", "walking-bassist": "low-two-feel" }
+      },
+      "obra-mayor": {
+        "quantize": "bar",
+        "flags": { "tension": false, "foremanActive": false },
+        "tensionLevel": 0.20,
+        "resolveToBaseKey": true,
+        "targetScale": "major",
+        "bpmDelta": 2,
+        "swingOverride": 0.60,
+        "cadenceOrder": "authentic-resolve",
+        "composerBoost": { "motif-grammar": 1.5, "industrial-ostinato": 0.75 },
+        "judgeBias": { "tonicGravity": 0.92, "dissonanceTarget": 0.12 },
+        "leadMusician": "klezmer-clarinet",
+        "musicianMode": { "brush-drummer": "brushes-warm", "hammond-organist": "comp-warm", "walking-bassist": "walk" }
+      }
+    }
+  }
+}

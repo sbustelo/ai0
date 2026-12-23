@@ -25,7 +25,7 @@ Transition release consolidating the three-layer static `AUDIT` engine, `patcher
   - Added `j0015-lifecycle.js` (`j0.when`, `j0.fail`, `j0.scope`) and tier-aware `j0016-services.js` (`j0.provide`, `j0.require`, `j0.optional`, `j0.ns`, `j0.services`), migrated `ai0/ui/modules/` consumers to the service registry, and split oversized UI modules.
   - Added isomorphic `0140-templates`, `0500-ipax` 34-token `--ipax-this-*` CSS rules, adaptive floaters (`j0506b-floater-adapt.js`), `0510-ui-menus` keyboard navigation and row primitives, `0540-ui-controls/c0020-j0-check-field.css`, `0550-ui-tree` branch selection, and renumbered `001` through `006` progressive examples.
 - **Core `skills/` & Documentation Structure (`skills/`, `docs/`):**
-  - Consolidated core operational protocols in `skills/` (`ai0-perkele-architect-5.1.0.en.md`, `ai0-perkele-session-handoff.en.json`, `noslop.md`, `noslop-docs.md`) and organized `docs/` into `0010-quickguides/`, `0020-ai-reference/`, `0030-modules/`, `5000-in-depth/`, and `9000-design-log/`.
+  - Consolidated core operational protocols in `skills/` (`ai0-perkele-architect-5.1.01.en.md`, `ai0-perkele-session-handoff.en.json`, `noslop.md`, `noslop-docs.md`) and organized `docs/` into `0010-quickguides/`, `0020-ai-reference/`, `0030-modules/`, `5000-in-depth/`, and `9000-design-log/`.
 
 ---
 
