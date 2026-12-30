@@ -10,7 +10,7 @@ AI coding assistants degrade fast once files grow. They mix HTML, CSS, and JavaS
   <img src="./docs/assets/sb-quality.svg" alt="Quality or That's a Paddlin'" width="512">
 </p>
 
-Zero hallucinations accepted. Zero technical debt under the rug. Zero deployment surprises.
+Zero spyware. Zero AI slop and technical debt under the rug. Zero deployment surprises.
 
 ## Quick start (30 seconds)
 
