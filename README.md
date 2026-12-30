@@ -88,7 +88,9 @@ Book a consulting session at [bustelo.com.ar](https://bustelo.com.ar/) to review
 
 ## About the author
 
-I started as an interaction designer in 1996, building business simulators for cultural transformation in the Southern Cone. Over three decades, I have delivered more than 1,000 projects across more than 40 industries and the public sector, leading teams and innovation initiatives for Fortune Global 500 companies including Microsoft, Santander, HSBC, HP, Nestlé, Grupo Itaú, Coca-Cola, Grupo Telefónica, and Mondelez (plus work under NDA).
+I started programming in 1983 and became an interaction designer in 1996, building business simulators for cultural transformation in the Southern Cone.
+
+Over three decades, I have delivered more than 1,000 projects across more than 40 industries and the public sector, leading teams and innovation initiatives for Fortune Global 500 companies including Microsoft, Santander, HSBC, HP, Nestlé, Grupo Itaú, Coca-Cola, Grupo Telefónica, and Mondelez (plus work under NDA).
 
 - Founder and Director at [Kambrica](https://www.kambrica.com/), with more than 20 years working on accessibility and legislation advocacy in Argentina.
 - Speaker at [Rosenfeld Media / Rosenverse](https://rosenverse.rosenfeldmedia.com/people/santiago-bustelo) (2026) and creator of [IPAX](https://ipax.bustelo.com.ar/).
